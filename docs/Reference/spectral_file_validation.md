@@ -8,7 +8,7 @@ The calculations were made with [AGNI](https://www.h-nicholls.space/AGNI/) versi
 
 ## Runaway greenhouse
 
-A pure-steam atmosphere above a water ocean has an upper limit on its OLR ([Komabayasi 1967](https://doi.org/10.2151/jmsj1965.45.1_137); [Ingersoll 1969](https://doi.org/10.1175/1520-0469%281969%29026%3C1191:TRGAHO%3E2.0.CO;2)). As the surface warms, the atmosphere becomes optically thick, and its emission comes from the upper part of the atmosphere, where the temperature follows the saturation curve of H<sub>2</sub>O. The OLR then stays almost constant as the surface warms further: this is the radiation limit of the runaway greenhouse ([Kasting 1988](https://doi.org/10.1016/0019-1035%2888%2990116-9); [Nakajima et al. 1992](https://doi.org/10.1175/1520-0469%281992%29049%3C2256:ASOTGE%3E2.0.CO;2)). Once the surface is hot enough (above about 1700 K in these calculations), the hot lower atmosphere emits at shorter wavelengths, where H<sub>2</sub>O absorbs less, and the OLR rises again (e.g. [Goldblatt et al. 2013](https://doi.org/10.1038/ngeo1892); [Hamano et al. 2015](https://doi.org/10.1088/0004-637X/806/2/216)).
+A pure-steam atmosphere above a water ocean has an upper limit on its OLR (Komabayasi 1967[^cite-komabayasi1967]; Ingersoll 1969[^cite-ingersoll1969]). As the surface warms, the atmosphere becomes optically thick, and its emission comes from the upper part of the atmosphere, where the temperature follows the saturation curve of H<sub>2</sub>O. The OLR then stays almost constant as the surface warms further: this is the radiation limit of the runaway greenhouse (Kasting 1988[^cite-kasting1988]; Nakajima et al. 1992[^cite-nakajima1992]). Once the surface is hot enough (above about 1700 K in these calculations), the hot lower atmosphere emits at shorter wavelengths, where H<sub>2</sub>O absorbs less, and the OLR rises again (e.g. Goldblatt et al. 2013[^cite-goldblatt2013]; Hamano et al. 2015[^cite-hamano2015]).
 
 **Set-up.** The atmosphere is pure H<sub>2</sub>O with an inventory of 270 bar. Below the critical temperature, the surface pressure is the saturation vapour pressure if that is smaller than 270 bar, with the rest of the water taken to be in the ocean. The temperature follows a dry adiabat from the surface, replaced by the saturation curve wherever the adiabat would be supersaturated, up to 10<sup>−5</sup> bar on 100 levels. The gas is ideal with constant heat capacity, and the gravity is 9.81 m s<sup>−2</sup>. The surface temperature runs from 200 K to 2500 K in steps of 25 K. The set-up follows the [canonical runaway notebook](https://github.com/nichollsh/AGNI/blob/main/docs/notebooks/01_canonical-runaway.ipynb) in AGNI.
 
@@ -27,10 +27,10 @@ OLR in W m<sup>−2</sup> at selected surface temperatures:
 | Snowline, 128 bands | 295 | 293 | 293 | 406 | 822 |
 | Snowline, 256 bands | 295 | 294 | 294 | 448 | 990 |
 | Snowline, 2048 bands | 295 | 294 | 294 | 500 | 1190 |
-| [Goldblatt et al. (2013)](https://doi.org/10.1038/ngeo1892) | 283 | 281 | 280 | | |
-| [Kopparapu et al. (2013)](https://doi.org/10.1088/0004-637X/765/2/131) | 290 | 294 | 294 | 306 | |
-| [Hamano et al. (2015)](https://doi.org/10.1088/0004-637X/806/2/216) | | | 279 | 303 | 417 |
-| [Selsis et al. (2023)](https://doi.org/10.1038/s41586-023-06258-3) | | 276 | 274 | 336 | 604 |
+| Goldblatt et al. (2013)[^cite-goldblatt2013] | 283 | 281 | 280 | | |
+| Kopparapu et al. (2013)[^cite-kopparapu2013] | 290 | 294 | 294 | 306 | |
+| Hamano et al. (2015)[^cite-hamano2015] | | | 279 | 303 | 417 |
+| Selsis et al. (2023)[^cite-selsis2023] | | 276 | 274 | 336 | 604 |
 
 - Snowline gives a runaway limit of 292–296 W m<sup>−2</sup> for surface temperatures between 300 K and 1500 K, at every band count. Breezehome has the same bands and H<sub>2</sub>O data as Snowline, and gives the same OLR.
 - This agrees with Kopparapu et al. (2013) to within 2 %, and is 4–7 % higher than Goldblatt et al. (2013), Hamano et al. (2015) and Selsis et al. (2023). These models differ from each other and from this set-up in their opacity data and assumptions, so exact agreement is not expected.
@@ -73,7 +73,7 @@ Each Generation III family is available with 32, 64, 128, 256 and 2048 bands. He
 
 ## Line-by-line comparison
 
-AGNI can also calculate the outgoing flux line by line with the [Reference Forward Model](https://eodg.atm.ox.ac.uk/RFM/) (RFM; [Dudhia 2017](https://doi.org/10.1016/j.jqsrt.2016.06.018)). Here the RFM is run on the same atmosphere as Breezehome, using the HITRAN lines of H<sub>2</sub>O and CO<sub>2</sub> between 4000 and 5000 cm<sup>−1</sup> (2.0–2.5 µm) that AGNI downloads with `get_data.sh parfiles` ([Zenodo record](https://zenodo.org/records/15806626)).
+AGNI can also calculate the outgoing flux line by line with the [Reference Forward Model](https://eodg.atm.ox.ac.uk/RFM/) (RFM; Dudhia 2017[^cite-dudhia2017]). Here the RFM is run on the same atmosphere as Breezehome, using the HITRAN lines of H<sub>2</sub>O and CO<sub>2</sub> between 4000 and 5000 cm<sup>−1</sup> (2.0–2.5 µm) that AGNI downloads with `get_data.sh parfiles` ([Zenodo record](https://zenodo.org/records/15806626)).
 
 **Set-up.** The atmosphere is 70 % H<sub>2</sub>O and 30 % CO<sub>2</sub> at 1 bar, with a surface temperature of 700 K, and the same type of profile as in [Number of bands](#number-of-bands). Continua are left out of both calculations, so only line absorption is compared. The RFM radiance is calculated every 0.002 cm<sup>−1</sup> at a secant of 1.66 and multiplied by π to give a flux; 1.66 is the diffusivity factor of the two-stream scheme that AGNI uses in the longwave. The RFM needs line data a little beyond each end of the range it calculates, so it covers 4026–4973 cm<sup>−1</sup>, and only the bands that lie within this range are compared. None of the 32-band file's bands do.
 
@@ -94,12 +94,20 @@ The two calculations do not use the same line data: Breezehome uses the ExoMol P
 
 ## References
 
-- Dudhia, A. 2017, Journal of Quantitative Spectroscopy and Radiative Transfer 186, 243, [doi:10.1016/j.jqsrt.2016.06.018](https://doi.org/10.1016/j.jqsrt.2016.06.018).
-- Goldblatt, C., Robinson, T. D., Zahnle, K. J. & Crisp, D. 2013, Nature Geoscience 6, 661, [doi:10.1038/ngeo1892](https://doi.org/10.1038/ngeo1892).
-- Hamano, K., Kawahara, H., Abe, Y., Onishi, M. & Hashimoto, G. L. 2015, ApJ 806, 216, [doi:10.1088/0004-637X/806/2/216](https://doi.org/10.1088/0004-637X/806/2/216).
-- Ingersoll, A. P. 1969, Journal of the Atmospheric Sciences 26, 1191, [doi:10.1175/1520-0469(1969)026<1191:TRGAHO>2.0.CO;2](https://doi.org/10.1175/1520-0469%281969%29026%3C1191:TRGAHO%3E2.0.CO;2).
-- Kasting, J. F. 1988, Icarus 74, 472, [doi:10.1016/0019-1035(88)90116-9](https://doi.org/10.1016/0019-1035%2888%2990116-9).
-- Komabayasi, M. 1967, Journal of the Meteorological Society of Japan 45, 137, [doi:10.2151/jmsj1965.45.1_137](https://doi.org/10.2151/jmsj1965.45.1_137).
-- Kopparapu, R. K., et al. 2013, ApJ 765, 131, [doi:10.1088/0004-637X/765/2/131](https://doi.org/10.1088/0004-637X/765/2/131).
-- Nakajima, S., Hayashi, Y.-Y. & Abe, Y. 1992, Journal of the Atmospheric Sciences 49, 2256, [doi:10.1175/1520-0469(1992)049<2256:ASOTGE>2.0.CO;2](https://doi.org/10.1175/1520-0469%281992%29049%3C2256:ASOTGE%3E2.0.CO;2).
-- Selsis, F., Leconte, J., Turbet, M., Chaverot, G. & Bolmont, É. 2023, Nature 620, 287, [doi:10.1038/s41586-023-06258-3](https://doi.org/10.1038/s41586-023-06258-3).
+[^cite-komabayasi1967]: M. Komabayasi, *[Discrete Equilibrium Temperatures of a Hypothetical Planet with the Atmosphere and the Hydrosphere of One Component-Two Phase System under Constant Solar Radiation](https://doi.org/10.2151/jmsj1965.45.1_137)*, Journal of the Meteorological Society of Japan. Ser. II, 45, 137-139, 1967. [SciX](https://scixplorer.org/abs/1967JMeSJ..45..137K/abstract).
+
+[^cite-ingersoll1969]: A. P. Ingersoll, *[The Runaway Greenhouse: A History of Water on Venus](https://doi.org/10.1175/1520-0469%281969%29026%3C1191%3Atrgaho%3E2.0.co%3B2)*, Journal of the Atmospheric Sciences, 26, 1191-1198, 1969. [SciX](https://scixplorer.org/abs/1969JAtS...26.1191I/abstract).
+
+[^cite-kasting1988]: J. F. Kasting, *[Runaway and moist greenhouse atmospheres and the evolution of Earth and Venus](https://doi.org/10.1016/0019-1035%2888%2990116-9)*, Icarus, 74, 472-494, 1988. [SciX](https://scixplorer.org/abs/1988Icar...74..472K/abstract).
+
+[^cite-nakajima1992]: S. Nakajima, Y.-Y. Hayashi, Y. Abe, *[A Study on the “Runaway Greenhouse Effect” with a One-Dimensional Radiative-Convective Equilibrium Model](https://doi.org/10.1175/1520-0469%281992%29049%3C2256%3Aasotge%3E2.0.co%3B2)*, Journal of the Atmospheric Sciences, 49, 2256-2266, 1992. [SciX](https://scixplorer.org/abs/1992JAtS...49.2256N/abstract).
+
+[^cite-goldblatt2013]: C. Goldblatt, T. D. Robinson, K. J. Zahnle, D. Crisp, *[Low simulated radiation limit for runaway greenhouse climates](https://doi.org/10.1038/ngeo1892)*, Nature Geoscience, 6, 661-667, 2013. [SciX](https://scixplorer.org/abs/2013NatGe...6..661G/abstract).
+
+[^cite-hamano2015]: K. Hamano, H. Kawahara, Y. Abe, M. Onishi, G. L. Hashimoto, *[LIFETIME AND SPECTRAL EVOLUTION OF A MAGMA OCEAN WITH A STEAM ATMOSPHERE: ITS DETECTABILITY BY FUTURE DIRECT IMAGING](https://doi.org/10.1088/0004-637x/806/2/216)*, The Astrophysical Journal, 806, 216, 2015. [SciX](https://scixplorer.org/abs/2015ApJ...806..216H/abstract).
+
+[^cite-kopparapu2013]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[HABITABLE ZONES AROUND MAIN-SEQUENCE STARS: NEW ESTIMATES](https://doi.org/10.1088/0004-637x/765/2/131)*, The Astrophysical Journal, 765, 131, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...765..131K/abstract).
+
+[^cite-selsis2023]: F. Selsis, J. Leconte, M. Turbet, G. Chaverot, É. Bolmont, *[A cool runaway greenhouse without surface magma ocean](https://doi.org/10.1038/s41586-023-06258-3)*, Nature, 620, 287-291, 2023. [SciX](https://scixplorer.org/abs/2023Natur.620..287S/abstract).
+
+[^cite-dudhia2017]: A. Dudhia, *[The Reference Forward Model (RFM)](https://doi.org/10.1016/j.jqsrt.2016.06.018)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 186, 243-253, 2017. [SciX](https://scixplorer.org/abs/2017JQSRT.186..243D/abstract).

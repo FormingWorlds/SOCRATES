@@ -36,7 +36,7 @@ The spherical harmonic code solves for the full angular radiance field by expand
 - A **complementary function** built from eigensolutions of a symmetric tridiagonal system, with careful numerical stabilisation for conservative scattering and large optical depths.
 - **Particular integrals** for thermal emission (linear and quadratic Planckian variation) and the direct solar beam, with regularisation for small optical depths.
 - **Marshak boundary conditions** at the top of atmosphere, and a full **BRDF surface boundary condition**, including an ocean surface model with Fresnel reflection, Snell's law refraction, and particulate/absorption parametrisations.
-- The **TMS source function technique** [^cite-NT88] to accelerate convergence by separating single and multiple scattering.
+- The **TMS source function technique** (Nakajima & Tanaka 1988[^cite-nakajima1988]) to accelerate convergence by separating single and multiple scattering.
 - A fast block-recurrence linear solver that reduces the dominant operation count from $O(18N^3 L)$ to $O(6N^3 L)$.
 
 ### [Spectral files](spectral_files.md)
@@ -70,4 +70,4 @@ SOCRATES is designed to be embedded in any atmospheric model through a clean, we
 
 For most atmospheric modelling applications the **two-stream code** is the appropriate choice. The **spherical harmonic code** is used where accurate radiance fields are needed.
 
-[^cite-NT88]: T. Nakajima and M. Tanaka, *Algorithms for radiative intensity calculations in moderately thick atmospheres using a truncation approximation*, J. Quant. Spectrosc. Radiat. Transfer, 40:51–69, 1988.
+[^cite-nakajima1988]: T. Nakajima, M. Tanaka, *[Algorithms for radiative intensity calculations in moderately thick atmospheres using a truncation approximation](https://doi.org/10.1016/0022-4073%2888%2990031-3)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 40, 51-69, 1988. [SciX](https://scixplorer.org/abs/1988JQSRT..40...51N/abstract).

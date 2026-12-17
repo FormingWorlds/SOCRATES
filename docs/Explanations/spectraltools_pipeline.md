@@ -81,7 +81,7 @@ Readers for HITRAN `.xsc` files and ExoMol `.sigma` files also exist, but are no
 
 ### PyExoCross cross-sections
 
-For the files made in October 2026, the `exocross` cross-sections were computed with [PyExoCross](https://github.com/Beryl-Jingxin/PyExoCross) ([Zhang et al. 2024](https://doi.org/10.1093/rasti/rzae016)), a Python version of ExoCross ([Yurchenko et al. 2018](https://doi.org/10.1051/0004-6361/201732531)). The calculations were run from a fork, [nichollsh/PyExoCross](https://github.com/nichollsh/PyExoCross), whose script `tools/generate_xsec_inp_config.py` writes an input file for each species from a template. The script changes only the species, data set, quantum-number labels and whether the uncertainty filter is used (on only where the line list gives uncertainties); every other setting comes from the template. The templates in the fork (commit `9c86b5f`) set:
+For the files made in October 2026, the `exocross` cross-sections were computed with [PyExoCross](https://github.com/Beryl-Jingxin/PyExoCross) (Zhang et al. 2024[^cite-zhang2024]), a Python version of ExoCross (Yurchenko et al. 2018[^cite-yurchenko2018]). The calculations were run from a fork, [nichollsh/PyExoCross](https://github.com/nichollsh/PyExoCross), whose script `tools/generate_xsec_inp_config.py` writes an input file for each species from a template. The script changes only the species, data set, quantum-number labels and whether the uncertainty filter is used (on only where the line list gives uncertainties); every other setting comes from the template. The templates in the fork (commit `9c86b5f`) set:
 
 | Setting | Template value |
 |---------|----------------|
@@ -260,6 +260,8 @@ python Tmake_spectralfile_bands.py <target folder> --nband 32 64 128 256 2048
 
 ## References
 
-- PyExoCross: Zhang, Tennyson & Yurchenko 2024, RAS Techniques and Instruments 3, 257, [doi:10.1093/rasti/rzae016](https://doi.org/10.1093/rasti/rzae016).
-- ExoCross: Yurchenko, Al-Refaie & Tennyson 2018, A&A 614, A131, [doi:10.1051/0004-6361/201732531](https://doi.org/10.1051/0004-6361/201732531).
 - The references for the line lists, the continua and the databases are on the [PROTEUS spectral files](../Reference/proteus_spectral_file_reference.md#opacity-data-and-references) page.
+
+[^cite-zhang2024]: J. Zhang, J. Tennyson, S. N. Yurchenko, *[PyExoCross: a Python program for generating spectra and cross-sections from molecular line lists](https://doi.org/10.1093/rasti/rzae016)*, RAS Techniques and Instruments, 3, 257-287, 2024. [SciX](https://scixplorer.org/abs/2024RASTI...3..257Z/abstract).
+
+[^cite-yurchenko2018]: S. N. Yurchenko, A. F. Al-Refaie, J. Tennyson, *[EXOCROSS: a general program for generating spectra from molecular line lists](https://doi.org/10.1051/0004-6361/201732531)*, Astronomy & Astrophysics, 614, A131, 2018. [SciX](https://scixplorer.org/abs/2018A%26A...614A.131Y/abstract).

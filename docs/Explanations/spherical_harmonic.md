@@ -55,7 +55,7 @@ $$\sum_l C_{ql} K_{lm} = \mu K_{lm}$$
 
 with non-zero entries $C_{l-1,l} = c^+_{l-1,m}/\sqrt{s_l s_{l-1}}$.
 
-**Numerical stability:** For $|\mu| > 1$ the recurrence has growing solutions triggered by rounding errors. The recurrence is therefore always applied in the direction of **decreasing** $l$. When scattering is nearly conservative, intermediate terms can overflow; the recurrence is recast in $H'_{lm} = \sigma^{-l} H_{lm}$ where $\sigma = 1/\max(1, 2\mu^{-1})$ to prevent this.
+**Numerical stability:** For $|\mu| > 1$ the recurrence has growing solutions triggered by rounding errors. The recurrence is therefore always applied in the direction of **decreasing** $l$ (compare Benassi et al. 1984[^cite-benassi1984]). When scattering is nearly conservative, intermediate terms can overflow; the recurrence is recast in $H'_{lm} = \sigma^{-l} H_{lm}$ where $\sigma = 1/\max(1, 2\mu^{-1})$ to prevent this.
 
 **Halving the eigenproblem:** Since eigenvalues come in $\pm\mu_k$ pairs, the even and odd components of the eigenvector decouple, halving the size of the matrix to be diagonalised. The eigenvalues of the reduced matrix have diagonal elements $d_j = E^2_{2j-1} + E^2_{2j}$ and sub-diagonal elements $e_j = E_{2j-2} E_{2j-1}$.
 
@@ -119,7 +119,7 @@ $$I_{i,lm}(\tau_i) = I_{i+1,lm}(0), \quad 1 \leq i \leq N, \quad \forall\, l, m$
 
 ### Upper boundary
 
-At the top of the atmosphere, the downward radiance is specified as $I(n) = I^{(0)}(n)$ for $n \in \Omega^-$. Since the full boundary condition cannot be imposed in a truncated system, **Marshak's conditions** [^cite-Marshak] are used; the inner product of the residual with odd-parity harmonics is set to zero:
+At the top of the atmosphere, the downward radiance is specified as $I(n) = I^{(0)}(n)$ for $n \in \Omega^-$. Since the full boundary condition cannot be imposed in a truncated system, **Marshak's conditions** (Marshak 1947[^cite-marshak1947]) are used; the inner product of the residual with odd-parity harmonics is set to zero:
 
 $$\sum_l \kappa_{ll'm} (I_{lm} - I^{(0)}_{lm}) = 0$$
 
@@ -133,7 +133,7 @@ $$\Upsilon^m_l(0) = -\sqrt{\frac{2l+1}{2l-3} \cdot \frac{l+m-1}{l+m} \cdot \frac
 
 ### Surface boundary conditions
 
-The surface is characterised by a **bidirectional reflectance distribution function (BRDF)** $\gamma_r(n, n')$, so that:
+The surface is characterised by a **bidirectional reflectance distribution function (BRDF)** (e.g. Roujean et al. 1992[^cite-roujean1992]) $\gamma_r(n, n')$, so that:
 
 $$I(n) = \int_{\Omega^-} \gamma_r(n, n') I(n') (n' \cdot {-\hat{e}_z})\, d\omega_{n'}, \quad n \in \Omega^+$$
 
@@ -159,7 +159,7 @@ where $\Xi$, $\Phi$, and $\Lambda$ are precomputed geometric coupling matrices t
 
 #### The BRDF of the ocean surface
 
-The ocean surface BRDF is not available from a single direct reference [^cite-Mobley94]. The radiance code itself is used to compute the radiance within the ocean, with special upper boundary conditions to handle refraction. Key optical properties:
+The ocean surface BRDF is not available from a single direct reference (Mobley 1994[^cite-mobley1994]). The radiance code itself is used to compute the radiance within the ocean, with special upper boundary conditions to handle refraction. Key optical properties:
 
 **Rayleigh scattering in water:**
 
@@ -167,11 +167,11 @@ $$k^{(s)}_w(\lambda) = K_R (\lambda_0/\lambda)^{4.32}$$
 
 where $\lambda_0 = 550\,\text{nm}$, $K_R = 0.93$ (pure water) or $1.21$ (sea water).
 
-**Particulate scattering** [^cite-Petzold72] is related to chlorophyll concentration $C$ (mg m$^{-3}$):
+**Particulate scattering** (Petzold 1972[^cite-petzold1972]) is related to chlorophyll concentration $C$ (mg m$^{-3}$):
 
 $$k^{(s)}_P = \left(\frac{550}{\lambda[\text{nm}]}\right)^{0.3} C^{0.62}$$
 
-**Absorption** [^cite-Morel91] [^cite-PS81]:
+**Absorption** (Morel 1991[^cite-morel1991]; Prieur & Sathyendranath 1981[^cite-prieur1981]):
 
 $$k^{(a)} = \left( k^{(a)}_w(\lambda) + 0.66\, a^{*\prime}_c(\lambda)\, C^{0.65} \right) \left[ 1 + 0.2 \exp(-0.014(\lambda[\text{nm}] - 440)) \right]$$
 
@@ -199,7 +199,7 @@ reducing storage requirements by roughly a factor of two compared to a naive com
 
 ### The source function (TMS) technique
 
-Computing radiances by spherical harmonics alone converges slowly because high orders are needed to represent singly scattered radiation. The **TMS method** [^cite-NT88] separates single and multiple scattering: the full (unrescaled) phase function is used for single scattering, while the rescaled truncated phase function handles multiple scattering.
+Computing radiances by spherical harmonics alone converges slowly because high orders are needed to represent singly scattered radiation. The **TMS method** (Nakajima & Tanaka 1988[^cite-nakajima1988]) separates single and multiple scattering: the full (unrescaled) phase function is used for single scattering, while the rescaled truncated phase function handles multiple scattering.
 
 The diffuse radiance equation under rescaling becomes:
 
@@ -273,11 +273,18 @@ Only matrices $A$, $B$, $X$ need be retained at each level, reducing memory by a
 
 ---
 
-[^cite-Marshak]: R. E. Marshak, *Note on the spherical harmonic method as applied to the Milne problem for a sphere*, Phys. Rev., 71:443–446, 1947.
-[^cite-Mobley94]: C. D. Mobley, *Light and Water*, Academic Press, first edition, 1994.
-[^cite-Petzold72]: T. J. Petzold, *Volume scattering functions for selected ocean waters*, Technical Report SIO Ref. 72-78, Scripps Institution of Oceanography, La Jolla, 1972.
-[^cite-Morel91]: A. Morel, *Light and marine photosynthesis: a spectral model with geochemical and climatological implications*, Prog. Oceanogr., 26:263, 1991.
-[^cite-PS81]: L. Prieur and S. Sathyendranath, *An optical classification of coastal and oceanic waters based on the specific spectral absorption curves of phytoplankton pigments, dissolved organic matter, and other particulate materials*, Limnol. Oceanogr., 26(4):671–689, 1981.
-[^cite-NT88]: T. Nakajima and M. Tanaka, *Algorithms for radiative intensity calculations in moderately thick atmospheres using a truncation approximation*, J. Quant. Spectrosc. Radiat. Transfer, 40:51–69, 1988.
-[^cite-Roujean92]: J.-L. Roujean, M. Leroy, and P.-Y. Deschamps, *A bidirectional reflectance model of the Earth's surface for the correction of remote sensing data*, J. Geophys. Res., 97:20455–20468, 1992.
-[^cite-Benassi84]: M. Benassi, R. D. M. Garcia, A. H. Karp, and C. E. Siewert, *A high-order spherical harmonics solution to the standard problem in radiative transfer*, Astrophys. J., 280:853–864, 1984.
+[^cite-benassi1984]: M. Benassi, R. D. M. Garcia, A. H. Karp, C. E. Siewert, *[A high-order spherical harmonics solution to the standard problem in radiative transfer](https://doi.org/10.1086/162059)*, The Astrophysical Journal, 280, 853, 1984. [SciX](https://scixplorer.org/abs/1984ApJ...280..853B/abstract).
+
+[^cite-marshak1947]: R. E. Marshak, *[Note on the Spherical Harmonic Method As Applied to the Milne Problem for a Sphere](https://doi.org/10.1103/physrev.71.443)*, Physical Review, 71, 443-446, 1947. [SciX](https://scixplorer.org/abs/1947PhRv...71..443M/abstract).
+
+[^cite-roujean1992]: J.-L. Roujean, M. Leroy, P.-Y. Deschamps, *[A bidirectional reflectance model of the Earth's surface for the correction of remote sensing data](https://doi.org/10.1029/92jd01411)*, Journal of Geophysical Research: Atmospheres, 97, 20455-20468, 1992. [SciX](https://scixplorer.org/abs/1992JGR....9720455R/abstract).
+
+[^cite-mobley1994]: C. D. Mobley, *Light and Water*, Academic Press, first edition, 1994.
+
+[^cite-petzold1972]: T. J. Petzold, *[Volume Scattering Functions for Selected Ocean Waters](https://doi.org/10.21236/ad0753474)*, Scripps Institution of Oceanography, La Jolla, SIO Ref. 72-78, 1972.
+
+[^cite-morel1991]: A. Morel, *[Light and marine photosynthesis: a spectral model with geochemical and climatological implications](https://doi.org/10.1016/0079-6611%2891%2990004-6)*, Progress in Oceanography, 26, 263-306, 1991. [SciX](https://scixplorer.org/abs/1991PrOce..26..263M/abstract).
+
+[^cite-prieur1981]: L. Prieur, S. Sathyendranath, *[An optical classification of coastal and oceanic waters based on the specific spectral absorption curves of phytoplankton pigments, dissolved organic matter, and other particulate materials1](https://doi.org/10.4319/lo.1981.26.4.0671)*, Limnology and Oceanography, 26, 671-689, 1981. [SciX](https://scixplorer.org/abs/1981LimOc..26..671P/abstract).
+
+[^cite-nakajima1988]: T. Nakajima, M. Tanaka, *[Algorithms for radiative intensity calculations in moderately thick atmospheres using a truncation approximation](https://doi.org/10.1016/0022-4073%2888%2990031-3)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 40, 51-69, 1988. [SciX](https://scixplorer.org/abs/1988JQSRT..40...51N/abstract).

@@ -39,13 +39,13 @@ Sections are identical to `sp_sw_ga3_0` except for changes to the spectral bands
 
 The six bands are identical to `sp_sw_ga3_0` except that the combined bands 2 and 3 are now properly split into two true bands at 505 nm.
 
-**Solar spectrum:** "Lean 12", a mean over 2000–2011 from the SPARC/SOLARIS group recommendation [^cite-Lean00], with associated updates to Rayleigh scattering coefficients.
+**Solar spectrum:** "Lean 12", a mean over 2000–2011 from the SPARC/SOLARIS group recommendation (Lean 2000[^cite-lean2000]), with associated updates to Rayleigh scattering coefficients.
 
-**Gaseous absorption:** Newly derived for all gases using HITRAN 2012 [^cite-HITRAN] and the CAVIAR water vapour continuum. Absorption coefficients are scaled via a look-up table of 59 pressures × 5 temperatures, based on a mid-latitude summer profile. Total of **41 major gas k-terms**.
+**Gaseous absorption:** Newly derived for all gases using HITRAN 2012 (Rothman et al. 2013[^cite-rothman2013]) and the CAVIAR water vapour continuum. Absorption coefficients are scaled via a look-up table of 59 pressures × 5 temperatures, based on a mid-latitude summer profile. Total of **41 major gas k-terms**.
 
 Gases included: H$_2$O, O$_3$, CO$_2$, O$_2$, N$_2$O, CH$_4$, SO$_2$ (experimental), OCS (experimental).
 
-Ozone cross-sections from Serdyuchenko et al. [^cite-Serd14] and Gorshelev et al. [^cite-Gors14] for UV/visible; Brion–Daumont–Malicet for the far UV. In band 1, one k-term per 20 nm sub-interval (200–320 nm); in band 2, sub-intervals at 320–400 nm and 400–505 nm to allow the incoming solar flux to be supplied on finer wavelength bands for solar spectral variability experiments.
+Ozone cross-sections from Serdyuchenko et al. (2014)[^cite-serdyuchenko2014] and Gorshelev et al. (2014)[^cite-gorshelev2014] for UV/visible; Brion–Daumont–Malicet for the far UV. In band 1, one k-term per 20 nm sub-interval (200–320 nm); in band 2, sub-intervals at 320–400 nm and 400–505 nm to allow the incoming solar flux to be supplied on finer wavelength bands for solar spectral variability experiments.
 
 ---
 
@@ -87,13 +87,13 @@ Sections are identical to `spec3a_sw_hadgem1_5o_rlfx` except for changes to the 
 
 **Spectral bands:** Identical to `sp_sw_ga7` except bands 2 and 3 are not true spectral bands, they share the combined range 320–690 nm and only the sum of fluxes in these two bands is physically meaningful.
 
-**Solar spectrum:** Lean (2000, updated) [^cite-Lean00], based on satellite observations at wavelengths shorter than 735 nm with the Kurucz spectrum [^cite-Kurucz95] at longer wavelengths, meaned over the last two solar cycles (1983–2004).
+**Solar spectrum:** Lean (2000[^cite-lean2000], updated), based on satellite observations at wavelengths shorter than 735 nm with the Kurucz spectrum (Kurucz & Bell 1995[^cite-kurucz1995]) at longer wavelengths, meaned over the last two solar cycles (1983–2004).
 
-**Gaseous absorption:** Revised O$_3$ k-terms in bands 1–3 for improved ozone heating rate calculations and to better incorporate solar variability [^cite-Zhong08]. The UV band is divided into six narrow sub-bands, each with a single ozone k-term.
+**Gaseous absorption:** Revised O$_3$ k-terms in bands 1–3 for improved ozone heating rate calculations and to better incorporate solar variability (Zhong et al. 2008[^cite-zhong2008]). The UV band is divided into six narrow sub-bands, each with a single ozone k-term.
 
 Gases included: H$_2$O, O$_3$, CO$_2$, O$_2$.
 
-**Aerosols:** Addition of four aerosol species: fresh and aged OCFF (organic carbon fossil fuel), delta aerosol, and nitrate aerosol. The optical properties of the six divisions of mineral dust have been revised using refractive indices from Balkanski et al. [^cite-Balk07], making mineral dust less absorbing in the SW and more absorbing in the LW.
+**Aerosols:** Addition of four aerosol species: fresh and aged OCFF (organic carbon fossil fuel), delta aerosol, and nitrate aerosol. The optical properties of the six divisions of mineral dust have been revised using refractive indices from Balkanski et al. (2007)[^cite-balkanski2007], making mineral dust less absorbing in the SW and more absorbing in the LW.
 
 **Ice crystals:** A new parametrisation (type 9) based on observed particle size distributions and an ensemble model of ice crystal type and orientation. Optical properties are linked directly to temperature and ice water content with no intermediate dependence on ice crystal size.
 
@@ -105,7 +105,7 @@ Used for climate configurations where a more accurate treatment of the stratosph
 
 **Spectral bands:** Identical to `sp_lw_ga7` (nine bands; bands 3 and 5 split).
 
-**Gaseous absorption:** New k-terms for CO$_2$ (band 4) and O$_3$ (band 6) [^cite-ZhongH00], increasing the total number of k-terms by 14 relative to `spec3a_lw_hadgem1_5C` to allow a more accurate treatment of stratospheric absorption.
+**Gaseous absorption:** New k-terms for CO$_2$ (band 4) and O$_3$ (band 6) (Zhong & Haigh 2000[^cite-zhong2000]), increasing the total number of k-terms by 14 relative to `spec3a_lw_hadgem1_5C` to allow a more accurate treatment of stratospheric absorption.
 
 Greenhouse gases: H$_2$O, CO$_2$, O$_3$, N$_2$O, CH$_4$, CFC-11, CFC-12, CFC-113, HCFC-22, HFC-134a.
 
@@ -127,7 +127,7 @@ Used for forecast configurations where speed of computation and a more accurate 
 
 Used in the HadGEM2-A model and the global forecast model from PS20. All sections are identical to `spec3a_sw_hadgem1_3` except for changes to aerosols and Rayleigh scattering.
 
-**Rayleigh scattering:** Rayleigh scattering coefficients in `spec3a_sw_hadgem1_3` were found to be in error by approximately 20% due to a bug in the generating code [^cite-Haywood08]. These are corrected here.
+**Rayleigh scattering:** Rayleigh scattering coefficients in `spec3a_sw_hadgem1_3` were found to be in error by approximately 20% due to a bug in the generating code (Haywood et al. 2008[^cite-haywood2008]). These are corrected here.
 
 **Aerosols:** Mie scattering calculations have provided optical properties for seven additional aerosols: six size bins of mineral dust and one mode of biogenic aerosol from terpene emissions. Parametrisations of Aitken sulphate, fresh biomass (mode 1), and aged biomass (mode 2) have also been updated. Biogenic aerosols are hygroscopic.
 
@@ -149,15 +149,15 @@ Used in the HadGEM2-A model and the global forecast model from PS20. All section
 
 **Spectral bands:** Six bands; bands 2 and 3 share the range 320–690 nm (not true bands).
 
-**Solar spectrum:** Kurucz (1995) [^cite-Kurucz95].
+**Solar spectrum:** Kurucz & Bell (1995)[^cite-kurucz1995].
 
-**Gaseous absorption:** H$_2$O (with CKD 2.4 continuum [^cite-CKD]), O$_3$, CO$_2$, O$_2$. Foreign continuum combined with line data and fitted as one entity; self-broadened continuum represented explicitly. Spectroscopic data from HITRAN 2000 [^cite-HITRAN] with published corrections, augmented by theoretical weak lines.
+**Gaseous absorption:** H$_2$O (with CKD 2.4 continuum (Clough et al. 1989[^cite-clough1989])), O$_3$, CO$_2$, O$_2$. Foreign continuum combined with line data and fitted as one entity; self-broadened continuum represented explicitly. Spectroscopic data from HITRAN 2000 (Rothman et al. 2003[^cite-rothman2003]) with published corrections, augmented by theoretical weak lines.
 
-**Aerosols:** Five standard climatological aerosols [^cite-Cusack98], plus two sulphate modes (Aitken and accumulation), two black carbon modes (fresh and aged), two sea-salt modes (film and jet), two biomass smoke modes (fresh and aged), and six mineral dust size bins.
+**Aerosols:** Five standard climatological aerosols (Cusack et al. 1998[^cite-cusack1998]), plus two sulphate modes (Aitken and accumulation), two black carbon modes (fresh and aged), two sea-salt modes (film and jet), two biomass smoke modes (fresh and aged), and six mineral dust size bins.
 
-**Cloud droplets:** Four types available (2, 3, 4, 5), based on size distributions from Rockel et al. [^cite-Rockel91] with effective radii 1.5–50 µm. Types 2 and 3 use linear fits (Slingo & Schrecker [^cite-SS82]); types 4 and 5 use Padé approximants. Type 4 corresponds to thin averaging and type 5 to thick averaging; **type 5 preferred** for both convective and large-scale clouds.
+**Cloud droplets:** Four types available (2, 3, 4, 5), based on size distributions from Rockel et al. (1991)[^cite-rockel1991] with effective radii 1.5–50 µm. Types 2 and 3 use linear fits (Slingo & Schrecker 1982[^cite-slingo1982]); types 4 and 5 use Padé approximants. Type 4 corresponds to thin averaging and type 5 to thick averaging; **type 5 preferred** for both convective and large-scale clouds.
 
-**Ice crystals:** Types 2 and 3 (spherical analogy, thin/thick averaging); type 7 (planar polycrystals, anomalous diffraction approximation [^cite-Krist99] [^cite-Krist00], fit in terms of mean maximum dimension $\bar{D}_l$); type 8 (ice aggregates [^cite-Edwards07], fit in terms of effective dimension $D_e$). **Type 2 recommended** for large-scale cloud; **type 3 for convective cloud**.
+**Ice crystals:** Types 2 and 3 (spherical analogy, thin/thick averaging); type 7 (planar polycrystals, anomalous diffraction approximation (Kristjánsson et al. 1999[^cite-kristjansson1999]; Kristjánsson et al. 2000[^cite-kristjansson2000]), fit in terms of mean maximum dimension $\bar{D}_l$); type 8 (ice aggregates (Edwards et al. 2007[^cite-edwards2007]), fit in terms of effective dimension $D_e$). **Type 2 recommended** for large-scale cloud; **type 3 for convective cloud**.
 
 ---
 
@@ -167,25 +167,42 @@ Used in the HadGEM2-A model and the global forecast model from PS20. All section
 
 **Thermal emission:** Quartic fit over 180–330 K.
 
-**Gaseous absorption:** H$_2$O, O$_3$, CO$_2$, N$_2$O, CH$_4$, CFC-11, CFC-12, CFC-113, HCFC-22, HFC-125, HFC-134a. Spectroscopic data from HITRAN 92 for most gases; CKD 2.4 continuum for water vapour [^cite-CKD]. Halocarbon cross-sections from K. Shine (pers. comm.).
+**Gaseous absorption:** H$_2$O, O$_3$, CO$_2$, N$_2$O, CH$_4$, CFC-11, CFC-12, CFC-113, HCFC-22, HFC-125, HFC-134a. Spectroscopic data from HITRAN 92 for most gases; CKD 2.4 continuum for water vapour (Clough et al. 1989[^cite-clough1989]). Halocarbon cross-sections from K. Shine (pers. comm.).
 
 **Cloud droplets and ice crystals:** As per `spec3a_sw_hadgem1_3`. Only type 1 droplet data initially available for LW; types 4 and 5 (Padé fits) now recommended.
 
 ---
 
-[^cite-Lean00]: J. Lean, *Evolution of the sun's spectral irradiance since the Maunder minimum*, Geophys. Res. Lett., 27:2425–2428, 2000.
-[^cite-Kurucz95]: R. L. Kurucz, CD-ROM 23, Harvard Smithsonian Center for Astrophysics, 1995.
-[^cite-HITRAN]: L. S. Rothman et al., *The HITRAN molecular spectroscopic database*, J. Quant. Spectrosc. Radiat. Transfer, various editions (2000, 2012).
-[^cite-Serd14]: A. Serdyuchenko, V. Gorshelev, M. Weber, W. Chehade, and J. P. Burrows, *High spectral resolution ozone absorption cross-sections — Part 2: Temperature dependence*, Atmos. Meas. Tech., 7:625–636, 2014.
-[^cite-Gors14]: V. Gorshelev, A. Serdyuchenko, M. Weber, W. Chehade, and J. P. Burrows, *High spectral resolution ozone absorption cross-sections — Part 1: Measurements, data analysis and comparison with previous measurements around 293 K*, Atmos. Meas. Tech., 7:609–624, 2014.
-[^cite-Zhong08]: W. Zhong, S. M. Osprey, L. J. Gray, and J. D. Haigh, *Influence of the prescribed solar spectrum on calculations of atmospheric temperature*, Geophys. Res. Lett., 35(L22813), 2008.
-[^cite-ZhongH00]: W. Zhong and J. D. Haigh, *An efficient and accurate correlated-k parametrization of infrared radiative transfer for troposphere–stratosphere–mesosphere GCMs*, Atmos. Sci. Lett., 1(2):125–135, 2000.
-[^cite-Balk07]: Y. Balkanski, M. Schulz, T. Claquin, and S. Guibert, *Reevaluation of mineral aerosol radiative forcings suggests a better agreement with satellite and AERONET data*, Atmos. Chem. Phys., 7:81–95, 2007.
-[^cite-Haywood08]: J. Haywood et al., *Identification/impact/rectification of a bug in radiation code preprocessing and spectral files*, Met Office Technical Report, 2008.
-[^cite-CKD]: S. A. Clough, F. X. Kneizys, and R. W. Davies, *Line shape and the water vapor continuum*, Atmos. Res., 23:229–241, 1989.
-[^cite-Cusack98]: S. Cusack, A. Slingo, J. M. Edwards, and M. Wild, *The radiative impact of a simple aerosol climatology on the Hadley Centre atmospheric GCM*, Q. J. Roy. Meteorol. Soc., 124:2517–2526, 1998.
-[^cite-Rockel91]: B. Rockel, E. Raschke, and B. Weyres, *A parametrization of broad band radiative transfer properties of water, ice and mixed clouds*, Beiträge Phys. Atmosph., 64:1–12, 1991.
-[^cite-SS82]: A. Slingo and H. M. Schrecker, *On the shortwave radiative properties of stratiform water clouds*, Q. J. R. Meteorol. Soc., 108:407–426, 1982.
-[^cite-Krist99]: J. E. Kristjánsson, J. M. Edwards, and D. L. Mitchell, *A new parameterization scheme for the optical properties of ice crystals for use in general circulation models*, Phys. Chem. Earth (B), 24:231–236, 1999.
-[^cite-Krist00]: J. E. Kristjánsson, J. M. Edwards, and D. L. Mitchell, *The impact of a new scheme for the optical properties of ice crystals on the climates of two GCMs*, J. Geophys. Res., 105:10063–10079, 2000.
-[^cite-Edwards07]: J. M. Edwards, S. Havemann, J.-C. Thelen, and A. J. Baran, *A new parametrization for the radiative properties of ice crystals: Comparison with existing schemes and impact in a GCM*, J. Atmos. Res., 83:19–35, 2007.
+[^cite-lean2000]: J. Lean, *[Evolution of the Sun's Spectral Irradiance Since the Maunder Minimum](https://doi.org/10.1029/2000gl000043)*, Geophysical Research Letters, 27, 2425-2428, 2000. [SciX](https://scixplorer.org/abs/2000GeoRL..27.2425L/abstract).
+
+[^cite-rothman2013]: L. S. Rothman, I. E. Gordon, Y. Babikov, A. Barbe, D. Chris Benner, P. F. Bernath, M. Birk, L. Bizzocchi, V. Boudon, L. R. Brown, A. Campargue, K. Chance, E. A. Cohen, L. H. Coudert, V. M. Devi, B. J. Drouin, A. Fayt, J. M. Flaud, R. R. Gamache, J. J. Harrison, J. M. Hartmann, C. Hill, J. T. Hodges, D. Jacquemart, A. Jolly, J. Lamouroux, R. J. Le Roy, G. Li, D. A. Long, O. M. Lyulin, C. J. Mackie, S. T. Massie, S. Mikhailenko, H. S. P. Müller, O. V. Naumenko, A. V. Nikitin, J. Orphal, V. Perevalov, A. Perrin, E. R. Polovtseva, C. Richard, M. A. H. Smith, E. Starikova, K. Sung, S. Tashkun, J. Tennyson, G. C. Toon, V. G. Tyuterev, G. Wagner, *[The HITRAN2012 molecular spectroscopic database](https://doi.org/10.1016/j.jqsrt.2013.07.002)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 130, 4-50, 2013. [SciX](https://scixplorer.org/abs/2013JQSRT.130....4R/abstract).
+
+[^cite-serdyuchenko2014]: A. Serdyuchenko, V. Gorshelev, M. Weber, W. Chehade, J. P. Burrows, *[High spectral resolution ozone absorption cross-sections - Part 2: Temperature dependence](https://doi.org/10.5194/amt-7-625-2014)*, Atmospheric Measurement Techniques, 7, 625-636, 2014. [SciX](https://scixplorer.org/abs/2014AMT.....7..625S/abstract).
+
+[^cite-gorshelev2014]: V. Gorshelev, A. Serdyuchenko, M. Weber, W. Chehade, J. P. Burrows, *[High spectral resolution ozone absorption cross-sections - Part 1: Measurements, data analysis and comparison with previous measurements around 293 K](https://doi.org/10.5194/amt-7-609-2014)*, Atmospheric Measurement Techniques, 7, 609-624, 2014. [SciX](https://scixplorer.org/abs/2014AMT.....7..609G/abstract).
+
+[^cite-kurucz1995]: R. L. Kurucz, B. Bell, *Atomic Line Data*, Harvard Smithsonian Center for Astrophysics, CD-ROM 23, 1995. [SciX](https://scixplorer.org/abs/1995KurCD..23.....K/abstract).
+
+[^cite-zhong2008]: W. Zhong, S. M. Osprey, L. J. Gray, J. D. Haigh, *[Influence of the prescribed solar spectrum on calculations of atmospheric temperature](https://doi.org/10.1029/2008gl035993)*, Geophysical Research Letters, 35, L22813, 2008. [SciX](https://scixplorer.org/abs/2008GeoRL..3522813Z/abstract).
+
+[^cite-balkanski2007]: Y. Balkanski, M. Schulz, T. Claquin, S. Guibert, *[Reevaluation of Mineral aerosol radiative forcings suggests a better agreement with satellite and AERONET data](https://doi.org/10.5194/acp-7-81-2007)*, Atmospheric Chemistry and Physics, 7, 81-95, 2007. [SciX](https://scixplorer.org/abs/2007ACP.....7...81B/abstract).
+
+[^cite-zhong2000]: W. Zhong, J. D. Haigh, *[An efficient and accurate correlated-k parameterization of infrared radiative transfer for troposphere-stratosphere-mesosphere GCMs](https://doi.org/10.1006/asle.2000.0014)*, Atmospheric Science Letters, 1, 125-135, 2000.
+
+[^cite-haywood2008]: J. Haywood, N. Bellouin, J. M. Edwards, S. Havemann, B. Johnson, J.-C. Thelen, *Identification/impact/rectification of a bug in radiation code pre-processing and spectral files*, Met Office, UK, Technical Report, 2008.
+
+[^cite-clough1989]: S. A. Clough, F. X. Kneizys, R. W. Davies, *[Line shape and the water vapor continuum](https://doi.org/10.1016/0169-8095%2889%2990020-3)*, Atmospheric Research, 23, 229-241, 1989. [SciX](https://scixplorer.org/abs/1989AtmRe..23..229C/abstract).
+
+[^cite-rothman2003]: L. S. Rothman, A. Barbe, D. Chris Benner, L. R. Brown, C. Camy-Peyret, M. R. Carleer, K. Chance, C. Clerbaux, V. Dana, V. M. Devi, A. Fayt, J. M. Flaud, R. R. Gamache, A. Goldman, D. Jacquemart, K. W. Jucks, W. J. Lafferty, J. Y. Mandin, S. T. Massie, V. Nemtchinov, D. A. Newnham, A. Perrin, C. P. Rinsland, J. Schroeder, K. M. Smith, M. A. H. Smith, K. Tang, R. A. Toth, J. Vander Auwera, P. Varanasi, K. Yoshino, *[The HITRAN molecular spectroscopic database: edition of 2000 including updates through 2001](https://doi.org/10.1016/s0022-4073%2803%2900146-8)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 82, 5-44, 2003. [SciX](https://scixplorer.org/abs/2003JQSRT..82....5R/abstract).
+
+[^cite-cusack1998]: S. Cusack, A. Slingo, J. M. Edwards, M. Wild, *[The radiative impact of a simple aerosol climatology on the Hadley Centre atmospheric GCM](https://doi.org/10.1002/qj.49712455117)*, Quarterly Journal of the Royal Meteorological Society, 124, 2517-2526, 1998. [SciX](https://scixplorer.org/abs/1998QJRMS.124.2517C/abstract).
+
+[^cite-rockel1991]: B. Rockel, E. Raschke, B. Weyres, *A Parametrization of Broad Band Radiative Transfer Properties of Water, Ice and Mixed clouds*, Beiträge Phys. Atmosph., 64, 1-12, 1991.
+
+[^cite-slingo1982]: A. Slingo, H. M. Schrecker, *[On the shortwave radiative properties of stratiform water clouds](https://doi.org/10.1002/qj.49710845607)*, Quarterly Journal of the Royal Meteorological Society, 108, 407-426, 1982. [SciX](https://scixplorer.org/abs/1982QJRMS.108..407S/abstract).
+
+[^cite-kristjansson1999]: J. E. Kristjánsson, J. M. Edwards, D. L. Mitchell, *[A new parameterization scheme for the optical properties of ice crystals for use in general circulation models of the atmosphere](https://doi.org/10.1016/s1464-1909%2898%2900043-4)*, Physics and Chemistry of the Earth, Part B: Hydrology, Oceans and Atmosphere, 24, 231-236, 1999. [SciX](https://scixplorer.org/abs/1999PCEB...24..231K/abstract).
+
+[^cite-kristjansson2000]: J. E. Kristjánsson, J. M. Edwards, D. L. Mitchell, *[Impact of a new scheme for optical properties of ice crystals on climates of two GCMs](https://doi.org/10.1029/2000jd900015)*, Journal of Geophysical Research: Atmospheres, 105, 10063-10079, 2000. [SciX](https://scixplorer.org/abs/2000JGR...10510063K/abstract).
+
+[^cite-edwards2007]: J. M. Edwards, S. Havemann, J. C. Thelen, A. J. Baran, *[A new parametrization for the radiative properties of ice crystals: Comparison with existing schemes and impact in a GCM](https://doi.org/10.1016/j.atmosres.2006.03.002)*, Atmospheric Research, 83, 19-35, 2007. [SciX](https://scixplorer.org/abs/2007AtmRe..83...19E/abstract).
