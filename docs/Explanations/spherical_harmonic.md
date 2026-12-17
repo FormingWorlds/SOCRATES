@@ -7,6 +7,8 @@
 
 The spherical harmonic radiance code solves the monochromatic radiative transfer equation for **radiances** rather than integrated fluxes, expanding the angular dependence of the radiation field in spherical harmonics. This provides greater angular resolution than the two-stream approach, at higher computational cost, and is particularly suited to applications requiring accurate radiance fields (e.g. remote sensing simulations).
 
+For the standard radiative transfer problem, see the spherical harmonic solution of Benassi et al. (1984)[^cite-benassi1984].
+
 The monochromatic equation of transfer is:
 
 $$(n \cdot \nabla) I(\mathbf{x}, n) = -(k^{(s)} + k^{(a)}) I(\mathbf{x}, n) + \frac{k^{(s)}}{4\pi} \int_\Omega I(\mathbf{x}, n') P(n', n)\, d\omega_{n'} + j(\mathbf{x}, n)$$
@@ -41,7 +43,7 @@ The atmosphere is divided into $N$ homogeneous layers with optical thicknesses $
 
 ## The complementary function
 
-The complementary function consists of exponentials $H_{lm}(\mu) e^{\tau/\mu}$ for $\mu \in \mathbb{R}$. For a related spherical harmonic solution, see Benassi et al. (1984)[^cite-benassi1984]. For fixed azimuthal order $m$, the permissible values of $\mu$ are defined by an eigenvalue problem. Truncating the spherical harmonic expansion at odd order $L$, the recurrence relations:
+The complementary function consists of exponentials $H_{lm}(\mu) e^{\tau/\mu}$ for $\mu \in \mathbb{R}$. For fixed azimuthal order $m$, the permissible values of $\mu$ are defined by an eigenvalue problem. Truncating the spherical harmonic expansion at odd order $L$, the recurrence relations:
 
 $$c^-_{m+1,m} H_{m+1,m} = s_m \mu H_{mm}$$
 
@@ -137,9 +139,11 @@ The surface is characterised by a **bidirectional reflectance distribution funct
 
 $$I(n) = \int_{\Omega^-} \gamma_r(n, n') I(n') (n' \cdot {-\hat{e}_z})\, d\omega_{n'}, \quad n \in \Omega^+$$
 
+For an example of an analytic BRDF model, see Roujean et al. (1992)[^cite-roujean1992].
+
 For a Lambertian surface, $\gamma_r = \alpha/\pi$ where $\alpha$ is the albedo.
 
-Roujean et al. (1992)[^cite-roujean1992] give an example of a BRDF. The BRDF is expanded in a double spherical harmonic series:
+The BRDF is expanded in a double spherical harmonic series:
 
 $$\gamma_r(n, n') = \sum_{l,m} \sum_{l',m'} \Gamma_{lml'm'} Y_l^m(n) Y_l^{m'*}(n')$$
 

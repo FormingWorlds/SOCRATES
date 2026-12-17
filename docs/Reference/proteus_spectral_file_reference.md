@@ -332,7 +332,7 @@ Water. Made with `spectraltools`; see [Building spectral files](../Explanations/
 - **Platform**: Linux
 - **Creator**: Harrison Nicholls
 - Also contains water droplet scattering data (block 10).
-- **References**: line list Polyansky et al. (2018)[^cite-polyansky2018]; MT_CKD Mlawer et al. (2012)[^cite-mlawer2012], Mlawer et al. (2023)[^cite-mlawer2023]. Also cite the ExoMol database references (Tennyson et al. (2024)[^cite-tennyson2024]) and the ExoCross and PyExoCross references (Yurchenko et al. (2018)[^cite-yurchenko2018]; Zhang et al. (2024)[^cite-zhang2024]). Details and links are in [Opacity data and references](#opacity-data-and-references).
+- **References**: line list Polyansky et al. (2018)[^cite-polyansky2018]; MT_CKD Mlawer et al. (2012)[^cite-mlawer2012], Mlawer et al. (2023)[^cite-mlawer2023]. Also cite the ExoMol database references (Tennyson et al. 2024[^cite-tennyson2024]) and the ExoCross and PyExoCross references (Yurchenko et al. 2018[^cite-yurchenko2018]; Zhang et al. 2024[^cite-zhang2024]). Details and links are in [Opacity data and references](#opacity-data-and-references).
 
 ### Breezehome
 
@@ -356,7 +356,7 @@ Oxidised volatiles. Made with `spectraltools`; see [Building spectral files](../
 - **Platform**: Linux
 - **Creator**: Harrison Nicholls
 - Also contains water droplet scattering data (block 10).
-- **References**: line lists Polyansky et al. (2018)[^cite-polyansky2018], Yurchenko et al. (2026)[^cite-yurchenko2026], Tao et al. (2026)[^cite-tao2026], Somogyi et al. (2026)[^cite-somogyi2026], Underwood et al. (2016)[^cite-underwood2016], Tóbiás et al. (2018)[^cite-tobias2018], Owens et al. (2024)[^cite-owens2024], Gomez et al. (2024)[^cite-gomez2024]; the CIA references for O<sub>2</sub>-CO<sub>2</sub>, O<sub>2</sub>-O<sub>2</sub>, CO<sub>2</sub>-CO<sub>2</sub> and CO<sub>2</sub>-H<sub>2</sub>O; MT_CKD Mlawer et al. (2012)[^cite-mlawer2012], Mlawer et al. (2023)[^cite-mlawer2023]. Also cite the ExoMol database references (Tennyson et al. (2024)[^cite-tennyson2024]), the ExoCross and PyExoCross references (Yurchenko et al. (2018)[^cite-yurchenko2018]; Zhang et al. (2024)[^cite-zhang2024]) and the three HITRAN CIA overview papers. Details and links are in [Opacity data and references](#opacity-data-and-references).
+- **References**: line lists Polyansky et al. (2018)[^cite-polyansky2018], Yurchenko et al. (2026)[^cite-yurchenko2026], Tao et al. (2026)[^cite-tao2026], Somogyi et al. (2026)[^cite-somogyi2026], Underwood et al. (2016)[^cite-underwood2016], Tóbiás et al. (2018)[^cite-tobias2018], Owens et al. (2024)[^cite-owens2024], Gomez et al. (2024)[^cite-gomez2024]; the CIA references for O<sub>2</sub>-CO<sub>2</sub>, O<sub>2</sub>-O<sub>2</sub>, CO<sub>2</sub>-CO<sub>2</sub> and CO<sub>2</sub>-H<sub>2</sub>O; MT_CKD Mlawer et al. (2012)[^cite-mlawer2012], Mlawer et al. (2023)[^cite-mlawer2023]. Also cite the ExoMol database references (Tennyson et al. 2024[^cite-tennyson2024]), the ExoCross and PyExoCross references (Yurchenko et al. 2018[^cite-yurchenko2018]; Zhang et al. 2024[^cite-zhang2024]) and the three HITRAN CIA overview papers. Details and links are in [Opacity data and references](#opacity-data-and-references).
 
 ### Cliffshade
 
@@ -379,7 +379,7 @@ Reduced volatiles. Made with `spectraltools`; see [Building spectral files](../E
 - **Date**: 2026-10-30
 - **Platform**: Linux
 - **Creator**: Harrison Nicholls
-- **References**: line lists Roueff et al. (2019a)[^cite-roueff2019a] (paper) and Roueff et al. (2019b)[^cite-roueff2019b] (data set), Tao et al. (2026)[^cite-tao2026], Hargreaves et al. (2020)[^cite-hargreaves2020], Gomez et al. (2024)[^cite-gomez2024], Azzam et al. (2016)[^cite-azzam2016], Chubb et al. (2018)[^cite-chubb2018], Western et al. (2018)[^cite-western2018], Western (2017)[^cite-western2017], Shemansky (1969)[^cite-shemansky1969], Jans (2024)[^cite-jans2024], NH<sub>3</sub> (Coles et al. 2019[^cite-coles2019]; Al Derzi et al. 2015[^cite-alderzi2015]); DACE (Grimm & Heng (2015)[^cite-grimm2015], Grimm et al. (2021)[^cite-grimm2021], HELIOS-K); HITEMP (Rothman et al. (2010)[^cite-rothman2010]); the CIA references for H<sub>2</sub>-CH<sub>4</sub>, H<sub>2</sub>-H<sub>2</sub>, N<sub>2</sub>-H<sub>2</sub>, N<sub>2</sub>-N<sub>2</sub>, N<sub>2</sub>-CH<sub>4</sub> and CH<sub>4</sub>-CH<sub>4</sub>. Also cite the ExoMol database references (Tennyson et al. (2024)[^cite-tennyson2024]), the ExoCross and PyExoCross references (Yurchenko et al. (2018)[^cite-yurchenko2018]; Zhang et al. (2024)[^cite-zhang2024]) and the three HITRAN CIA overview papers. Details and links are in [Opacity data and references](#opacity-data-and-references).
+- **References**: line lists Roueff et al. (2019a)[^cite-roueff2019a] (paper) and Roueff et al. (2019b)[^cite-roueff2019b] (data set), Tao et al. (2026)[^cite-tao2026], Hargreaves et al. (2020)[^cite-hargreaves2020], Gomez et al. (2024)[^cite-gomez2024], Azzam et al. (2016)[^cite-azzam2016], Chubb et al. (2018)[^cite-chubb2018], Western et al. (2018)[^cite-western2018], Western (2017)[^cite-western2017], Shemansky (1969)[^cite-shemansky1969], Jans (2024)[^cite-jans2024], NH<sub>3</sub> (Coles et al. 2019[^cite-coles2019]; Al Derzi et al. 2015[^cite-alderzi2015]); DACE (Grimm & Heng 2015[^cite-grimm2015], Grimm et al. 2021[^cite-grimm2021], HELIOS-K); HITEMP (Rothman et al. 2010[^cite-rothman2010]); the CIA references for H<sub>2</sub>-CH<sub>4</sub>, H<sub>2</sub>-H<sub>2</sub>, N<sub>2</sub>-H<sub>2</sub>, N<sub>2</sub>-N<sub>2</sub>, N<sub>2</sub>-CH<sub>4</sub> and CH<sub>4</sub>-CH<sub>4</sub>. Also cite the ExoMol database references (Tennyson et al. 2024[^cite-tennyson2024]), the ExoCross and PyExoCross references (Yurchenko et al. 2018[^cite-yurchenko2018]; Zhang et al. 2024[^cite-zhang2024]) and the three HITRAN CIA overview papers. Details and links are in [Opacity data and references](#opacity-data-and-references).
 
 ### Volenfell
 
@@ -402,7 +402,7 @@ Rock vapours. Made with `spectraltools`; see [Building spectral files](../Explan
 - **Date**: 2026-10-29
 - **Platform**: Linux
 - **Creator**: Harrison Nicholls
-- **References**: line lists Tao et al. (2026)[^cite-tao2026], Somogyi et al. (2026)[^cite-somogyi2026], Yurchenko et al. (2022)[^cite-yurchenko2022], McKemmish et al. (2019)[^cite-mckemmish2019], McKemmish et al. (2024)[^cite-mckemmish2024], Li et al. (2019)[^cite-li2019], Kramida et al. (2024)[^cite-kramida2024]; ExoAtom (Ni et al. (2026)[^cite-ni2026]); the CIA references for O<sub>2</sub>-O<sub>2</sub>. Also cite the ExoMol database references (Tennyson et al. (2024)[^cite-tennyson2024]), the ExoCross and PyExoCross references (Yurchenko et al. (2018)[^cite-yurchenko2018]; Zhang et al. (2024)[^cite-zhang2024]) and the three HITRAN CIA overview papers. Details and links are in [Opacity data and references](#opacity-data-and-references).
+- **References**: line lists Tao et al. (2026)[^cite-tao2026], Somogyi et al. (2026)[^cite-somogyi2026], Yurchenko et al. (2022)[^cite-yurchenko2022], McKemmish et al. (2019)[^cite-mckemmish2019], McKemmish et al. (2024)[^cite-mckemmish2024], Li et al. (2019)[^cite-li2019], Kramida et al. (2024)[^cite-kramida2024]; ExoAtom (Ni et al. 2026[^cite-ni2026]); the CIA references for O<sub>2</sub>-O<sub>2</sub>. Also cite the ExoMol database references (Tennyson et al. 2024[^cite-tennyson2024]), the ExoCross and PyExoCross references (Yurchenko et al. 2018[^cite-yurchenko2018]; Zhang et al. 2024[^cite-zhang2024]) and the three HITRAN CIA overview papers. Details and links are in [Opacity data and references](#opacity-data-and-references).
 
 ### Proudspire
 
@@ -451,7 +451,7 @@ PyExoCross cross-sections were computed from the line list with the line-wing cu
 | Species | Line list | Database and cross-sections | References |
 |---------|-----------|-----------------------------|------------|
 | H<sub>2</sub>O | POKAZATEL | ExoMol; PyExoCross, cut-off 25 cm⁻¹ | Polyansky et al. (2018)[^cite-polyansky2018] |
-| H<sub>2</sub> | RACPPK | ExoMol; PyExoCross, cut-off 100 cm⁻¹ | Roueff et al. (2019a)[^cite-roueff2019a]; data set VizieR J/A+A/630/A58 (Roueff et al. (2019b)[^cite-roueff2019b]) |
+| H<sub>2</sub> | RACPPK | ExoMol; PyExoCross, cut-off 100 cm⁻¹ | Roueff et al. (2019a)[^cite-roueff2019a]; data set VizieR J/A+A/630/A58 (Roueff et al. 2019b[^cite-roueff2019b]) |
 | CO<sub>2</sub> | Dozen | ExoMol; PyExoCross, cut-off 40 cm⁻¹ | Yurchenko et al. (2026)[^cite-yurchenko2026] |
 | CO | 4thplus | ExoMol; PyExoCross, cut-off 40 cm⁻¹ | Tao et al. (2026)[^cite-tao2026] |
 | O<sub>2</sub> | SWYT | ExoMol; PyExoCross, cut-off 40 cm⁻¹ | Somogyi et al. (2026)[^cite-somogyi2026] |
@@ -662,7 +662,7 @@ The data sources in the [spectral file details](#spectral-file-details) are abbr
 
 [^cite-karman2018]: T. Karman, M. A. J. Koenis, A. Banerjee, D. H. Parker, I. E. Gordon, A. van der Avoird, W. J. van der Zande, G. C. Groenenboom, *[O<sub>2</sub>−O<sub>2</sub> and O<sub>2</sub>−N<sub>2</sub> collision-induced absorption mechanisms unravelled](https://doi.org/10.1038/s41557-018-0015-x)*, Nature Chemistry, 10, 549-554, 2018. [SciX](https://scixplorer.org/abs/2018NatCh..10..549K/abstract).
 
-[^cite-spiering2012]: F. R. Spiering, W. J. van der Zande, *[Collision induced absorption in the a1Δ(v = 2) ← X3Σ−g(v = 0) band of molecular oxygen](https://doi.org/10.1039/c2cp40961e)*, Physical Chemistry Chemical Physics, 14, 9923, 2012. [SciX](https://scixplorer.org/abs/2012PCCP...14.9923S/abstract).
+[^cite-spiering2012]: F. R. Spiering, W. J. van der Zande, *[Collision induced absorption in the a<sup>1</sup>Δ(v = 2) ← X<sup>3</sup>Σ<sup>−</sup><sub>g</sub>(v = 0) band of molecular oxygen](https://doi.org/10.1039/c2cp40961e)*, Physical Chemistry Chemical Physics, 14, 9923, 2012. [SciX](https://scixplorer.org/abs/2012PCCP...14.9923S/abstract).
 
 [^cite-tran2006]: H. Tran, C. Boulet, J. M. Hartmann, *[Line mixing and collision-induced absorption by oxygen in the A band: Laboratory measurements, model, and tools for atmospheric spectra computations](https://doi.org/10.1029/2005jd006869)*, Journal of Geophysical Research: Atmospheres, 111, D15210, 2006. [SciX](https://scixplorer.org/abs/2006JGRD..11115210T/abstract).
 
@@ -734,7 +734,7 @@ The data sources in the [spectral file details](#spectral-file-details) are abbr
 
 [^cite-grosch2015]: H. Grosch, A. Fateev, S. Clausen, *[UV absorption cross-sections of selected sulfur-containing compounds at temperatures up to 500°C](https://doi.org/10.1016/j.jqsrt.2014.11.020)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 154, 28-34, 2015. [SciX](https://scixplorer.org/abs/2015JQSRT.154...28G/abstract).
 
-[^cite-wu1998]: C. Y. R. Wu, F. Z. Chen, *[Temperature-dependent photoabsorption cross sections of H2S in the 1600-2600Å region](https://doi.org/10.1016/s0022-4073%2897%2900163-5)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 60, 17-23, 1998. [SciX](https://scixplorer.org/abs/1998JQSRT..60...17W/abstract).
+[^cite-wu1998]: C. Y. R. Wu, F. Z. Chen, *[Temperature-dependent photoabsorption cross sections of H<sub>2</sub>S in the 1600-2600Å region](https://doi.org/10.1016/s0022-4073%2897%2900163-5)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 60, 17-23, 1998. [SciX](https://scixplorer.org/abs/1998JQSRT..60...17W/abstract).
 
 [^cite-souza1994]: A. C. A. Souza, S. K. Srivastava, *[Photoabsorption Cross of Ar, N<sub>2</sub> and Si(CH<sub>3</sub>)<sub>4</sub> Derived from Electron Energy Loss Spectroscopy](https://doi.org/10.5935/0103-5053.19940010)*, Journal Of The Brazilian Chemical Society, 5, 59-65, 1994.
 
