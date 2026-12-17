@@ -41,7 +41,7 @@ The atmosphere is divided into $N$ homogeneous layers with optical thicknesses $
 
 ## The complementary function
 
-The complementary function consists of exponentials $H_{lm}(\mu) e^{\tau/\mu}$ for $\mu \in \mathbb{R}$. For fixed azimuthal order $m$, the permissible values of $\mu$ are defined by an eigenvalue problem. Truncating the spherical harmonic expansion at odd order $L$, the recurrence relations:
+The complementary function consists of exponentials $H_{lm}(\mu) e^{\tau/\mu}$ for $\mu \in \mathbb{R}$. For a related spherical harmonic solution, see Benassi et al. (1984)[^cite-benassi1984]. For fixed azimuthal order $m$, the permissible values of $\mu$ are defined by an eigenvalue problem. Truncating the spherical harmonic expansion at odd order $L$, the recurrence relations:
 
 $$c^-_{m+1,m} H_{m+1,m} = s_m \mu H_{mm}$$
 
@@ -55,7 +55,7 @@ $$\sum_l C_{ql} K_{lm} = \mu K_{lm}$$
 
 with non-zero entries $C_{l-1,l} = c^+_{l-1,m}/\sqrt{s_l s_{l-1}}$.
 
-**Numerical stability:** For $|\mu| > 1$ the recurrence has growing solutions triggered by rounding errors. The recurrence is therefore always applied in the direction of **decreasing** $l$ (compare Benassi et al. 1984[^cite-benassi1984]). When scattering is nearly conservative, intermediate terms can overflow; the recurrence is recast in $H'_{lm} = \sigma^{-l} H_{lm}$ where $\sigma = 1/\max(1, 2\mu^{-1})$ to prevent this.
+**Numerical stability:** For $|\mu| > 1$ the recurrence has growing solutions triggered by rounding errors. The recurrence is therefore always applied in the direction of **decreasing** $l$. When scattering is nearly conservative, intermediate terms can overflow; the recurrence is recast in $H'_{lm} = \sigma^{-l} H_{lm}$ where $\sigma = 1/\max(1, 2\mu^{-1})$ to prevent this.
 
 **Halving the eigenproblem:** Since eigenvalues come in $\pm\mu_k$ pairs, the even and odd components of the eigenvector decouple, halving the size of the matrix to be diagonalised. The eigenvalues of the reduced matrix have diagonal elements $d_j = E^2_{2j-1} + E^2_{2j}$ and sub-diagonal elements $e_j = E_{2j-2} E_{2j-1}$.
 
@@ -133,13 +133,13 @@ $$\Upsilon^m_l(0) = -\sqrt{\frac{2l+1}{2l-3} \cdot \frac{l+m-1}{l+m} \cdot \frac
 
 ### Surface boundary conditions
 
-The surface is characterised by a **bidirectional reflectance distribution function (BRDF)** (e.g. Roujean et al. 1992[^cite-roujean1992]) $\gamma_r(n, n')$, so that:
+The surface is characterised by a **bidirectional reflectance distribution function (BRDF)** $\gamma_r(n, n')$, so that:
 
 $$I(n) = \int_{\Omega^-} \gamma_r(n, n') I(n') (n' \cdot {-\hat{e}_z})\, d\omega_{n'}, \quad n \in \Omega^+$$
 
 For a Lambertian surface, $\gamma_r = \alpha/\pi$ where $\alpha$ is the albedo.
 
-The BRDF is expanded in a double spherical harmonic series:
+Roujean et al. (1992)[^cite-roujean1992] give an example of a BRDF. The BRDF is expanded in a double spherical harmonic series:
 
 $$\gamma_r(n, n') = \sum_{l,m} \sum_{l',m'} \Gamma_{lml'm'} Y_l^m(n) Y_l^{m'*}(n')$$
 
@@ -273,7 +273,7 @@ Only matrices $A$, $B$, $X$ need be retained at each level, reducing memory by a
 
 ---
 
-[^cite-benassi1984]: M. Benassi, R. D. M. Garcia, A. H. Karp, C. E. Siewert, *[A high-order spherical harmonics solution to the standard problem in radiative transfer](https://doi.org/10.1086/162059)*, The Astrophysical Journal, 280, 853, 1984. [SciX](https://scixplorer.org/abs/1984ApJ...280..853B/abstract).
+[^cite-benassi1984]: M. Benassi, R. D. M. Garcia, A. H. Karp, C. E. Siewert, *[A high-order spherical harmonics solution to the standard problem in radiative transfer](https://doi.org/10.1086/162059)*, The Astrophysical Journal, 280, 853-864, 1984. [SciX](https://scixplorer.org/abs/1984ApJ...280..853B/abstract).
 
 [^cite-marshak1947]: R. E. Marshak, *[Note on the Spherical Harmonic Method As Applied to the Milne Problem for a Sphere](https://doi.org/10.1103/physrev.71.443)*, Physical Review, 71, 443-446, 1947. [SciX](https://scixplorer.org/abs/1947PhRv...71..443M/abstract).
 
@@ -285,6 +285,6 @@ Only matrices $A$, $B$, $X$ need be retained at each level, reducing memory by a
 
 [^cite-morel1991]: A. Morel, *[Light and marine photosynthesis: a spectral model with geochemical and climatological implications](https://doi.org/10.1016/0079-6611%2891%2990004-6)*, Progress in Oceanography, 26, 263-306, 1991. [SciX](https://scixplorer.org/abs/1991PrOce..26..263M/abstract).
 
-[^cite-prieur1981]: L. Prieur, S. Sathyendranath, *[An optical classification of coastal and oceanic waters based on the specific spectral absorption curves of phytoplankton pigments, dissolved organic matter, and other particulate materials1](https://doi.org/10.4319/lo.1981.26.4.0671)*, Limnology and Oceanography, 26, 671-689, 1981. [SciX](https://scixplorer.org/abs/1981LimOc..26..671P/abstract).
+[^cite-prieur1981]: L. Prieur, S. Sathyendranath, *[An optical classification of coastal and oceanic waters based on the specific spectral absorption curves of phytoplankton pigments, dissolved organic matter, and other particulate materials](https://doi.org/10.4319/lo.1981.26.4.0671)*, Limnology and Oceanography, 26, 671-689, 1981. [SciX](https://scixplorer.org/abs/1981LimOc..26..671P/abstract).
 
 [^cite-nakajima1988]: T. Nakajima, M. Tanaka, *[Algorithms for radiative intensity calculations in moderately thick atmospheres using a truncation approximation](https://doi.org/10.1016/0022-4073%2888%2990031-3)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 40, 51-69, 1988. [SciX](https://scixplorer.org/abs/1988JQSRT..40...51N/abstract).

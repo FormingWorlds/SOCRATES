@@ -87,7 +87,7 @@ Sections are identical to `spec3a_sw_hadgem1_5o_rlfx` except for changes to the 
 
 **Spectral bands:** Identical to `sp_sw_ga7` except bands 2 and 3 are not true spectral bands, they share the combined range 320–690 nm and only the sum of fluxes in these two bands is physically meaningful.
 
-**Solar spectrum:** Lean (2000[^cite-lean2000], updated), based on satellite observations at wavelengths shorter than 735 nm with the Kurucz spectrum (Kurucz & Bell 1995[^cite-kurucz1995]) at longer wavelengths, meaned over the last two solar cycles (1983–2004).
+**Solar spectrum:** Updated spectrum from Lean (2000)[^cite-lean2000], based on satellite observations at wavelengths shorter than 735 nm with the Kurucz spectrum (Kurucz & Bell 1995[^cite-kurucz1995]) at longer wavelengths, meaned over the last two solar cycles (1983–2004).
 
 **Gaseous absorption:** Revised O$_3$ k-terms in bands 1–3 for improved ozone heating rate calculations and to better incorporate solar variability (Zhong et al. 2008[^cite-zhong2008]). The UV band is divided into six narrow sub-bands, each with a single ozone k-term.
 
@@ -151,13 +151,13 @@ Used in the HadGEM2-A model and the global forecast model from PS20. All section
 
 **Solar spectrum:** Kurucz & Bell (1995)[^cite-kurucz1995].
 
-**Gaseous absorption:** H$_2$O (with CKD 2.4 continuum (Clough et al. 1989[^cite-clough1989])), O$_3$, CO$_2$, O$_2$. Foreign continuum combined with line data and fitted as one entity; self-broadened continuum represented explicitly. Spectroscopic data from HITRAN 2000 (Rothman et al. 2003[^cite-rothman2003]) with published corrections, augmented by theoretical weak lines.
+**Gaseous absorption:** H$_2$O (with CKD 2.4 continuum, Clough et al. (1989)[^cite-clough1989]), O$_3$, CO$_2$, O$_2$. Foreign continuum combined with line data and fitted as one entity; self-broadened continuum represented explicitly. Spectroscopic data from HITRAN 2000 (Rothman et al. 2003[^cite-rothman2003]) with published corrections, augmented by theoretical weak lines.
 
 **Aerosols:** Five standard climatological aerosols (Cusack et al. 1998[^cite-cusack1998]), plus two sulphate modes (Aitken and accumulation), two black carbon modes (fresh and aged), two sea-salt modes (film and jet), two biomass smoke modes (fresh and aged), and six mineral dust size bins.
 
 **Cloud droplets:** Four types available (2, 3, 4, 5), based on size distributions from Rockel et al. (1991)[^cite-rockel1991] with effective radii 1.5–50 µm. Types 2 and 3 use linear fits (Slingo & Schrecker 1982[^cite-slingo1982]); types 4 and 5 use Padé approximants. Type 4 corresponds to thin averaging and type 5 to thick averaging; **type 5 preferred** for both convective and large-scale clouds.
 
-**Ice crystals:** Types 2 and 3 (spherical analogy, thin/thick averaging); type 7 (planar polycrystals, anomalous diffraction approximation (Kristjánsson et al. 1999[^cite-kristjansson1999]; Kristjánsson et al. 2000[^cite-kristjansson2000]), fit in terms of mean maximum dimension $\bar{D}_l$); type 8 (ice aggregates (Edwards et al. 2007[^cite-edwards2007]), fit in terms of effective dimension $D_e$). **Type 2 recommended** for large-scale cloud; **type 3 for convective cloud**.
+**Ice crystals:** Types 2 and 3 (spherical analogy, thin/thick averaging); type 7 (planar polycrystals, anomalous diffraction approximation, Kristjánsson et al. (1999)[^cite-kristjansson1999] and Kristjánsson et al. (2000)[^cite-kristjansson2000], fit in terms of mean maximum dimension $\bar{D}_l$); type 8 (ice aggregates, Edwards et al. (2007)[^cite-edwards2007], fit in terms of effective dimension $D_e$). **Type 2 recommended** for large-scale cloud; **type 3 for convective cloud**.
 
 ---
 

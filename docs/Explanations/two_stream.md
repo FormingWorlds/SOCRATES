@@ -89,7 +89,7 @@ The two-stream equations express diffuse fluxes $F^\pm$ in terms of two paramete
 |---|---|---|
 | **Eddington** | $\tfrac{3}{2}(1 - \omega g)$ | $2(1 - \omega)$ |
 | **PIFM85** (Zdunkowski & Korb 1985[^cite-zdunkowski1985]) | $D - \tfrac{3}{2}\omega g$ | $D(1 - \omega)$, $D = 2$ (or $1.66$ in IR) |
-| **Zdunkowski et al. 1980**[^cite-zdunkowski1980] | $2 - \tfrac{3}{2}\omega g - \tfrac{1}{2}\omega$ | $2(1 - \omega)$ |
+| **Zdunkowski et al. (1980)**[^cite-zdunkowski1980] | $2 - \tfrac{3}{2}\omega g - \tfrac{1}{2}\omega$ | $2(1 - \omega)$ |
 | **Discrete ordinates** | $\sqrt{3}(1 - \omega g)$ | $\sqrt{3}(1 - \omega)$ |
 | **Hemispheric mean** | $2(1 - \omega g)$ | $2(1 - \omega)$ |
 
