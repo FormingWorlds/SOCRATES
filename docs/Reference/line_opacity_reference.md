@@ -30,7 +30,7 @@ The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, 
 | CO | 4thplus | 0.067 | 0.73 | measured, two sides |
 | O<sub>2</sub> | SWYT | 0.048 | 0.79 | $e^{-d/40}$ |
 | O<sub>3</sub> | HITRAN | 0.076 | 0.74 | the line ends at 40 cm<sup>-1</sup> |
-| CH<sub>4</sub> | MM | 0.076 | 0.84 | measured in CO<sub>2</sub> |
+| CH<sub>4</sub> | MM, HITEMP2020 | 0.076 | 0.84 | measured in CO<sub>2</sub> |
 | SO<sub>2</sub> | ExoAmes | 0.414 | 0.85 | $e^{-d/40}$ |
 | OCS | OYT8 | 0.159 | 0.66 | $e^{-d/40}$ |
 | S<sub>2</sub> | Gomez | 0.07 | 0.50 | $e^{-d/40}$ |

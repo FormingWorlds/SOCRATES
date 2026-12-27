@@ -13,7 +13,7 @@ from netCDF4 import Dataset
 import src.spectral as spectral
 import src.utils as utils
 import src.water_continuum as water_continuum
-from src.lines import LISTS, TEMPERATURES
+from src.lines import TEMPERATURES, source
 from src.wings import GAS_FRACTIONS, GASES, STEP, title
 from Tmake_crosssections import PRESSURES
 
@@ -59,8 +59,7 @@ def log_settings(alias:str, nband:int, gases:list):
     log.info("    source:   lines")
     log.info("    gases:    (N=%d)", len(gases))
     for gas in gases:
-        source = f"ExoMol-{LISTS[gas].name}" if gas in LISTS else "HITRAN"
-        log.info("           %6s from %-8s maxpath %.2e kg/m2", gas, source, MAXPATH_LINES)
+        log.info("           %6s from %-8s maxpath %.2e kg/m2", gas, source(gas), MAXPATH_LINES)
     log.info("    alias:    %s", alias)
     log.info("    nband:    %d", nband)
     log.info("    numin, numax, dnu : %.3f, %.3f, %.3f cm-1", NUMIN, NUMAX, STEP)

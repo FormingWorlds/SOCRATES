@@ -78,8 +78,15 @@ LISTS = {
     "HCN": LineList("HCN", "1H-12C-14N", "Harris"),
 }
 
-O3_NUMBER = 3                            # Number of O3 in HITRAN
+HITRAN_LISTS = {"O3": "HITRAN", "CH4": "HITEMP2020"}  # Lists in the format of HITRAN; CH4 has both kinds
+HITRAN_NUMBERS = {"O3": 3, "CH4": 6}
+HITRAN_RECORD = np.dtype({"names": ["molecule", "nu", "strength", "energy", "end"], "formats": ["S2", "S12", "S10", "S10", "S1"],
+                          "offsets": [0, 3, 15, 45, 160], "itemsize": 161})
+HITRAN_RECORDS = 500_000                 # Lines that are parsed at once
 O3_VIBRATIONS = (1103.1, 700.9, 1042.1)  # Fundamental wavenumbers of O3 [cm-1]
+HITEMP_KELVIN = (1200.0, 1500.0)         # CH4: ExoMol list up to the first temperature, HITEMP2020 from the second [K]
+HITEMP_RED = (6600.0, 6800.0)            # HITEMP2020 is complete at 2000 K up to the first; the ExoMol list from the second [cm-1]
+MM_END = 12000.0                         # The ExoMol list of CH4 has no line above it [cm-1]
 
 # Temperatures of the spectral files [K]
 TEMPERATURES = [25.0, *range(100, 350, 25), *range(350, 1000, 50), *range(1000, 4100, 100), 4500.0, 5000.0]
@@ -336,46 +343,143 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     return out_path
 
 
-def sum_hitran(par_path, q_path, temperatures, out_path) -> Path:
-    """Sum the lines of O3 in a HITRAN .par file; the form of the result is that of `sum_list`.
+def hitran_blocks(path):
+    """Yield the lines of a HITRAN .par file, plain or .bz2, in blocks."""
+    with (bz2.open if str(path).endswith(".bz2") else open)(path, "rb") as f:
+        while data := f.read(HITRAN_RECORDS * HITRAN_RECORD.itemsize):
+            if len(data) % HITRAN_RECORD.itemsize or np.any((block := np.frombuffer(data, HITRAN_RECORD))["end"] != b"\n"):
+                raise ValueError(f"{path} has a line that is not 160 characters long")
+            yield block
+
+
+def hitran_partition_function(gas: str, table: np.ndarray, temperatures: np.ndarray) -> np.ndarray:
+    """Partition function from a table; above it, that of O3 grows like that of harmonic oscillators and a rigid rotor.
+
+    Raises
+    ------
+    ValueError
+        If a value is not positive and finite, or if the table of another gas than O3 ends below the highest temperature
+    """
+    last = table[-1, 0]
+    if gas != "O3" and temperatures.max() > last:
+        raise ValueError(f"The partition function of {gas} ends at {last:g} K")
+    inside = np.minimum(temperatures, last)
+    modes = np.array(O3_VIBRATIONS)[:, None]
+    growth = np.prod(np.expm1(-C2 * modes / inside) / np.expm1(-C2 * modes / temperatures), axis=0)
+    q = np.interp(inside, table[:, 0], table[:, 1]) * (temperatures / inside) ** 1.5 * growth
+    if not (q.min() > 0 and q.max() < np.inf):
+        raise ValueError(f"The partition function of {gas} is not positive and finite: {q}")
+    return q
+
+
+def sum_hitran(gas: str, par_path, q_path, temperatures, out_path) -> Path:
+    """Sum the lines of O3 or CH4 in a HITRAN .par file; the form of the result is that of `sum_list`.
 
     The strength at a temperature follows from the strength at 296 K (https://hitran.org/docs/definitions-and-units/, eq. 4).
-    It holds the natural abundance of each isotopologue; all of them use the partition function of the main one. Above
-    the end of the table, this function grows like that of harmonic oscillators and a rigid rotor.
+    It holds the natural abundance of each isotopologue; all of them use the partition function of the main one.
 
     Parameters
     ----------
+    gas : str
+        O3 or CH4
     par_path : str or Path
-        Lines in the format of 160 characters
+        Lines in the format of 160 characters, plain or compressed (.bz2)
     q_path : str or Path
-        Temperature [K] and partition function of the main isotopologue, https://hitran.org/data/Q/q16.txt
+        Temperature [K] and partition function of the main isotopologue, 1 row for each temperature. O3:
+        https://hitran.org/data/Q/q16.txt; CH4: the .pf file of its ExoMol list, so that both lists use the same function
     temperatures : sequence of float
         Temperatures [K], increasing
     out_path : str or Path
         Result (.npz)
+
+    Raises
+    ------
+    ValueError
+        If the file has no line, a line of another length or gas, or an invalid number, or if the partition function is invalid
     """
     temperatures = checked_grid(temperatures, "temperatures")
-    molecule, nu, reference, energy = np.genfromtxt(par_path, delimiter=[2, 1, 12, 10, 10, 10, 10], usecols=(0, 2, 3, 6), ndmin=2, encoding="latin1").T
-    if np.any(molecule != O3_NUMBER) or not nu.min() > 0 or nu.max() >= N_BINS * BIN:
-        raise ValueError(f"{par_path} has a line of another gas than O3, or outside 0 to {N_BINS * BIN:.0f} cm-1")
-    if not (reference.min() >= 0 and reference.max() < np.inf and energy.min() >= 0 and energy.max() < np.inf):
-        raise ValueError(f"{par_path} has a line with an invalid strength or energy")
-    table = np.loadtxt(q_path)
-
-    def partition(t):
-        inside = np.minimum(t, table[-1, 0])
-        modes = np.array(O3_VIBRATIONS)[:, None]
-        growth = np.prod(np.expm1(-C2 * modes / inside) / np.expm1(-C2 * modes / t), axis=0)
-        return np.interp(inside, table[:, 0], table[:, 1]) * (t / inside) ** 1.5 * growth
-
-    q_reference, *q = partition(np.array([T_HITRAN, *temperatures]))
-    if not np.all(np.isfinite([q_reference, *q])) or min(q_reference, *q) <= 0:
-        raise ValueError(f"The partition function of {q_path} is not positive and finite")
-    place = (nu / BIN).astype(np.int64)
-    total = np.zeros((N_BINS, len(temperatures)), np.float32)
-    for j, t in enumerate(temperatures):
-        boltzmann = np.exp(-C2 * energy * (1 / t - 1 / T_HITRAN)) * np.expm1(-C2 * nu / t) / np.expm1(-C2 * nu / T_HITRAN)
-        total[:, j] = np.bincount(place, reference * boltzmann * q_reference / q[j], N_BINS)
-    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=len(nu), gas="O3")
-    log.info("%s: %d lines", par_path, len(nu))
+    q_reference, *q = hitran_partition_function(gas, np.loadtxt(q_path), np.array([T_HITRAN, *temperatures]))
+    total, n_lines = np.zeros((N_BINS, len(temperatures)), np.float32), 0
+    for block in hitran_blocks(par_path):
+        nu, reference, energy = (block[name].astype(float) for name in ("nu", "strength", "energy"))
+        if np.any(block["molecule"].astype(int) != HITRAN_NUMBERS[gas]) or not nu.min() > 0 or not nu.max() < N_BINS * BIN:
+            raise ValueError(f"{par_path} has a line of another gas than {gas}, or outside 0 to {N_BINS * BIN:.0f} cm-1")
+        if not (reference.min() >= 0 and reference.max() < np.inf and energy.min() >= 0 and energy.max() < np.inf):
+            raise ValueError(f"{par_path} has a line with an invalid strength or energy")
+        place = (nu / BIN).astype(np.int64)
+        first = place.min()
+        part = total[first:place.max() + 1]
+        for j, t in enumerate(temperatures):
+            boltzmann = np.exp(-C2 * energy * (1 / t - 1 / T_HITRAN)) * np.expm1(-C2 * nu / t) / np.expm1(-C2 * nu / T_HITRAN)
+            part[:, j] += np.bincount(place - first, reference * boltzmann * q_reference / q[j], len(part))
+        n_lines += len(block)
+    if n_lines == 0:
+        raise ValueError(f"{par_path} has no line")
+    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=gas)
+    log.info("%s: %d lines", par_path, n_lines)
     return Path(out_path)
+
+
+def hitemp_weight(temperature: float, nu: np.ndarray) -> np.ndarray:
+    """Weight of HITEMP2020 against the ExoMol list of CH4, at a temperature [K] and wavenumbers [cm-1].
+
+    HITEMP2020 has more lines of hot gas, but above 6600 cm-1 only up to 1800 K (Hargreaves et al. 2020, ApJS 247, 55, table 1).
+    The weight moves in a straight line between the borders. Above 12,000 cm-1 HITEMP2020 is the only list.
+    """
+    (cold, hot), (red, blue) = HITEMP_KELVIN, HITEMP_RED
+    both = np.clip((temperature - cold) / (hot - cold), 0, 1) * np.clip((blue - nu) / (blue - red), 0, 1)
+    return np.where(nu >= MM_END, 1, both)
+
+
+def join_sums(exomol_path, hitemp_path, out_path) -> Path:
+    """Join the sums of the 2 lists of CH4 with `hitemp_weight`; all files have the form of `sum_list`."""
+    with np.load(exomol_path) as exomol, np.load(hitemp_path) as hitemp:
+        if exomol["gas"] != hitemp["gas"] or not np.array_equal(exomol["temperatures"], hitemp["temperatures"]):
+            raise ValueError(f"{exomol_path} and {hitemp_path} hold another gas or other temperatures")
+        gas, temperatures, n_lines = str(exomol["gas"]), exomol["temperatures"], int(exomol["n_lines"] + hitemp["n_lines"])
+        strength, other = exomol["strength"], hitemp["strength"]
+    nu = (np.arange(len(strength)) + 0.5) * BIN
+    for j, t in enumerate(temperatures):
+        strength[:, j] += hitemp_weight(t, nu) * (other[:, j] - strength[:, j])
+    np.savez(out_path, strength=strength, temperatures=temperatures, n_lines=n_lines, gas=gas)
+    return Path(out_path)
+
+
+def source(gas: str) -> str:
+    """Names of the lists of a gas, e.g. ExoMol-MM+HITEMP2020."""
+    exomol = [f"ExoMol-{LISTS[gas].name}"] if gas in LISTS else []
+    hitran = [HITRAN_LISTS[gas]] if gas in HITRAN_LISTS else []
+    return "+".join(exomol + hitran)
+
+
+def sum_gas(gas: str, temperatures, out_path, processes: int = 1, hitran=None) -> Path:
+    """Sum all lines of a gas from its lists: ExoMol, HITRAN for O3, or both for CH4.
+
+    Parameters
+    ----------
+    gas : str
+        Key of `LISTS` or `HITRAN_LISTS`
+    temperatures : sequence of float
+        Temperatures [K], increasing
+    out_path : str or Path
+        Result (.npz); the 2 lists of CH4 also leave their own sums next to it
+    processes : int
+        Files of the ExoMol list that are read at the same time
+    hitran : tuple of str or Path
+        Line file and partition function for `sum_hitran`, for O3 and CH4 only
+
+    Raises
+    ------
+    ValueError
+        If `hitran` is missing for O3 or CH4, or given for another gas
+    """
+    if (gas in HITRAN_LISTS) != (hitran is not None):
+        raise ValueError(f"{' and '.join(HITRAN_LISTS)} need a file in the HITRAN format, the other gases have none")
+    out_path = Path(out_path)
+    if gas not in HITRAN_LISTS:
+        return sum_list(LISTS[gas], temperatures, out_path, processes)
+    if gas not in LISTS:
+        return sum_hitran(gas, *hitran, temperatures, out_path)
+    exomol = sum_list(LISTS[gas], temperatures, out_path.with_name(f"{out_path.stem}_{LISTS[gas].name}.npz"), processes)
+    hitemp = sum_hitran(gas, *hitran, temperatures, out_path.with_name(f"{out_path.stem}_{HITRAN_LISTS[gas]}.npz"))
+    return join_sums(exomol, hitemp, out_path)
