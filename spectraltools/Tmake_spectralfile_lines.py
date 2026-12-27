@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+# Make a spectral file from the cross-sections of Tmake_crosssections.py, with the gases, bands and axes of Proudspire
+
+import argparse
+import logging
+import os
+from concurrent.futures import ThreadPoolExecutor
+from itertools import combinations_with_replacement
+
+import numpy as np
+from netCDF4 import Dataset
+
+import src.spectral as spectral
+import src.utils as utils
+import src.water_continuum as water_continuum
+from src.lines import TEMPERATURES
+from src.wings import STEP
+from Tmake_crosssections import PRESSURES
+
+log = logging.getLogger("fwl."+__name__)
+
+GASES = ["H2O", "H2", "CO2", "CO", "O2", "O3", "CH4", "SO2", "OCS", "S2", "H2S", "N2", "NH3", "HCN"]
+NUMIN, NUMAX = 10.0, 50000.0    # Range of the cross-sections [cm-1]
+BAND_METHOD = 3                 # Bands with equal steps in log(wavenumber), and a few wide ones at long wavelength
+MAXPATH_LINES = 1.0e6           # Largest mass path of the fit for lines [kg/m2]: 100 bar at 10 m/s2
+
+
+def wavenumbers() -> np.ndarray:
+    """Points of the cross-sections [cm-1]."""
+    return np.arange(round(NUMIN / STEP), round(NUMAX / STEP) + 1) * STEP
+
+
+def check_file(path, gas:str):
+    """Refuse a netCDF file of another gas or on another grid."""
+    nu = wavenumbers()
+    with Dataset(path) as ds:
+        if f" for {gas} " not in ds.title:
+            raise ValueError(f"{path} holds '{ds.title}', not {gas}")
+        for name, want in [("p_calc", np.repeat(PRESSURES, len(TEMPERATURES)) * 1e5), ("t_calc", np.tile(TEMPERATURES, len(PRESSURES)))]:
+            got = ds[name][:]
+            if got.shape != want.shape or not np.allclose(got, want, rtol=1e-6):
+                raise ValueError(f"The {'pressures' if name == 'p_calc' else 'temperatures'} of {path} differ from those of the spectral file")
+        if ds["nu"].shape != nu.shape or not np.allclose(ds["nu"][:] / 100, nu, rtol=1e-9):
+            raise ValueError(f"The wavenumbers of {path} differ from those of the spectral file")
+
+
+def main(alias:str, nband:int, gases:list, jobs:int, threads:int) -> str:
+    """Fit the k-coefficients of all gases and pairs of gases, and assemble the spectral file.
+
+    Parameters
+    ----------
+    alias : str
+        Name of the spectral file; the cross-sections are output/<alias>_<gas>.nc
+    nband : int
+        Number of bands
+    gases : list
+        Gases, the most important one first
+    jobs, threads : int
+        Fits at the same time, and threads of each
+
+    Returns
+    -------
+    str
+        Path of the spectral file
+    """
+    files = {gas: os.path.join(utils.dirs["output"], f"{alias}_{gas}.nc") for gas in gases}
+    for gas, path in files.items():
+        if not os.path.exists(path):
+            raise FileNotFoundError(path)
+        check_file(path, gas)
+
+    spectral.CCORRK_NPROC = threads
+    edges = spectral.best_bands(wavenumbers(), BAND_METHOD, nband, alias=alias+"_")
+    spectral.create_skeleton(alias, np.repeat(PRESSURES, len(TEMPERATURES)), np.tile(TEMPERATURES, len(PRESSURES)), gases, edges)
+    continuum = None
+    if "H2O" in gases:
+        cold = np.array([t for t in TEMPERATURES if t >= spectral.CIA_TMIN_H2O])
+        continuum = str(water_continuum.write_continuum(os.path.join(utils.dirs["output"], f"{alias}_continuum.nc"), 1.0, cold, NUMIN, min(NUMAX, 20000.0)))
+
+    def fit_pair(pair):
+        spectral.calc_kcoeff_cia(alias, *pair, STEP*100, continuum_path=continuum if set(pair) == {"H2O"} else None)
+
+    with ThreadPoolExecutor(jobs) as pool:
+        # The continuum of steam needs the map of its lines, so the pairs come after all lines
+        list(pool.map(lambda gas: spectral.calc_kcoeff_lbl(alias, gas, files[gas], maxpath=MAXPATH_LINES), gases))
+        list(pool.map(fit_pair, combinations_with_replacement(gases, 2)))
+    if "H2O" in gases:
+        spectral.calc_waterdroplets(alias)
+    return spectral.assemble(alias, gases)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Make a spectral file from the cross-sections of Tmake_crosssections.py")
+    parser.add_argument("alias", help="Name of the file; the input is output/<alias>_<gas>.nc")
+    parser.add_argument("nband", type=int, help="Number of bands")
+    parser.add_argument("--gases", nargs="+", default=GASES, help="Gases, the most important one first")
+    parser.add_argument("--jobs", type=int, default=4, help="Fits at the same time")
+    parser.add_argument("--threads", type=int, default=4, help="Threads of each fit")
+    args = parser.parse_args()
+    logfile = utils.setup_logger("Tmake_spectralfile_lines")
+    utils.checkenv()
+    main(args.alias, args.nband, args.gases, args.jobs, args.threads)
+    utils.move_log_to_output(logfile, alias=args.alias)
