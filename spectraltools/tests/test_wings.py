@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from netCDF4 import Dataset
-from scipy.constants import N_A
+from scipy.constants import N_A, c, k
 from scipy.stats import norm
 
 import src.netcdf as netcdf
@@ -265,6 +265,19 @@ def test_co2_line_has_the_wing_of_its_own_band(nu, band, tmp_path):
     for d in (-300.0, -100.0, 100.0, 300.0):
         want = 1e-20 * lorentz(d, y) * wings.chi_co2(np.array([abs(d)]), 5000.0, band)[0]
         assert kabs[0, np.argmin(abs(axis - nu - d))] == pytest.approx(want, rel=5e-3, abs=0)
+
+
+@pytest.mark.parametrize("gas", ["CO2", "SO2"])
+def test_line_of_thin_gas_is_a_gaussian(gas, tmp_path):
+    """Each point holds the mean over 0.025 cm-1 around it; the line has 2 halves, 0.00625 cm-1 beside its centre."""
+    nu = 4300.025
+    axis, kabs = one_line(tmp_path, gas, nu, [1e-5], [1000.0, 5000.0])
+    core = abs(axis - nu) < 0.1
+    for row, temperature in zip(kabs, (1000.0, 5000.0)):
+        sigma = nu * np.sqrt(k * N_A * temperature / (1e-3 * wings.GASES[gas].molar_mass)) / c
+        edges = np.subtract.outer(np.append(axis[core] - BIN, axis[core][-1] + BIN) - nu, [-BIN / 2, BIN / 2])
+        want = 1e-20 * np.diff(norm.cdf(edges / sigma).mean(1)) / (2 * BIN)
+        np.testing.assert_allclose(row[core], want, atol=2e-3 * want.max())
 
 
 def test_water_line_has_the_width_of_each_mixture(tmp_path):

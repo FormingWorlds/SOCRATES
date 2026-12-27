@@ -90,8 +90,7 @@ def test_band_edges_of_dense_co(tmp_path, validation_plot):
     assert np.max(np.abs(errors["today"])) > tolerance
 
 
-@pytest.fixture(scope="session")
-def dammann(tmp_path_factory):
+def measured_spectra():
     """Measured spectra of CO2 (Dammann et al. 2024, doi:10.1016/j.jqsrt.2024.109121), from the supplement of the paper."""
     url = "https://ars.els-cdn.com/content/image/1-s2.0-S0022407324002280-mmc1.zip"
     with lines.open_url(url) as f:
@@ -116,7 +115,7 @@ def strength_at(sums, temperature):
     return low ** weight * high ** (1 - weight)
 
 
-def test_spectra_of_hot_dense_co2(dammann, validation_plot):
+def test_spectra_of_hot_dense_co2(validation_plot):
     """The transmission of CO2 at 5 to 40 bar and 771 to 1281 K agrees with 8 measured spectra.
 
     The paper gives a path of 30.28 cm. The test uses a tenth of it: the area of the weak band at 2.0 um depends on the
@@ -125,11 +124,11 @@ def test_spectra_of_hot_dense_co2(dammann, validation_plot):
     path = Path(utils.dirs["output"], "CO2_sums.npz")
     if not path.exists():
         pytest.skip("needs output/CO2_sums.npz: python Tsum_lines.py CO2 output/CO2_sums.npz")
-    path_length, tolerance, rms, curves = 3.028, 0.025, {}, {}
+    measured, path_length, tolerance, rms, curves = measured_spectra(), 3.028, 0.025, {}, {}
     with np.load(path) as f:
         sums = {"temperatures": f["temperatures"], "strength": f["strength"]}
     for number in (15, 16, 17, 18, 20, 21, 22, 23):
-        pressure, t, spectrum = dammann[number]
+        pressure, t, spectrum = measured[number]
         density, strength = pressure * 1e5 / (k * t) * 1e-6, strength_at(sums, t)  # cm-3, cm per molecule
         weak = slice(round(4600 / lines.BIN), round(5300 / lines.BIN))
         band = (spectrum[:, 0] > 4600) & (spectrum[:, 0] < 5300)
@@ -142,7 +141,7 @@ def test_spectra_of_hot_dense_co2(dammann, validation_plot):
 
     def figure():
         fig, ax = plt.subplots(figsize=(7, 3.6), layout="constrained")
-        pressure, t, spectrum = dammann[18]
+        pressure, t, spectrum = measured[18]
         for values, style, label in ((spectrum[:, 1], "-", "measured"), (curves[18, "new"], "-", "new law"),
                                      (curves[18, "today"], "--", "cut at 40 cm$^{-1}$, width of 0.07")):
             show = slice(np.searchsorted(spectrum[:, 0], 2350), np.searchsorted(spectrum[:, 0], 2650), 4)
@@ -152,5 +151,5 @@ def test_spectra_of_hot_dense_co2(dammann, validation_plot):
         return fig
 
     validation_plot(figure, "co2_dense_spectra")
-    assert max(rms[n, "new"] for n, law in rms if law == "new") < tolerance
-    assert max(rms[n, "today"] for n, law in rms if law == "today") > tolerance
+    assert np.max([rms[n, "new"] for n, law in rms if law == "new"]) < tolerance
+    assert np.max([rms[n, "today"] for n, law in rms if law == "today"]) > tolerance

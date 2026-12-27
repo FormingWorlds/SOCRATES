@@ -84,12 +84,17 @@ def test_file_of_another_grid_is_refused(small_grid, change, message):
         make.check_file(cross_sections(small_grid, "SO2", **change), "SO2")
 
 
-def test_file_of_another_gas_is_refused(small_grid):
+def test_file_of_another_gas_or_source_is_refused(small_grid):
+    path = cross_sections(small_grid, "SO2")
     with pytest.raises(ValueError, match="CO2"):
-        make.check_file(cross_sections(small_grid, "SO2"), "CO2")
+        make.check_file(path, "CO2")
+    with Dataset(path, "a") as ds:
+        ds.title = "LBL absorption cross-sections for SO2 from dace"  # as written by netcdf.py
+    with pytest.raises(ValueError, match="dace"):
+        make.check_file(path, "SO2")
 
 
-@pytest.mark.parametrize("fractions", [None, (0.0, 0.5, 1.0), (1.0, 0.1, 0.0), (0.0, 1.0)])
+@pytest.mark.parametrize("fractions", [None, (0.0, 0.5, 1.0), (1.0, 0.1, 0.0), (0.0, 1.0), (0.0, 0.1000004, 1.0)])
 def test_water_needs_its_gas_fractions(fractions, small_grid, monkeypatch):
     monkeypatch.setattr(wings, "GAS_FRACTIONS", {} if fractions is None else {"H2O": fractions})
     path = cross_sections(small_grid, "H2O")
@@ -167,7 +172,7 @@ def test_gases_and_axes_are_those_of_the_proudspire_files(nband):
     np.testing.assert_allclose(np.array(make.PRESSURES) * 1e5, PROUDSPIRE["pressures"], rtol=1e-6)
     np.testing.assert_allclose(make.TEMPERATURES, PROUDSPIRE["temperatures"], rtol=1e-6)
     edges = np.sort(0.01 / spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, nband))  # cm-1 -> m
-    np.testing.assert_allclose(edges[::16 if nband == 2048 else 1], PROUDSPIRE[f"edges {nband}"], rtol=2e-6)
+    np.testing.assert_allclose(edges, PROUDSPIRE[f"edges {nband}"], rtol=2e-6)
 
 
 @pytest.mark.skipif(shutil.which("prep_spec") is None, reason="SOCRATES is not compiled")
@@ -183,7 +188,9 @@ def test_complete_chain(small_grid):
     edges = np.array(spectral.read_band_edges(path))
 
     weights, tables = weights_of(path, 5), tables_of(path + "_k", "k-table", "gas")
-    assert len(tables) == 4 * 2  # bands, gases
+    assert {key[:2] for key in tables} == {(band, gas) for band in range(1, 5) for gas in (1, 2)} and len(tables) == 8
+    header = Path(path + "_k").read_text().split("gas fractions.")[1].split("Band:")[0]
+    np.testing.assert_allclose([float(x) for x in header.split()], [0.0, 0.1, 1.0])
     for (band, gas, terms), table in tables.items():
         name = ["H2O", "SO2"][gas - 1]
         fractions = len(wings.GAS_FRACTIONS.get(name, [1]))
