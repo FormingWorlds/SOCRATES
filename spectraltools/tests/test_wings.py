@@ -85,6 +85,13 @@ def test_half_width_follows_pressure_temperature_and_fraction():
     assert wings.half_width(gas, 10.0, 592.0, 0.0) == pytest.approx(0.1 * 10 / ATM * 0.5**0.7)
 
 
+@pytest.mark.parametrize(("name", "width", "exponent"), [("O3", 0.076, 0.74), ("NH3", 0.090, 0.72), ("HCN", 0.107, 0.80)])
+def test_trace_gases_have_the_width_in_air(name, width, exponent):
+    """Means of HITRAN2016. The self widths of NH3 and HCN, 0.44 and 0.92 cm-1 atm-1, are 5 and 9 times larger."""
+    got = [wings.half_width(wings.GASES[name], ATM, t, 1.0) for t in (296.0, 592.0)]
+    assert got == pytest.approx([width, width * 0.5**exponent], rel=1e-6)
+
+
 @pytest.mark.parametrize("name", sorted(set(wings.GASES) - {"O3"}))
 @settings(max_examples=12, deadline=None)
 @given(pressure=PRESSURE, temperature=TEMPERATURE)
