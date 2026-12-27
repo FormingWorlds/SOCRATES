@@ -119,7 +119,8 @@ def strength_at(sums, temperature):
 def test_spectra_of_hot_dense_co2(dammann, validation_plot):
     """The transmission of CO2 at 5 to 40 bar and 771 to 1281 K agrees with 8 measured spectra.
 
-    The supplement gives a path of 30.28 cm; the area of the measured bands needs a tenth of it.
+    The paper gives a path of 30.28 cm. The test uses a tenth of it: the area of the weak band at 2.0 um depends on the
+    path and on the strength of its lines only, and gives 3.0 to 3.3 cm in all spectra.
     """
     path = Path(utils.dirs["output"], "CO2_sums.npz")
     if not path.exists():
@@ -129,23 +130,25 @@ def test_spectra_of_hot_dense_co2(dammann, validation_plot):
         sums = {"temperatures": f["temperatures"], "strength": f["strength"]}
     for number in (15, 16, 17, 18, 20, 21, 22, 23):
         pressure, t, spectrum = dammann[number]
-        column = pressure * 1e5 / (k * t) * 1e-6 * path_length
+        density, strength = pressure * 1e5 / (k * t) * 1e-6, strength_at(sums, t)  # cm-3, cm per molecule
+        weak = slice(round(4600 / lines.BIN), round(5300 / lines.BIN))
+        band = (spectrum[:, 0] > 4600) & (spectrum[:, 0] < 5300)
+        area = np.trapezoid(-np.log(spectrum[band, 1]), spectrum[band, 0])
+        assert area / (density * strength[weak].sum()) == pytest.approx(path_length, rel=0.1)
         for law, shapes in (("new", None), ("today", table_of_today)):
-            nu, tau = transmission("CO2", strength_at(sums, t), pressure, t, column, shapes)
+            nu, tau = transmission("CO2", strength, pressure, t, density * path_length, shapes)
             curves[number, law] = np.interp(spectrum[:, 0], nu, smooth(tau, 1))
             rms[number, law] = np.sqrt(np.mean((curves[number, law] - spectrum[:, 1]) ** 2))
 
     def figure():
-        fig, axes = plt.subplots(2, 1, figsize=(8, 5), sharex=True, sharey=True, layout="constrained")
-        for ax, number in zip(axes, (18, 23)):
-            pressure, t, spectrum = dammann[number]
-            for values, style, label in ((spectrum[:, 1], "-", "measured"), (curves[number, "new"], "-", "new law"),
-                                         (curves[number, "today"], "--", "cut at 40 cm$^{-1}$, width of 0.07")):
-                n = len(values) // 25 * 25
-                ax.plot(spectrum[:n, 0].reshape(-1, 25).mean(1), values[:n].reshape(-1, 25).mean(1), style, lw=1, label=label)
-            ax.set(title=f"{t:.0f} K, {pressure:.0f} bar", ylabel="transmission of 3 cm")
-        axes[1].set_xlabel("wavenumber [cm$^{-1}$]")
-        fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=3)
+        fig, ax = plt.subplots(figsize=(7, 3.6), layout="constrained")
+        pressure, t, spectrum = dammann[18]
+        for values, style, label in ((spectrum[:, 1], "-", "measured"), (curves[18, "new"], "-", "new law"),
+                                     (curves[18, "today"], "--", "cut at 40 cm$^{-1}$, width of 0.07")):
+            show = slice(np.searchsorted(spectrum[:, 0], 2350), np.searchsorted(spectrum[:, 0], 2650), 4)
+            ax.plot(spectrum[show, 0], values[show], style, label=label)
+        ax.set(xlabel="wavenumber [cm$^{-1}$]", ylabel="transmission of 3 cm of CO$_2$", title=f"{t:.0f} K, {pressure:.0f} bar")
+        fig.legend(loc="outside lower center", ncols=3)
         return fig
 
     validation_plot(figure, "co2_dense_spectra")

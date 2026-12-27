@@ -47,10 +47,10 @@ python Tmake_spectralfile_lines.py Test 64 --gases CO --jobs 1 --threads 4
 ```
 
 1. `Tsum_lines.py` reads the list from the ExoMol server as a stream and stores the strength of all lines in each bin of 0.0125 cm⁻¹, for each temperature. No list is kept on disk. A run that stopped continues with the files that are not done yet. ExoMol has no list of O3: `--hitran <file.par> <q16.txt>` names a line file of [HITRAN](https://hitran.org/lbl/) and the [partition function](https://hitran.org/data/Q/q16.txt) of <sup>16</sup>O<sub>3</sub>.
-2. `Tmake_crosssections.py` gives the lines of each gas one pressure width (the table `GASES` in `src/wings.py`), a Doppler width, and a far wing from measurements. A line keeps its full strength at every pressure; the program stops if a spectrum loses more than 1 %. The netCDF file of a gas has about 8 GB, and that of H2O, with three mole fractions, 25 GB.
+2. `Tmake_crosssections.py` gives the lines of each gas one pressure width (the table `GASES` in `src/wings.py`), a Doppler width, and a far wing from measurements. A line keeps its full strength at every pressure; the program stops if a spectrum between 0 and 52,000 cm⁻¹ loses more than 1 %. The netCDF file of a gas has about 8 GB, and that of H2O, with three mole fractions, 25 GB.
 3. `Tmake_spectralfile_lines.py` fits the k-coefficients of all gases and pairs of gases. It needs the collision-induced absorption of `Tdownload_cia.py` for the pairs, and it refuses a netCDF file of another gas or grid.
 
-The tests need `pytest`, and `gfortran` for the Fortran parts: `python -m pytest tests`. The comparison with measured spectra ([validation page](../docs/Validation/line_opacities.md)) needs `proteus-mpl` and the ExoMol server: `python -m pytest tests -m reference_pinned`. [From line lists to opacities](../docs/Explanations/line_opacities.md) explains the physics.
+The tests need `pytest` and `hypothesis`, and `gfortran` for the Fortran parts: `python -m pytest tests`. The comparison with measured spectra ([validation page](../docs/Validation/line_opacities.md)) needs `proteus-mpl` and the ExoMol server: `python -m pytest tests -m reference_pinned`. [From line lists to opacities](../docs/Explanations/line_opacities.md) explains the physics.
 
 ### Requirements
 
