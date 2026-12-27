@@ -24,7 +24,7 @@ GRAVITY = 9.81  # [m s-2]
 DIFFUSIVITY = 1.66  # mean slant of the thermal radiation, the value of the two-stream equations of SOCRATES
 # pressure [bar] and temperature [K] of the ground, heat capacity [J kg-1 K-1], name of the gas in the files of SOCRATES
 COLUMNS = {"CO": (10, 1200, 1300, "co"), "SO2": (10, 1200, 850, "so2"), "CO2": (10, 1200, 1250, "co2")}
-STEAM_LIMIT = (274, 291)  # [W m-2] of Selsis et al. (2023) and Kopparapu et al. (2013), the lowest and the highest published value
+STEAM_LIMIT = (282, 291)  # [W m-2] of Goldblatt et al. (2013, doi:10.1038/ngeo1892) and Kopparapu et al. (2013)
 
 pytestmark = pytest.mark.reference_pinned
 
@@ -179,7 +179,7 @@ def test_heat_loss_of_columns(short_path, spectral_file, validation_plot):
 
 
 def test_limit_of_steam(short_path, spectral_file, validation_plot):
-    """The heat loss of saturated steam above water at 400 K, line by line, lies in the published range of 274 to 291 W/m2.
+    """The heat loss of saturated steam above water at 400 K, line by line, lies in the published range of 282 to 291 W/m2.
 
     The spectral file gives the same heat loss within 2 %, for water from 260 to 600 K.
     """
