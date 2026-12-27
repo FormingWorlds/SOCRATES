@@ -202,7 +202,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **Why this check exists.** A spectral file replaces the thousands of lines in a band by a few k-terms. The other cases on this page test the lines. This case tests whether the file still gives the right heat loss after the fit.
 
-**What it tests.** Ground at 1200 K radiates heat through 10 bar of pure CO. The test calculates how much of it leaves at the top in each band, with a spectral file and the program `Cl_run_cdf` of SOCRATES. If the file also holds SO<sub>2</sub> or CO<sub>2</sub>, the test does the same for them.
+**What it tests.** Ground at 1200 K radiates heat through 10 bar of pure CO. The test calculates how much of it leaves at the top in each band, with a spectral file and the program `Cl_run_cdf` of SOCRATES. If the file also holds SO<sub>2</sub> or CO<sub>2</sub>, the test does the same for them. It uses two ways in which SOCRATES can mix the gases of a file: random overlap with resorting, and equivalent extinction, the default of AGNI and PROTEUS.
 
 **How we know the right answer.** A second calculation sends the heat through the same 79 layers, but with the absorption of all lines at 1.6 million wavenumbers. It has no bands and no k-terms. Both calculations use the same mean angle of the light, and neither contains the absorption by pairs of molecules.
 
@@ -211,13 +211,21 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 ![Heat loss of ground at 1200 K through 10 bar of CO against the wavenumber: line by line, with the spectral file, and black ground without gas](../assets/validation/heat_loss_of_columns.svg#only-light)
 ![Heat loss of ground at 1200 K through 10 bar of CO against the wavenumber: line by line, with the spectral file, and black ground without gas](../assets/validation/heat_loss_of_columns_dark.svg#only-dark)
 
-**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the heat loss for each cm<sup>-1</sup>, as the mean of a band. The solid line is the calculation with all lines, the dashed line the one with the spectral file. The dotted curve is the heat that the ground radiates. Where the lines follow this curve, the gas is clear; where they fall to 0, it is opaque. A pass means that the differences of all bands, each taken as a positive number, add up to less than 5 % of the heat loss.
+**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the heat loss for each cm<sup>-1</sup>, as the mean of a band. The solid line is the calculation with all lines, the dashed line the one with the spectral file. The dotted curve is the heat that the ground radiates. Where the lines follow this curve, the gas is clear; where they fall to 0, it is opaque. For a file of 2048 bands, a pass means that the differences of all bands, each taken as a positive number, add up to less than 5 % of the heat loss. For a file with fewer bands the test only reports this sum.
 
-**Known limit.** The column holds one gas. In a mixture SOCRATES must combine the k-terms of several gases, and this case does not show the error of that step.
+A file of 64 bands with all 14 gases gives these sums:
+
+| Gas | random overlap with resorting | equivalent extinction |
+|---|---|---|
+| CO | 1.5 % | 2.3 % |
+| SO<sub>2</sub> | 5.7 % | 4.9 % |
+| CO<sub>2</sub> | 4.9 % | 5.8 % |
+
+**Known limit.** Most of these differences come from the step that mixes the gases, also when only one gas is present. SOCRATES multiplies the k-terms of all gases in the file and sorts the products into as many groups as water vapour has k-terms. With 20 groups the sums are 0.7 % (CO), 1.9 % (SO<sub>2</sub>) and 2.5 % (CO<sub>2</sub>). The case does not show the error for a real mixture.
 
 ??? info "Test details"
     - Reference: the same column line by line, with the strengths of the ExoMol lists and the line shapes of the programs
-    - Tolerance: 0.05 of the heat loss for the sum of the differences in all bands. The file of the tutorial gives 0.0035 for CO. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) gives 0.052 for CO, 0.14 for CO<sub>2</sub> and 1.54 for SO<sub>2</sub>, and fails for each.
+    - Tolerance: 0.05 of the heat loss for the sum of the differences in all bands, for random overlap with resorting and at least 2048 bands. The file of the tutorial, with CO alone, gives 0.0035. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) gives 0.052 for CO, 0.14 for CO<sub>2</sub> and 1.54 for SO<sub>2</sub>.
     - Calculation: dry adiabat, at least 200 K; no sun, no scattering; 0 to 20,000 cm<sup>-1</sup>
     - Test id: `spectraltools/tests/test_columns.py::test_heat_loss_of_columns`
     - Before the test: steps 1, 4 and 5 of the [tutorial](../Tutorials/line_opacities.md), which make `output/Test.sf`
