@@ -266,7 +266,7 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     Raises
     ------
     ValueError
-        If the number of lines differs by more than 1 % from the one that ExoMol gives, or if a file of an earlier run
+        If more than 1 % of the lines that ExoMol states are missing, or if a file of an earlier run
         belongs to other temperatures or to another partition function
     """
     global _line_sum
@@ -303,8 +303,8 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     with open_url(line_list.url(".def")) as f:
         expected = int(re.search(rb"(\d+)\s*# Total number of transitions", f.read())[1])
     log.info("%s: %d lines in %d files, of %d", line_list, n_lines, len(names), expected)
-    if abs(n_lines / expected - 1) > 0.01:  # ExoMol rounds some of these numbers
-        raise ValueError(f"{line_list} gave {n_lines} lines and not {expected}")
+    if n_lines < 0.99 * expected:  # ExoMol rounds some of these numbers, that of SO2 down by 7 %
+        raise ValueError(f"{line_list} gave only {n_lines} of {expected} lines")
     np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=line_list.molecule)
     return out_path
 
