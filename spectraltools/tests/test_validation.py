@@ -208,9 +208,9 @@ def measured_spectra():
     return spectra
 
 
-def strength_at(sums, temperature):
-    """Strengths below 9,000 cm-1 at a temperature between those of the sums: ln S is linear in 1/T."""
-    t, n = sums["temperatures"], round(9000 / lines.BIN)
+def strength_at(sums, temperature, numax=9000):
+    """Strengths below a wavenumber [cm-1] at a temperature between those of the sums: ln S is linear in 1/T."""
+    t, n = sums["temperatures"], round(numax / lines.BIN)
     j = np.searchsorted(t, temperature) - 1
     weight = (1 / temperature - 1 / t[j + 1]) / (1 / t[j] - 1 / t[j + 1])
     low, high = sums["strength"][:n, j].astype(float), sums["strength"][:n, j + 1].astype(float)
