@@ -345,7 +345,7 @@ def test_temperature_grid_is_checked(values):
 
 def hitran_record(iso, nu, strength, energy, molecule=3):
     """Line of a HITRAN .par file with 160 characters; only the 5 values are filled."""
-    return f"{molecule:2d}{iso}{nu:12.6f}{strength:10.3E} 0.000E-00.0700.080{energy:10.4f}0.75".ljust(160) + "\n"
+    return f"{molecule:2d}{iso}{nu:12.6f}{strength:10.3E} 0.000E-00.07000.080{energy:10.4f}0.75".ljust(160) + "\n"
 
 
 def test_hitran_lines(tmp_path):
@@ -469,22 +469,27 @@ def store_sums(path, strength, temperatures, gas="CH4"):
 
 
 def test_join_moves_from_one_list_to_the_other(tmp_path):
-    """The first list alone up to 1200 K, the second alone from 1500 K, and a straight line between."""
+    """MM alone up to 1200 K and from 6800 to 12,000 cm-1; HITEMP2020 alone from 1500 K up to 6600 cm-1, and above 12,000 cm-1."""
     temperatures = np.array([300.0, 1200.0, 1300.0, 1400.0, 1500.0, 5000.0])
-    cold = store_sums(tmp_path / "cold.npz", [[1.0] * 6, [4.0] * 6, [0.0] * 6], temperatures)
-    hot = store_sums(tmp_path / "hot.npz", [[2.0] * 6, [1.0] * 6, [3.0] * 6], temperatures)
+    n = int(13000 / lines.BIN)
+    cold = store_sums(tmp_path / "cold.npz", np.full((n, 6), 1.0), temperatures)
+    hot = store_sums(tmp_path / "hot.npz", np.full((n, 6), 4.0), temperatures)
     with np.load(lines.join_sums(cold, hot, cold)) as f:  # the result can replace the first file
-        np.testing.assert_allclose(f["strength"], [[1, 1, 4 / 3, 5 / 3, 2, 2], [4, 4, 3, 2, 1, 1], [0, 0, 1, 2, 3, 3]], rtol=1e-6)
+        got = f["strength"][[int(nu / lines.BIN) for nu in (100, 6599, 6700, 6801, 11999, 12001)]]
+        want = [[1, 1, 2, 3, 4, 4], [1, 1, 2, 3, 4, 4], [1, 1, 1.5, 2, 2.5, 2.5], [1] * 6, [1] * 6, [4] * 6]
+        np.testing.assert_allclose(got, want, rtol=1e-4)
         assert f["strength"].dtype == np.float32
         np.testing.assert_array_equal(f["temperatures"], temperatures)
-        assert (f["gas"], f["n_lines"]) == ("CH4", 6)
+        assert (f["gas"], f["n_lines"]) == ("CH4", 2 * n)
 
 
-@given(st.floats(1.0, 6000.0), st.floats(1.0, 6000.0))
-def test_weight_of_the_hot_list(a, b):
+@given(st.floats(1.0, 6000.0), st.floats(1.0, 6000.0), st.floats(0.0, 11999.0))
+def test_weight_of_hitemp(a, b, nu):
     low, high = sorted([a, b])
-    assert 0 <= lines.hot_weight(low) <= lines.hot_weight(high) <= 1
-    assert lines.hot_weight(low) == (0 if low <= 1200 else 1 if low >= 1500 else pytest.approx((low - 1200) / 300))
+    assert 0 <= lines.hitemp_weight(low, nu) <= lines.hitemp_weight(high, nu) <= 1
+    if low <= 1200 or nu >= 6800:
+        assert lines.hitemp_weight(low, nu) == 0
+    assert lines.hitemp_weight(low, 12000.0) == 1
 
 
 @pytest.mark.parametrize(("temperatures", "gas"), [([300.0, 1500.0], "O3"), ([300.0, 1600.0], "CH4")])
@@ -499,7 +504,7 @@ def test_join_refuses_other_sums(temperatures, gas, tmp_path):
     ("CO", None, ["list"]), ("O3", ("par", "q"), ["hitran"]), ("CH4", ("par", "q"), ["list", "hitran", "join"]),
     ("CO", ("par", "q"), None), ("O3", None, None), ("CH4", None, None)])
 def test_sources_of_a_gas(gas, files, steps, tmp_path, monkeypatch):
-    """O3 comes from HITRAN, CH4 from both sources, every other gas from ExoMol; anything else stops."""
+    """O3 comes from HITRAN, CH4 from both kinds of lists, every other gas from ExoMol; anything else stops."""
     done, out = [], tmp_path / "x.npz"
     monkeypatch.setattr(lines, "sum_list", lambda line_list, t, path, n: done.append(("list", path)) or path)
     monkeypatch.setattr(lines, "sum_hitran", lambda name, par, q, t, path: done.append(("hitran", path)) or path)
