@@ -483,6 +483,14 @@ def test_join_moves_from_one_list_to_the_other(tmp_path):
         assert (f["gas"], f["n_lines"]) == ("CH4", 2 * n)
 
 
+def test_join_keeps_the_exact_strength_of_a_single_list(tmp_path):
+    """Next to a strong line of the other list, a weak strength must not change by round-off."""
+    exomol = store_sums(tmp_path / "exomol.npz", np.full((3, 2), 1e-18), [300.0, 1500.0])
+    hitemp = store_sums(tmp_path / "hitemp.npz", np.full((3, 2), 3e-36), [300.0, 1500.0])
+    with np.load(lines.join_sums(exomol, hitemp, tmp_path / "ch4.npz")) as f:
+        np.testing.assert_array_equal(f["strength"], np.float32([[1e-18, 3e-36]] * 3))
+
+
 @given(st.floats(1.0, 6000.0), st.floats(1.0, 6000.0), st.floats(0.0, 11999.0))
 def test_weight_of_hitemp(a, b, nu):
     low, high = sorted([a, b])
