@@ -24,7 +24,7 @@ SUBROUTINE inter_pt_lookup(nd_profile, nd_layer, nd_pre, nd_tmp         &
 
   USE realtype_rd, ONLY: RealK
   USE rad_ccf, ONLY: mol_weight_air
-  USE gas_list_pcf, ONLY: molar_weight, ip_h2o
+  USE gas_list_pcf, ONLY: molar_weight
   USE yomhook, ONLY: lhook, dr_hook
   USE parkind1, ONLY: jprb, jpim
 
@@ -124,10 +124,10 @@ SUBROUTINE inter_pt_lookup(nd_profile, nd_layer, nd_pre, nd_tmp         &
 !          Gas fraction of gas in layer
      , gf_layer_loc                                                     &
 !          Temporary storage of layer gas fraction
-     , ratio_gas                                                        &
-!          Ratio of molar weight of air to molar weight of gas
-     , ratio_water
-!          Ratio of molar weight of water to molar weight of gas
+     , air_layer                                                        &
+!          Mass of dry air in layer that is not in the absorbing gases
+     , moles_layer(nd_profile, nd_layer)
+!          Moles of all gas in layer per unit of mass
 
   INTEGER ::                                                            &
        i, l, j                                                          &
@@ -202,38 +202,33 @@ SUBROUTINE inter_pt_lookup(nd_profile, nd_layer, nd_pre, nd_tmp         &
   IF (ANY(l_self_broadening(1:n_absorb))) THEN
     gf_lookup_min = gf_lookup(1) + MAX(gf_lookup(1)*eps, eps)
     gf_lookup_max = gf_lookup(n_gas_frac) - MAX(gf_lookup(n_gas_frac)*eps, eps)
+!   Moles of all gas per unit of mass. Mass that belongs to none of the
+!   absorbing gases is taken as dry air.
+    DO i=1, n_layer
+      DO l=1, n_profile
+        air_layer = 1.0_RealK - SUM(gas_mix_ratio(l,i,1:n_absorb))
+        IF (l_water .AND. l_mixing_ratio) THEN
+!         The mass of dry gas does not hold the water.
+          air_layer = air_layer + gas_mix_ratio(l,i,i_pointer_water)
+        END IF
+        moles_layer(l,i) = MAX(air_layer, 0.0_RealK) &
+          /(mol_weight_air*1.0E+03_RealK) &
+          + SUM(gas_mix_ratio(l,i,1:n_absorb) &
+          /molar_weight(type_absorb(1:n_absorb)))
+      END DO
+    END DO
+
     DO j=1, n_absorb
       IF (l_self_broadening(j)) THEN
         j_sb=index_sb(j)
 
     !   Find gas fraction in the layer.
-        ratio_gas = mol_weight_air/(molar_weight(type_absorb(j))*1.0E-03_RealK)
-        IF (l_water) THEN
-          ratio_water = mol_weight_air/(molar_weight(ip_h2o)*1.0E-03_RealK)
-          IF (l_mixing_ratio) THEN
-            DO i=1, n_layer
-              DO l=1, n_profile
-                gf_layer(l,i) = gas_mix_ratio(l,i,j)*ratio_gas &
-                  /(1.0_RealK + gas_mix_ratio(l,i,i_pointer_water) &
-                  * ratio_water)
-              END DO
-            END DO
-          ELSE
-            DO i=1, n_layer
-              DO l=1, n_profile
-                gf_layer(l,i) = gas_mix_ratio(l,i,j)*ratio_gas &
-                  /(1.0_RealK + gas_mix_ratio(l,i,i_pointer_water) &
-                  * (ratio_water - 1.0_RealK))
-              END DO
-            END DO
-          END IF
-        ELSE
-          DO i=1, n_layer
-            DO l=1, n_profile
-              gf_layer(l,i) = gas_mix_ratio(l,i,j)*ratio_gas
-            END DO
+        DO i=1, n_layer
+          DO l=1, n_profile
+            gf_layer(l,i) = gas_mix_ratio(l,i,j) &
+              /(molar_weight(type_absorb(j))*moles_layer(l,i))
           END DO
-        END IF
+        END DO
 
     !   Find the interpolation parameters.
         IF (n_gas_frac == 1) THEN
