@@ -1,7 +1,8 @@
-"""Heat loss of columns of one gas: a spectral file with SOCRATES against the same column line by line.
+"""Heat loss of columns of one gas and of air: a spectral file with SOCRATES against the same column line by line.
 
 Run: python -m pytest spectraltools/tests/test_columns.py -m reference_pinned [--validation-plots]
 """
+import json
 import re
 import shutil
 import subprocess
@@ -18,7 +19,7 @@ import src.spectral as spectral
 import src.utils as utils
 import src.water_continuum as water_continuum
 import src.wings as wings
-from test_validation import cross_section, strength_at
+from test_validation import DATA, cross_section, strength_at
 
 GRAVITY = 9.81  # [m s-2]
 DIFFUSIVITY = 1.66  # mean slant of the thermal radiation, the value of the two-stream equations of SOCRATES
@@ -26,6 +27,7 @@ DIFFUSIVITY = 1.66  # mean slant of the thermal radiation, the value of the two-
 COLUMNS = {"CO": (10, 1200, 1300, "co"), "SO2": (10, 1200, 850, "so2"), "CO2": (10, 1200, 1250, "co2")}
 OVERLAPS = {"8 0": "random overlap with resorting", "5": "equivalent extinction"}  # how SOCRATES mixes the gases of a file
 COLUMN_LIMIT, LIMIT_BANDS = 0.05, 2048  # largest difference of the heat loss, for files with this number of bands or more
+AIR = {"H2O": "q", "CO2": "co2", "O3": "o3", "CH4": "ch4"}  # absorbers of the column of air, and their names in the files of SOCRATES
 STEAM_LIMIT = (282, 291)  # [W m-2] of Goldblatt et al. (2013, doi:10.1038/ngeo1892) and Kopparapu et al. (2013)
 
 pytestmark = pytest.mark.reference_pinned
@@ -59,32 +61,45 @@ def planck(nu, temperature):
     return np.pi * 1.191042972e-8 * nu**3 / np.expm1(np.minimum(lines.C2 * nu / temperature, 700)) * lines.BIN
 
 
-def line_by_line(name, sums, pressure, temperature, numax=20000):
-    """Flux at the top of the column in each bin [W m-2], with a source that is linear in the optical depth of a layer.
+def flux_out(depths, temperature):
+    """Thermal flux in each bin [W m-2] that leaves a column, with a source that is linear in the optical depth of a layer.
 
-    Steam has its self continuum; the other gases have lines only.
+    `depths` gives the vertical optical depth of each layer and `temperature` that of the levels, both from the side where the
+    heat leaves. The ground is not part of the column.
     """
     flux, through = 0, 1
-    kg = 0.1 * wings.phys.N_av / wings.GASES[name].molar_mass  # cm2 per molecule -> m2 per kg
-    for i in range(len(pressure) - 1):
-        middle, mean = np.sqrt(pressure[i] * pressure[i + 1]), (temperature[i] + temperature[i + 1]) / 2
-        nu, absorption = cross_section(name, strength_at(sums, mean, numax), middle, mean)
-        absorption = absorption * kg
-        if name == "H2O":
-            density = middle * 1e5 * wings.GASES[name].molar_mass * 1e-3 / (R * mean)
-            absorption = absorption + water_continuum.continuum(nu, mean) * density
-        depth = np.maximum(DIFFUSIVITY * absorption * (pressure[i + 1] - pressure[i]) * 1e5 / GRAVITY, 1e-12)
-        upper, lower, passed = planck(nu, temperature[i]), planck(nu, temperature[i + 1]), np.exp(-depth)
+    for i, depth in enumerate(depths):
+        nu, depth = (np.arange(len(depth)) + 0.5) * lines.BIN, np.maximum(DIFFUSIVITY * depth, 1e-12)
+        near, far, passed = planck(nu, temperature[i]), planck(nu, temperature[i + 1]), np.exp(-depth)
         slope = np.where(depth < 1e-4, depth / 2, (1 - passed) / depth - passed)
-        flux = flux + through * (upper * (1 - passed) + (lower - upper) * slope)
+        flux = flux + through * (near * (1 - passed) + (far - near) * slope)
         through = through * passed
-    return flux + through * planck(nu, temperature[-1])
+    return flux, through
 
 
-def with_spectral_file(name, file, folder, pressure, temperature, overlap="8 0"):
-    """Flux at the top of the column in each band of a spectral file [W m-2], from the program Cl_run_cdf of SOCRATES.
+def line_by_line(name, sums, pressure, temperature, numax=20000):
+    """Flux at the top of the column in each bin [W m-2]. Steam has its self continuum; the other gases have lines only."""
+    kg = 0.1 * wings.phys.N_av / wings.GASES[name].molar_mass  # cm2 per molecule -> m2 per kg
 
-    Steam has its self continuum; the other gases have lines only. `overlap` is one of OVERLAPS.
+    def depths():
+        for i in range(len(pressure) - 1):
+            middle, mean = np.sqrt(pressure[i] * pressure[i + 1]), (temperature[i] + temperature[i + 1]) / 2
+            nu, absorption = cross_section(name, strength_at(sums, mean, numax), middle, mean)
+            absorption = absorption * kg
+            if name == "H2O":
+                density = middle * 1e5 * wings.GASES[name].molar_mass * 1e-3 / (R * mean)
+                absorption = absorption + water_continuum.continuum(nu, mean) * density
+            yield absorption * (pressure[i + 1] - pressure[i]) * 1e5 / GRAVITY
+
+    flux, through = flux_out(depths(), temperature)
+    return flux + through * planck((np.arange(len(flux)) + 0.5) * lines.BIN, temperature[-1])
+
+
+def with_socrates(file, folder, levels, layers, gases, molar_mass, options="-g 8 0 -u", gravity=GRAVITY):
+    """Upward and downward flux in each band of a spectral file at the levels [W m-2], from the program Cl_run_cdf of SOCRATES.
+
+    `levels` and `layers` are pressures [Pa] and temperatures [K], `gases` mass mixing ratios by the name that SOCRATES has for a
+    gas, `molar_mass` that of the gas without steam [g mol-1]. The ground is black and has the temperature of the last level.
     """
     import nctools
 
@@ -95,26 +110,38 @@ def with_spectral_file(name, file, folder, pressure, temperature, overlap="8 0")
         subprocess.run(["prep_spec"], input=planck_block, text=True, cwd=folder, capture_output=True, check=True)
     for old in folder.glob("c.*"):
         old.unlink()
-    bands = len(spectral.read_band_edges(folder / "t.sf")) - 1
-    short = "q" if name == "H2O" else COLUMNS[name][3]
+    bands, c = len(spectral.read_band_edges(folder / "t.sf")) - 1, str(folder / "c.")
+    nctools.ncout3d(c + "t", 0, 0, *layers, "t", units="K")
+    nctools.ncout3d(c + "tl", 0, 0, *levels, "tl", units="K")
+    nctools.ncout3d(c + "p", 0, 0, layers[0], layers[0], "p", units="PA")
+    for short, ratio in gases.items():
+        nctools.ncout3d(c + short, 0, 0, layers[0], ratio, short, units="kg/kg")
+    nctools.ncout2d(c + "tstar", 0, 0, levels[1][-1], "tstar", units="K")
+    nctools.ncout2d(c + "pstar", 0, 0, levels[0][-1], "pstar", units="PA")
+    nctools.ncout_surf(c + "surf", 0, 0, 1, 0.0)
+    mass = molar_mass * 1e-3
+    (folder / "c.nml").write_text(f"&socrates_constants\n planet_radius=6.371e6, mol_weight_air={mass}, grav_acc={gravity}, "
+                                  f"r_gas_dry={R / mass}, cp_air_dry=1000\n/\n")
+    command = f"Cl_run_cdf -B c -s t.sf -R 1 {bands} -ch {bands} -I {options} -C 5 -N c.nml"
+    subprocess.run(command.split(), cwd=folder, capture_output=True, check=True, timeout=600)
+    fluxes = []
+    for name in ("uflx", "dflx"):
+        with netCDF4.Dataset(f"{c}{name}") as f:
+            f.set_auto_mask(False)
+            fluxes.append(f[name][:].reshape(bands, -1))
+    return fluxes
+
+
+def with_spectral_file(name, file, folder, pressure, temperature, overlap="8 0"):
+    """Flux at the top of a column of one gas in each band of a spectral file [W m-2]; `overlap` is one of OVERLAPS.
+
+    Steam has its self continuum; the other gases have lines only.
+    """
     pressure = pressure * 1e5  # Pa
     middle, mean = np.sqrt(pressure[1:] * pressure[:-1]), (temperature[1:] + temperature[:-1]) / 2
-    c = str(folder / "c.")
-    nctools.ncout3d(c + "t", 0, 0, middle, mean, "t", units="K")
-    nctools.ncout3d(c + "tl", 0, 0, pressure, temperature, "tl", units="K")
-    nctools.ncout3d(c + "p", 0, 0, middle, middle, "p", units="PA")
-    nctools.ncout3d(c + short, 0, 0, middle, np.ones(len(middle)), short, units="kg/kg")
-    nctools.ncout2d(c + "tstar", 0, 0, temperature[-1], "tstar", units="K")
-    nctools.ncout2d(c + "pstar", 0, 0, pressure[-1], "pstar", units="PA")
-    nctools.ncout_surf(c + "surf", 0, 0, 1, 0.0)
-    mass = wings.GASES[name].molar_mass * 1e-3
-    (folder / "c.nml").write_text(f"&socrates_constants\n planet_radius=6.371e6, mol_weight_air={mass}, grav_acc={GRAVITY}, "
-                                  f"r_gas_dry={R / mass}, cp_air_dry=1000\n/\n")
-    command = f"Cl_run_cdf -B c -s t.sf -R 1 {bands} -ch {bands} -I -g {overlap} -C 5 -N c.nml" + (" -u" if name == "H2O" else "")
-    subprocess.run(command.split(), cwd=folder, capture_output=True, check=True, timeout=600)
-    with netCDF4.Dataset(folder / "c.uflx") as f:
-        f.set_auto_mask(False)
-        return f["uflx"][:].reshape(bands, -1)[:, 0]
+    short, options = ("q", f"-g {overlap} -u") if name == "H2O" else (COLUMNS[name][3], f"-g {overlap}")
+    return with_socrates(file, folder, (pressure, temperature), (middle, mean), {short: np.ones(len(middle))},
+                         wings.GASES[name].molar_mass, options)[0][:, 0]
 
 
 def in_bands(flux, nu):
@@ -134,7 +161,7 @@ def spectral_file(monkeypatch):
     text = file.read_text()
     absorbers = text[text.index("List of indexing numbers"):re.search(r"Listing of continuum|\*END", text).start()]
     numbers = re.findall(r"^ +\d+ +(\d+) ", absorbers, re.M)
-    sums = {name: output / f"{name}_sums.npz" for name in (*COLUMNS, "H2O") if utils.absorber_id[name] in numbers}
+    sums = {name: output / f"{name}_sums.npz" for name in {**COLUMNS, **AIR} if utils.absorber_id[name] in numbers}
     return file, 0.01 / np.array(spectral.read_band_edges(file)), {name: path for name, path in sums.items() if path.exists()}
 
 
@@ -212,3 +239,75 @@ def test_limit_of_steam(short_path, spectral_file, validation_plot):
     validation_plot(figure, "limit_of_steam")
     assert STEAM_LIMIT[0] < exact[400] < STEAM_LIMIT[1], exact
     assert all(abs(flux / exact[ground] - 1) < tolerance for ground, flux in table.items()), (table, exact)
+
+
+def thin_air(column, sums):
+    """Vertical optical depth of each layer of a column of air in each bin up to 3260 cm-1, in 2 parts.
+
+    The first part has the lines of the gases in AIR and the self continuum of steam. The second is the continuum of steam in
+    air of MT_CKD 4.3, which the spectral files do not have.
+    """
+    steam_mass, avogadro = wings.GASES["H2O"].molar_mass, wings.phys.N_av
+    mass = 28.97 * (1 - column["H2O"]) + steam_mass * column["H2O"]  # [g mol-1]
+    molecules = np.diff(column["pressure_levels"]) / 9.80665 / mass * avogadro * 0.1  # [cm-2]
+    with netCDF4.Dataset(water_continuum.MT_CKD) as table:
+        air_table = table["wavenumbers"][:].data, table["for_absco_ref"][:].data
+    for i, (p, t, steam) in enumerate(zip(column["pressure"], column["temperature"], column["H2O"], strict=True)):
+        depth = 0
+        for name in AIR:
+            nu, absorption = cross_section(name, strength_at(sums[name], t, 4500), p / 1e5, t, fraction=column[name][i])
+            depth = depth + absorption * column[name][i]
+        density = steam * p * steam_mass * 1e-3 / (R * t)  # of steam [kg m-3]
+        depth = depth + water_continuum.continuum(nu, t) * density * steam_mass / (0.1 * avogadro) * steam
+        in_air = np.interp(nu, *air_table) * nu * np.tanh(lines.C2 * nu / (2 * t)) * p / water_continuum.P_REF * wings.T_REF / t
+        n = round(3260 / lines.BIN)
+        yield depth[:n] * molecules[i], in_air[:n] * (1 - steam) * steam * molecules[i]
+
+
+def test_fluxes_of_thin_air(short_path, spectral_file, validation_plot):
+    """The thermal fluxes of a column of tropical air, line by line, agree with CKDMIP (Hogan and Matricardi 2020) within 1 %.
+
+    The fluxes with the spectral file agree within 1 % with those of the lines. Both then lack N2O and the continuum of steam in
+    air, which no file has.
+    """
+    file, nu, sums = spectral_file
+    if not set(AIR) <= set(sums):
+        pytest.skip("needs a spectral file with H2O, CO2, O3 and CH4, and output/<gas>_sums.npz of these gases")
+    column = json.loads((DATA / "ckdmip_thin_air.json").read_text())
+    column = {key: value if isinstance(value, str) else np.array(value) for key, value in column.items()}
+    level_t, edges, tolerance = column["temperature_levels"], column["band_edges"], 0.01
+    layers = list(thin_air(column, {name: read_sums(sums[name]) for name in AIR}))
+    ground = planck((np.arange(len(layers[0][0])) + 0.5) * lines.BIN, level_t[-1])
+
+    def fluxes(depths):
+        """Flux that leaves at the top, and flux from the air to the ground [W m-2]."""
+        up, through = flux_out(depths, level_t)
+        return up + through * ground, flux_out(depths[::-1], level_t[::-1])[0]
+
+    published = column["up_at_top"], column["down_at_ground"]
+    n2o = column["n2o_up_at_top"], column["n2o_down_at_ground"]
+    exact = [in_bands(f, edges[::-1])[::-1] + part for f, part in zip(fluxes([a + b for a, b in layers]), n2o, strict=True)]
+
+    def figure():
+        fig, axes = plt.subplots(1, 2, figsize=(7, 3.8), layout="constrained", sharey=True)
+        for ax, reference, ours, title in zip(axes, published, exact, ("out at the top", "from the air to the ground"), strict=True):
+            ax.stairs(reference / np.diff(edges), edges, baseline=None, label="CKDMIP", lw=1.8)
+            ax.stairs(ours / np.diff(edges), edges, baseline=None, label="line by line", ls="--", lw=1.8)
+            ax.plot(np.arange(10, 2500, 10), planck(np.arange(10, 2500, 10), level_t[-1]) / lines.BIN, ":", label="black ground, 300 K")
+            ax.set(xlim=(0, 2500), ylim=(0, None), xlabel="wavenumber [cm$^{-1}$]", title=title)
+        axes[0].set_ylabel("heat flux [W m$^{-2}$ / cm$^{-1}$]")
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=3)
+        return fig
+
+    validation_plot(figure, "fluxes_of_thin_air")
+    mass = 28.97 * (1 - column["H2O"]) + wings.GASES["H2O"].molar_mass * column["H2O"]
+    gases = {short: column[name] * wings.GASES[name].molar_mass / mass for name, short in AIR.items()}
+    up, down = with_socrates(file, short_path, (column["pressure_levels"], level_t), (column["pressure"], column["temperature"]),
+                             gases, 28.97, gravity=9.80665)
+    inside = nu[:-1] <= edges[-1]
+    table = np.sum(up[inside, 0]), np.sum(down[inside, -1])
+    own = [np.sum(in_bands(f, nu)[inside]) for f in fluxes([a for a, _ in layers])]
+    result = {"CKDMIP": [np.sum(f) for f in published], "line by line": [np.sum(f) for f in exact], "lines of the file": own, "file": table}
+    print({name: [f"{x:.2f}" for x in pair] for name, pair in result.items()})
+    assert np.allclose(result["line by line"], result["CKDMIP"], rtol=tolerance, atol=0), result
+    assert np.allclose(table, own, rtol=tolerance, atol=0), result

@@ -261,6 +261,40 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
     - Before the test: `output/H2O_sums.npz` and `output/Test.sf`, a spectral file with H<sub>2</sub>O
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
 
+---
+
+## Heat radiation of the air in the tropics
+
+**Why this check exists.** The other cases on this page test thick or hot gas. The upper layers of every atmosphere are thin and cold, and much of the heat of a planet leaves from there. In thin gas a line is narrow, so its width and the grid of the programs matter more than its far wings.
+
+**What it tests.** A column of air above ground at 300 K, with H<sub>2</sub>O, CO<sub>2</sub>, O<sub>3</sub> and CH<sub>4</sub> as in the tropics today. The test calculates two fluxes: the heat that leaves at the top, and the heat that the air sends down to the ground. It does so with all lines and with a spectral file.
+
+**How we know the right answer.** The project CKDMIP (Hogan and Matricardi 2020)[^cite-hogan2020] published the fluxes of this column. They come from another program (LBLRTM) and another line list (mostly HITRAN 2012), at steps of 0.0002 to 0.005 cm<sup>-1</sup>. The line sums on this page have steps of 0.0125 cm<sup>-1</sup>.
+
+**Why it matters.** A planet with a cold upper atmosphere cools through these layers, also when a magma ocean lies below.
+
+![Heat flux of tropical air against the wavenumber, at the top and at the ground: published by CKDMIP, line by line with the new programs, and a black ground at 300 K](../assets/validation/fluxes_of_thin_air.svg#only-light)
+![Heat flux of tropical air against the wavenumber, at the top and at the ground: published by CKDMIP, line by line with the new programs, and a black ground at 300 K](../assets/validation/fluxes_of_thin_air_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the heat flux for each cm<sup>-1</sup>, as the mean of a band of CKDMIP. The left panel shows the heat that leaves at the top, the right panel the heat from the air to the ground. The solid line is the published flux, the dashed line the calculation with the new programs. The dotted curve is the heat of a black ground at 300 K. On the left, a flux below this curve means that the gas holds heat back; the deep gap near 670 cm<sup>-1</sup> is CO<sub>2</sub>. A pass means that the sum over all bands agrees within 1 % in both panels.
+
+| | Heat out at the top [W/m<sup>2</sup>] | Heat from the air to the ground [W/m<sup>2</sup>] |
+|---|---|---|
+| CKDMIP | 268.6 | 406.9 |
+| line by line | 266.7 | 403.8 |
+| the same without N<sub>2</sub>O and the continuum of steam in air | 272.1 | 399.6 |
+| spectral file with 64 bands | 270.8 | 401.4 |
+
+**Known limit.** The spectral files have no N<sub>2</sub>O and no continuum of steam in air. So the test compares a file with the lines of the third row, not with CKDMIP. The two missing parts lower the heat out at the top by 5.4 W/m<sup>2</sup> in this column. CKDMIP uses the older continuum MT_CKD 3.2 and also has the absorption by pairs of O<sub>2</sub> and N<sub>2</sub>; this calculation uses MT_CKD 4.3 and leaves the pairs out.
+
+??? info "Test details"
+    - Reference: Hogan and Matricardi (2020), data set `evaluation1`, scenario `present`, column 25; without CFC-11 and CFC-12, by the published differences. Data in `spectraltools/tests/data/ckdmip_thin_air.json`
+    - Tolerance: 0.01 for both fluxes, for the lines against CKDMIP (results -0.7 % and -0.8 %) and for the file against the lines (-0.5 % and +0.4 %). Lines as in the Proudspire files (0.07 cm<sup>-1</sup> bar<sup>-1</sup>, cut at 25 or 40 cm<sup>-1</sup>) give +1.0 % and -1.4 % against CKDMIP and fail.
+    - Calculation: 54 layers and 1 mean angle of the light, as in the reference; 0 to 3260 cm<sup>-1</sup>. The part of N<sub>2</sub>O comes from the lines of HITRAN2016 and stands in the data file.
+    - Test id: `spectraltools/tests/test_columns.py::test_fluxes_of_thin_air`
+    - Before the test: `output/<gas>_sums.npz` of the 4 gases and `output/Test.sf`, a spectral file with these gases
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
+
 [^cite-chubb2021]: K. L. Chubb, M. Rocchetto, S. N. Yurchenko, M. Min, I. Waldmann, J. K. Barstow, P. Mollière, A. F. Al-Refaie, M. W. Phillips, J. Tennyson, *[The ExoMolOP database: Cross sections and k-tables for molecules of interest in high-temperature exoplanet atmospheres](https://doi.org/10.1051/0004-6361/202038350)*, Astronomy & Astrophysics, 646, A21, 2021. [SciX](https://scixplorer.org/abs/2021A%26A...646A..21C/abstract).
 [^cite-hargreaves2020]: R. J. Hargreaves, I. E. Gordon, M. Rey, A. V. Nikitin, V. G. Tyuterev, R. V. Kochanov, L. S. Rothman, *[An accurate, extensive, and practical line list of methane for the HITEMP database](https://doi.org/10.3847/1538-4365/ab7a1a)*, The Astrophysical Journal Supplement Series, 247, 55, 2020. Tables 1 and 2. [SciX](https://scixplorer.org/abs/2020ApJS..247...55H/abstract).
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
@@ -271,3 +305,4 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
 [^cite-mlawer2023]: E. J. Mlawer, K. E. Cady-Pereira, J. Mascio, I. E. Gordon, *[The inclusion of the MT_CKD water vapor continuum model in the HITRAN molecular spectroscopic database](https://doi.org/10.1016/j.jqsrt.2023.108645)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 306, 108645, 2023. [SciX](https://scixplorer.org/abs/2023JQSRT.30608645M/abstract).
 [^cite-goldblatt2013]: C. Goldblatt, T. D. Robinson, K. J. Zahnle, D. Crisp, *[Low simulated radiation limit for runaway greenhouse climates](https://doi.org/10.1038/ngeo1892)*, Nature Geoscience, 6, 661-667, 2013. [SciX](https://scixplorer.org/abs/2013NatGe...6..661G/abstract).
 [^cite-kopparapu2013]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Habitable zones around main-sequence stars: new estimates](https://doi.org/10.1088/0004-637X/765/2/131)*, The Astrophysical Journal, 765, 131, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...765..131K/abstract).
+[^cite-hogan2020]: R. J. Hogan, M. Matricardi, *[Evaluating and improving the treatment of gases in radiation schemes: the Correlated K-Distribution Model Intercomparison Project (CKDMIP)](https://doi.org/10.5194/gmd-13-6501-2020)*, Geoscientific Model Development, 13, 6501-6521, 2020. [SciX](https://scixplorer.org/abs/2020GMD....13.6501H/abstract).

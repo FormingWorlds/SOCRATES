@@ -30,11 +30,14 @@ def table_of_today(distance, pressure, temperature, end=40):
     return np.where(distance <= end, wings.lorentz(distance, 0.07 * pressure * (296 / temperature) ** 0.5), 0)
 
 
-def cross_section(name, strength, pressure, temperature, shapes=None):
-    """Wavenumber [cm-1] and cross-section of a pure gas [cm2 per molecule], from the strengths of its lines in each bin."""
+def cross_section(name, strength, pressure, temperature, shapes=None, fraction=1.0):
+    """Wavenumber [cm-1] and cross-section of a gas [cm2 per molecule], from the strengths of its lines in each bin.
+
+    `fraction` is the mole fraction of the gas, 1 for a pure gas.
+    """
     gas, grid = wings.GASES[name], wings.Grid(len(strength), 3000.0)
     if shapes is None:
-        shapes = wings.line_shapes(name, gas, pressure, temperature, 1.0, grid)
+        shapes = wings.line_shapes(name, gas, pressure, temperature, fraction, grid)
     else:
         shapes = [shapes(grid.distance, pressure, temperature)] * (3 if gas.wing == "co2" else 1)
     transformed = wings.transform(strength.astype(float), gas, temperature, grid)
