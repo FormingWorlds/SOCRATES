@@ -1,4 +1,7 @@
 """Shape of a line far from its centre, its width, and the cross-sections made from the line sums."""
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
 from hypothesis import given, settings
@@ -360,3 +363,11 @@ def test_every_gas_of_the_line_lists_has_a_width():
     assert set(wings.GASES) == set(LISTS) | {"O3"}
     for gas in wings.GASES.values():
         assert 0 < gas.width < 2 and 0 < gas.exponent < 1.5 and gas.molar_mass > 2
+
+
+def test_table_of_the_reference_page():
+    page = (Path(__file__).parents[2] / "docs/Reference/line_opacity_reference.md").read_text()
+    rows = {row[0]: row[1:] for row in re.findall(r"^\| (\S+) \| (\S+) \| (\S+) \| (\S+) \|", re.sub("</?sub>", "", page), re.M)}
+    for name, gas in wings.GASES.items():
+        line_list = LISTS[name].name if name in LISTS else "HITRAN"
+        assert rows[name] == (line_list, f"{gas.width:g}", f"{gas.exponent:.2f}")

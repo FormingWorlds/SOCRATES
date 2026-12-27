@@ -15,6 +15,7 @@ nav:
 
   - Tutorials:
       - First run: Tutorials/first_run.md
+      - Opacity of a gas from its line list: Tutorials/line_opacities.md
 
   - Explanations:
     - Physical model description:
@@ -35,6 +36,7 @@ nav:
         - Overview: Reference/spectral_files.md
         - PROTEUS spectral files: Reference/proteus_spectral_file_reference.md
         - Validation: Reference/spectral_file_validation.md
+        - Line opacity programs and files: Reference/line_opacity_reference.md
         - Met Office spectral files: Reference/spectral_file_reference.md
       - Documentation PDFs: Reference/documentation_pdfs.md
     
