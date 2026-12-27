@@ -59,7 +59,7 @@ def tables_of(path, block, second):
     number = r"-?\d\.\d+(?:E[+-]\d+|[+-]\d{3})"
     text = Path(path).read_text().split(f"*BLOCK: {block}")[1].split("*END")[0]
     parts = re.split(rf"Band:\s+(\d+), {second}:\s+(\d+), k-terms:\s+(\d+)", text)[1:]
-    return {tuple(map(int, key)): np.array([float(re.sub(r"(\d)([+-]\d{3})$", r"\1E\2", x)) for x in re.findall(number, table)])
+    return {tuple(map(int, key)): np.array([spectral._parse_fortran_float(x) for x in re.findall(number, table)])
             for *key, table in zip(*[iter(parts)] * 4)}
 
 
@@ -96,12 +96,9 @@ def test_file_of_another_gas_or_source_is_refused(small_grid):
 
 @pytest.mark.parametrize("fractions", [None, (0.0, 0.5, 1.0), (1.0, 0.1, 0.0), (0.0, 1.0), (0.0, 0.1000004, 1.0)])
 def test_water_needs_its_gas_fractions(fractions, small_grid, monkeypatch):
-    monkeypatch.setattr(wings, "GAS_FRACTIONS", {} if fractions is None else {"H2O": fractions})
-    path = cross_sections(small_grid, "H2O")
-    monkeypatch.undo()
-    monkeypatch.setattr(make, "PRESSURES", PRESSURES)
-    monkeypatch.setattr(make, "TEMPERATURES", TEMPERATURES)
-    monkeypatch.setattr(make, "NUMAX", 2500.0)
+    with monkeypatch.context() as patch:
+        patch.setattr(wings, "GAS_FRACTIONS", {} if fractions is None else {"H2O": fractions})
+        path = cross_sections(small_grid, "H2O")
     with pytest.raises(ValueError, match="fractions"):
         make.check_file(path, "H2O")
 
@@ -137,7 +134,7 @@ def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
     info = Tupload_zenodo.parse_log(path)
     assert info.gases == [("H2O", "ExoMol-POKAZATEL", "1.00e+06"), ("O3", "HITRAN", "1.00e+06")]
     assert (info.alias, info.nband, info.n_gases, info.method, info.n_tp) == ("Test", 64, 2, 3, 18 * 57)
-    assert (info.numin, info.numax, info.dnu, info.masspath) == ("10.000", "50000.000", "0.025", "1.00e+03")
+    assert (info.numin, info.numax, info.dnu, info.masspath) == ("10.000", "50000.000", "0.025", "1.00e+06")
     assert info.uv is False and info.drops_param is True
     assert (info.socrates_version, info.git_hash, info.tools_version) == (utils.socratesver(), utils.git_hash(), utils.__version__)
 

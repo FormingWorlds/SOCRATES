@@ -15,8 +15,7 @@ def parameters(alias, edges):
     spectral.create_skeleton(alias, np.ones(2), np.array([200.0, 300.0]), ["H2O"], edges)
     text = Path(spectral.calc_waterdroplets(alias)).read_text()
     bands = re.split(r"Band =\s+\d+\s+Fitting Parameters:", text)[1:]
-    # Fortran drops the E of an exponent of 3 digits
-    return np.array([[float(re.sub(r"(\d)([+-]\d{3})$", r"\1E\2", x)) for x in band.split()[:16]] for band in bands])
+    return np.array([[spectral._parse_fortran_float(x) for x in band.split()[:16]] for band in bands])
 
 
 @pytest.mark.skipif(shutil.which("scatter_average_90") is None, reason="SOCRATES is not compiled")

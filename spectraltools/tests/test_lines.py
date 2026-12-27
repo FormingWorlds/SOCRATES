@@ -163,7 +163,7 @@ def test_short_file_is_refused(name, served, tmp_path, monkeypatch):
     monkeypatch.setattr(lines, "RETRIES", 1)
     whole, stream = served[name], bz2.BZ2Decompressor()
     stream.decompress(whole)
-    short = whole[:-len(stream.unused_data) or -40]
+    short = whole[:-len(stream.unused_data)] if stream.unused_data else whole[:-40]
     monkeypatch.setattr(lines, "open_url", lambda url: Response(whole, short) if url.endswith(name) else Response(served[url.split("/")[-1]]))
     with pytest.raises(OSError, match="ended early"):
         lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
@@ -284,6 +284,7 @@ def test_hitran_lines(tmp_path):
     ([(1030.0, 3, np.inf)], "strength"),
     ([(1030.0, 3, np.nan)], "strength"),
     ([(1030.0, 3, 1e-20, np.nan)], "energy"),
+    ([(1030.0, 3, 1e-20, -1.0)], "energy"),  # HITRAN writes -1 for an unknown energy
 ])
 def test_hitran_file_is_checked(records, message, tmp_path):
     """Each record: wavenumber, number of the gas, strength, energy."""

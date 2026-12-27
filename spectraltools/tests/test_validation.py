@@ -124,7 +124,7 @@ def test_spectra_of_hot_dense_co2(validation_plot):
     path = Path(utils.dirs["output"], "CO2_sums.npz")
     if not path.exists():
         pytest.skip("needs output/CO2_sums.npz: python Tsum_lines.py CO2 output/CO2_sums.npz")
-    measured, path_length, tolerance, rms, curves = measured_spectra(), 3.028, 0.025, {}, {}
+    measured, path_length, tolerance, rms, curves = measured_spectra(), 3.028, 0.025, {"new": [], "today": []}, {}
     with np.load(path) as f:
         sums = {"temperatures": f["temperatures"], "strength": f["strength"]}
     for number in (15, 16, 17, 18, 20, 21, 22, 23):
@@ -137,7 +137,7 @@ def test_spectra_of_hot_dense_co2(validation_plot):
         for law, shapes in (("new", None), ("today", table_of_today)):
             nu, tau = transmission("CO2", strength, pressure, t, density * path_length, shapes)
             curves[number, law] = np.interp(spectrum[:, 0], nu, smooth(tau, 1))
-            rms[number, law] = np.sqrt(np.mean((curves[number, law] - spectrum[:, 1]) ** 2))
+            rms[law].append(np.sqrt(np.mean((curves[number, law] - spectrum[:, 1]) ** 2)))
 
     def figure():
         fig, ax = plt.subplots(figsize=(7, 3.6), layout="constrained")
@@ -151,5 +151,5 @@ def test_spectra_of_hot_dense_co2(validation_plot):
         return fig
 
     validation_plot(figure, "co2_dense_spectra")
-    assert np.max([rms[n, "new"] for n, law in rms if law == "new"]) < tolerance
-    assert np.max([rms[n, "today"] for n, law in rms if law == "today"]) > tolerance
+    assert np.max(rms["new"]) < tolerance
+    assert np.max(rms["today"]) > tolerance

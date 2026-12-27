@@ -251,7 +251,8 @@ def test_cross_section_file(name, sums, tmp_path):
 def one_line(folder, gas, nu, pressures, temperatures, numax=5000.0, **options):
     """Cross-sections of 1 line of 1e-20 cm per molecule at the border of 2 bins [cm2 per molecule], and their wavenumbers."""
     strength = np.zeros((GRID.n, len(temperatures)), np.float32)
-    strength[int(round(nu / BIN)) - 1:int(round(nu / BIN)) + 1] = 0.5e-20
+    border = round(nu / BIN)
+    strength[border - 1:border + 1] = 0.5e-20
     path = wings.write_cross_sections(gas, store(folder, gas, strength, temperatures), folder / "x.nc", pressures, 10.0, numax, **options)
     with Dataset(path) as f:
         return f["nu"][:].data / 100, f["kabs"][:].data * 10 * wings.GASES[gas].molar_mass / N_A
