@@ -192,3 +192,30 @@ def test_temperature_grid_is_checked(values):
     else:
         with pytest.raises(ValueError, match="temperatures"):
             lines.checked_grid(values, "temperatures")
+
+
+def hitran_record(iso, nu, strength, energy):
+    """Line of a HITRAN .par file with 160 characters; only the 4 values are filled."""
+    return f" 3{iso}{nu:12.6f}{strength:10.3E} 0.000E-00.0700.080{energy:10.4f}0.75".ljust(160) + "\n"
+
+
+def test_hitran_lines(tmp_path):
+    """Strength at another temperature from the strength at 296 K (HITRAN definitions, eq. A11), with 2 isotopologues."""
+    rows = [(1, 1030.123456, 3.5e-20, 100.0), (1, 2110.5, 1.1e-21, 850.25), (2, 1030.124, 2.0e-22, 0.0)]
+    (tmp_path / "o3.par").write_text("".join(hitran_record(*r) for r in rows))
+    grid = np.arange(1.0, 1001.0)
+    vibration = lambda t: np.prod([1 / -np.expm1(-C2 * nu / t) for nu in (1103.1, 700.9, 1042.1)], axis=0)
+    (tmp_path / "q.txt").write_text("".join(f"{t:4.0f} {q:20.5f}\n" for t, q in zip(grid, 0.67 * grid**1.5 * vibration(grid))))
+    temperatures = np.array([296.0, 600.0, 1000.0, 3000.0])
+    out = lines.sum_hitran(tmp_path / "o3.par", tmp_path / "q.txt", (1103.1, 700.9, 1042.1), temperatures, tmp_path / "o3.npz")
+    with np.load(out) as f:
+        got = f["strength"]
+        assert f["n_lines"] == 3 and got.shape == (lines.N_BINS, 4)
+    want = np.zeros((2, 4))
+    q = temperatures**1.5 * vibration(temperatures)
+    for _, nu, s, energy in rows:
+        boltzmann = np.exp(-C2 * energy * (1 / temperatures - 1 / 296)) * np.expm1(-C2 * nu / temperatures) / np.expm1(-C2 * nu / 296)
+        want[int(nu > 2000)] += s * boltzmann * q[0] / q
+    np.testing.assert_allclose(got[[int(1030.12 / lines.BIN), int(2110.5 / lines.BIN)]], want, rtol=2e-5)
+    np.testing.assert_allclose(got.sum(0), want.sum(0), rtol=2e-5)
+    assert got[int(1030.12 / lines.BIN), 0] == pytest.approx(3.52e-20, rel=1e-6)
