@@ -12,7 +12,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ## Strength of each gas at all pressures
 
-**Why this check exists.** A molecule absorbs a fixed amount of light when we add up all wavenumbers. Pressure spreads this strength over a wider range, but takes none of it away. A table whose lines end too early loses strength: at 1000 bar a third or more, at 10,000 bar about nine tenths.
+**Why this check exists.** A molecule absorbs a fixed amount of light when we add up all wavenumbers. Pressure spreads this strength over a wider range, but takes none of it away. A table whose lines end too early loses strength: at 1000 bar about a third or more, at 10,000 bar about nine tenths.
 
 **What it tests.** The test makes the cross-sections of each gas at 10 pressures from 10<sup>-5</sup> to 10<sup>4</sup> bar and at 300, 1000, 2000 and 3000 K, and adds them up over all wavenumbers. It divides the result by the sum of the strengths in the line list. It also compares the strength in each of 64 bands.
 
@@ -52,7 +52,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the mean cross-section of a molecule in each band, both logarithmic. The line is the result of the programs, the dots are the ExoMolOP tables. A pass means that the sum over all bands agrees within 2 % for each gas at 2000 and 3000 K, and within 4 % at 1000 K.
 
-**Known limit.** The ExoMolOP tables give the cross-section at points that are 1/15,000 of the wavenumber apart. In cooler gas the lines are narrower than this distance, so the points miss a part of the lines. This is the reason for the 4 % at 1000 K. O<sub>2</sub> is left out, because its lines are few and narrow, and the points miss up to 27 % of their strength.
+**Known limit.** The ExoMolOP tables give the cross-section at points that are 1/15,000 of the wavenumber apart. In cooler gas many lines are narrower than this distance. The points then hit some lines and miss others, and their sum comes out too high or too low. This is the reason for the 4 % at 1000 K. CO<sub>2</sub> shows it most, because one band at 2300 cm<sup>-1</sup> holds more than 80 % of its strength: there ExoMolOP lies 4.4 % above the sum of the lines. The spectrum of these programs gives the same excess, 4.5 %, when it is read at the points of ExoMolOP with narrow lines (half width 0.016 cm<sup>-1</sup>). O<sub>2</sub> is left out, because its lines are few and narrow, and the points miss up to 27 % of their strength.
 
 ??? info "Test details"
     - Reference: ExoMolOP tables of [ExoMol](https://www.exomol.com/data/data-types/opacity) with a resolution of 15,000; band means in `spectraltools/tests/data/exomolop_band_means.csv`
@@ -83,7 +83,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ??? info "Test details"
     - Reference: Brodbeck et al. (1994), Fig. 6a and 6b; data in `spectraltools/tests/data/brodbeck1994_fig6.csv`
-    - Tolerance: 8 cm<sup>-1</sup> at 18 points. The dashed law is up to 15 cm<sup>-1</sup> off, and the test asserts that it fails.
+    - Tolerance: 8 cm<sup>-1</sup> at 18 points. The new law is at most 4.5 cm<sup>-1</sup> off at 17 of them, and 7.9 cm<sup>-1</sup> at the point next to the two that do not count. The dashed law is up to 14 cm<sup>-1</sup> off, and the test asserts that it fails.
     - Calculation: lines up to 6000 cm<sup>-1</sup>; the transmission is a running mean over 5 cm<sup>-1</sup>
     - Test id: `spectraltools/tests/test_validation.py::test_band_edges_of_dense_co`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_band_edges_of_dense_co -m reference_pinned`
@@ -96,7 +96,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **What it tests.** The test calculates the transmission of pure CO<sub>2</sub> from the 3.2 billion lines of the ExoMol list Dozen, for 8 conditions: 5, 10, 20 and 40 bar, at about 775 K (1900 to 6800 cm<sup>-1</sup>) and 1275 K (1900 to 6600 cm<sup>-1</sup>). The shape of the lines is not adjusted to these spectra.
 
-**How we know the right answer.** Dammann et al. (2024)[^cite-dammann2024] measured the 8 spectra and published them as tables. The paper gives a path of 30.28 cm through the gas. Westlye et al. (2022)[^cite-westlye2022] used the same cell and give 30.28 mm, and the spectra themselves agree with this shorter path. The band at 2.0 µm shows it: it is weak, so its area is the number of molecules in the path times the well-known strength of its lines. The density follows from pressure and temperature, and the path from the area: 3.0 to 3.3 cm in all 8 spectra. The test uses 3.028 cm.
+**How we know the right answer.** Dammann et al. (2024)[^cite-dammann2024] measured the 8 spectra and published them as tables. The paper gives a path of 30.28 cm through the gas. Westlye et al. (2022)[^cite-westlye2022] used the same cell and give 30.28 mm, and the spectra themselves agree with this shorter path. The band at 2.0 µm shows it: it is weak, so its area is the number of molecules in the path times the well-known strength of its lines. The density follows from pressure and temperature, and the path from the area: 3.0 to 3.2 cm in all 8 spectra. The test uses 3.028 cm.
 
 **Why it matters.** CO<sub>2</sub> is the main greenhouse gas of many hot atmospheres. The wings on the blue side of its band at 4.3 µm close a window through which the surface would lose heat.
 
@@ -121,7 +121,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **Why this check exists.** Between the absorption bands of steam most of the absorption comes from the far wings of lines that lie hundreds of cm<sup>-1</sup> away. Above 500 K the programs use one factor for these wings, $e^{-d/600}$, with the distance $d$ in cm<sup>-1</sup>. Few measurements exist for such hot steam, so the factor needs a test on each of them.
 
-**What it tests.** The test calculates the absorption of pure steam at 34 wavenumbers beside the bands at 6.3 µm and 2.7 µm, at 575, 675, 775 and 875 K. It takes off the lines within 30 cm<sup>-1</sup>. The rest comes from the far wings. It grows with the square of the density, because an absorbing molecule needs a partner that collides with it, so the test divides it by this square.
+**What it tests.** The test calculates the absorption of pure steam at 31 wavenumbers beside the bands at 6.3 µm and 2.7 µm, at 575, 675, 775 and 875 K. It takes off the lines within 30 cm<sup>-1</sup>. The rest comes from the far wings. It grows with the square of the density, because an absorbing molecule needs a partner that collides with it, so the test divides it by this square.
 
 **How we know the right answer.** Hartmann et al. (1993)[^cite-hartmann1993] measured steam up to 900 K and 70 atm and give 104 values in their Tables 1 to 3. The length of 600 cm<sup>-1</sup> was chosen with the band strength in the next case, not with these values.
 

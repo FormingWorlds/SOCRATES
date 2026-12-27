@@ -156,8 +156,8 @@ def test_table_keeps_the_strength_of_the_lines(validation_plot):
 def test_tables_of_another_program(validation_plot):
     """The mean cross-sections of 7 gases at 1 bar agree with those of ExoMolOP (Chubb et al. 2021), made with ExoCross.
 
-    Both use the same line lists. The points of ExoMolOP are 1/15,000 of the wavenumber apart, so they miss a part of the
-    narrow lines at 1000 K; a gas counts there with a tolerance of 4 %, at 2000 and 3000 K with 2 %.
+    Both use the same line lists. The points of ExoMolOP are 1/15,000 of the wavenumber apart, so at 1000 K they hit some
+    narrow lines and miss others; a gas counts there with a tolerance of 4 %, at 2000 and 3000 K with 2 %.
     """
     path = DATA / "exomolop_band_means.csv"
     table = np.loadtxt(path, delimiter=",", skiprows=3, dtype=str)
@@ -221,7 +221,7 @@ def test_spectra_of_hot_dense_co2(validation_plot):
     """The transmission of CO2 at 5 to 40 bar and 771 to 1281 K agrees with 8 measured spectra.
 
     The paper gives a path of 30.28 cm. The test uses a tenth of it: the area of the weak band at 2.0 um depends on the
-    path and on the strength of its lines only, and gives 3.0 to 3.3 cm in all spectra.
+    path and on the strength of its lines only, and gives 3.0 to 3.2 cm in all spectra.
     """
     path = Path(utils.dirs["output"], "CO2_sums.npz")
     if not path.exists():
