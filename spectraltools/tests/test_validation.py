@@ -12,7 +12,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
-from scipy.constants import atm, k, physical_constants
+from scipy.constants import k, physical_constants
 
 import src.lines as lines
 import src.utils as utils
