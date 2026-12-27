@@ -84,7 +84,7 @@ def test_half_width_follows_pressure_temperature_and_fraction():
     assert wings.half_width(gas, 10.0, 592.0, 0.0) == pytest.approx(0.1 * 10 / ATM * 0.5**0.7)
 
 
-@pytest.mark.parametrize("name", set(wings.GASES) - {"O3"})
+@pytest.mark.parametrize("name", sorted(set(wings.GASES) - {"O3"}))
 @settings(max_examples=12, deadline=None)
 @given(pressure=PRESSURE, temperature=TEMPERATURE)
 def test_each_line_keeps_its_strength(name, pressure, temperature):
