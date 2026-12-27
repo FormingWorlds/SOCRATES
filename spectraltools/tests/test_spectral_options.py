@@ -1,0 +1,107 @@
+"""Options that reach Ccorr_k: gas-fraction axis, own continuum of steam, mass path. A stand-in for Ccorr_k records them."""
+import stat
+
+import numpy as np
+import pytest
+from netCDF4 import Dataset
+
+import src.netcdf as netcdf
+import src.spectral as spectral
+import src.utils as utils
+
+PRESSURE, TEMPERATURE = np.repeat([1.0, 10.0], 2), np.tile([300.0, 1000.0], 2)
+SKELETON = """*BLOCK: TYPE =    0: SUBTYPE =    0: VERSION =    2
+    Summary of spectral data.
+    Number of spectral bands =     2
+*END
+*BLOCK: TYPE =    1: SUBTYPE =    0: VERSION =    0
+Specification of spectral intervals
+Limits of spectral intervals (wavelengths in m.)
+Band        Lower limit         Upper limit
+        1        5.000000000E-06     1.000000000E-05
+        2        1.000000000E-05     1.000000000E-03
+*END
+"""
+
+
+@pytest.fixture
+def output(tmp_path, monkeypatch):
+    """Output folder with a skeleton of 2 bands (10 to 1,000 and 1,000 to 2,000 cm-1) and the stand-in."""
+    tool = tmp_path / "bin" / "Ccorr_k"
+    tool.parent.mkdir()
+    tool.write_text('#!/bin/bash\necho "ARGS $*"\necho "Execution ends"\n')
+    tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("PATH", f"{tool.parent}:/usr/bin:/bin")
+    monkeypatch.setitem(utils.dirs, "output", str(tmp_path))
+    monkeypatch.setattr(spectral.time, "sleep", lambda s: None)
+    (tmp_path / "a_skel.sf").write_text(SKELETON)
+    for name in ("a_pt_lbl.dat", "a_pt_cia.dat", "a_H2O_map.nc"):
+        (tmp_path / name).write_text("")
+    return tmp_path
+
+
+def cross_sections(path, fractions=None):
+    """Netcdf file from 5 to 2,005 cm-1."""
+    with netcdf.create_ncdf(str(path), "test", PRESSURE, TEMPERATURE, np.arange(500.0, 200502.5, 2.5), fractions) as ds:
+        ds["kabs"][:] = 1.0
+    return str(path)
+
+
+def options(log):
+    """Options of the last call: name -> list of values."""
+    words = next(line for line in log.read_text().splitlines() if line.startswith("ARGS")).split()[1:]
+    out = {}
+    for w in words:
+        if w[0] in "-+" and not w[1:2].isdigit():
+            out[w] = []
+            last = w
+        else:
+            out[last].append(w)
+    return out
+
+
+def test_gas_fractions_of_the_file_reach_the_fit(output):
+    spectral.calc_kcoeff_lbl("a", "H2O", cross_sections(output / "h.nc", (0.0, 0.1, 1.0)), maxpath=1e6)
+    got = options(output / "a_H2O.log")
+    text = open(got["-sb"][0]).read().split()
+    assert text[0] == "*BEGIN_DATA" and text[-1] == "*END"
+    np.testing.assert_allclose(np.array(text[1:-1], float), [0.0, 0.1, 1.0])
+    assert got["-l"] == ["1", "1.000e+06"]
+
+
+def test_file_without_gas_fractions(output):
+    spectral.calc_kcoeff_lbl("a", "CO2", cross_sections(output / "c.nc"))
+    got = options(output / "a_CO2.log")
+    assert "-sb" not in got and got["-l"] == ["2", f"{spectral.CCORRK_MAXPATH:.3e}"]
+
+
+def test_steam_continuum_from_a_file(output):
+    spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=cross_sections(output / "w.nc"))
+    got = options(output / "a_H2O-H2O.log")
+    assert got["-L"] == [str(output / "w.nc")] and "-e" not in got
+    assert got["-ct"] == ["1", "1", "1.000e+03"] and got["-R"] == ["1", "2"]
+
+
+def test_steam_continuum_of_mt_ckd_stays_the_default(output):
+    spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5)
+    got = options(output / "a_H2O-H2O.log")
+    assert len(got["-e"]) == 2 and got["-L"] == [str(output / "a_H2O-H2O_map.nc")]
+
+
+def test_continuum_file_must_exist(output):
+    with pytest.raises(Exception, match="File not found"):
+        spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=str(output / "missing.nc"))
+
+
+def test_nan_filling_keeps_the_gas_fractions(tmp_path):
+    """The gas-fraction rows follow each other for each k-term; each row is filled along its own temperatures."""
+    rows = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [np.nan, 8.0, 10.0], [np.nan, np.nan, 7.0]]
+    text = "*BLOCK: k-table     \n\nLookup table:    2 pressures,    3 temperatures.\n"
+    text += "".join("".join(f"{v:13.6E}" for v in (p, 100, 200, 400)) + "\n" for p in (1e4, 1e5))
+    text += "\nLookup table:    2 gas fractions.\n 0.000000E+00 1.000000E+00\n\nBand:    1, gas:    1, k-terms:    1\n"
+    text += "".join("".join(f"{v:13.6E}" if np.isfinite(v) else "          NaN" for v in row) + "\n" for row in rows) + "*END\n"
+    path = tmp_path / "x.sf_k"
+    path.write_text(text)
+    assert spectral.fill_nan_lookup(str(path)) == (3, 0)
+    filled = [[float(v) for v in line.split()] for line in path.read_text().splitlines()[-5:-1]]
+    np.testing.assert_allclose(filled, [[1, 2, 3], [4, 5, 6], [8, 8, 10], [7, 7, 7]])
