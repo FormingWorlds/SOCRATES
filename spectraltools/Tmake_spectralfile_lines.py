@@ -21,6 +21,7 @@ log = logging.getLogger("fwl."+__name__)
 
 NUMIN, NUMAX = 10.0, 50000.0    # Range of the cross-sections [cm-1]
 BAND_METHOD = 3                 # Bands with equal steps in log(wavenumber), and a few wide ones at long wavelength
+PATH_LENGTH = 132               # Characters of a path that corr_k and prep_spec keep
 MAXPATH_LINES = 1.0e6           # Largest mass path of the fit for lines [kg/m2]: 100 bar at 10 m/s2
 
 
@@ -92,6 +93,9 @@ def main(alias:str, nband:int, gases:list, jobs:int) -> str:
     """
     if len(set(gases)) < len(gases):
         raise ValueError(f"A gas is named twice: {gases}")
+    longest = max((os.path.join(utils.dirs["output"], f"{alias}_{a}-{b}_cia.sf_k.nc") for a in gases for b in gases), key=len)
+    if len(longest) > PATH_LENGTH:
+        raise ValueError(f"corr_k and prep_spec keep {PATH_LENGTH} characters of a path, but {longest} has {len(longest)}. Use a shorter folder.")
     log_settings(alias, nband, gases)
     files = {gas: os.path.join(utils.dirs["output"], f"{alias}_{gas}.nc") for gas in gases}
     for gas, path in files.items():

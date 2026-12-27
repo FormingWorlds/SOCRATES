@@ -179,8 +179,11 @@ def test_release_program_reads_the_source_of_each_pair(messages, tmp_path, caplo
 
 def test_path_that_the_fortran_programs_cut_is_refused(small_grid):
     """corr_k and prep_spec keep 132 characters of a path, so a longer one is refused before the first fit."""
-    with pytest.raises(ValueError, match="132 characters"):
-        make.main("t" * 120, 4, ["CO2"], jobs=1)
+    alias = "t" * (132 - len(utils.dirs["output"] + "/_CO2-CO2_cia.sf_k.nc"))
+    with pytest.raises(FileNotFoundError):  # 132 characters: the next check
+        make.main(alias, 4, ["CO2"], jobs=1)
+    with pytest.raises(ValueError, match="has 133"):
+        make.main(alias + "t", 4, ["CO2"], jobs=1)
 
 
 def test_missing_file_is_named(small_grid):
