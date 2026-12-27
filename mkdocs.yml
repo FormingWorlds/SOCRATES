@@ -23,7 +23,11 @@ nav:
       - Spherical harmonic code: Explanations/spherical_harmonic.md
     - Spectral files: Explanations/spectral_files.md
     - Building spectral files: Explanations/spectraltools_pipeline.md
+    - From line lists to opacities: Explanations/line_opacities.md
     - Interface to the calling model: Explanations/interface.md
+
+  - Validation:
+      - Line opacities: Validation/line_opacities.md
 
   - Reference:
       - Publications: Reference/publications.md

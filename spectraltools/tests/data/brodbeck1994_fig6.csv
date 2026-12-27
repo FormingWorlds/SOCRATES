@@ -1,0 +1,23 @@
+# Transmission of 7.1 cm of pure CO at 70 bar: Brodbeck et al. 1994, J. Phys. II 4, 2101, doi:10.1051/jp2:1994249, fig. 6 (a: 297 K, 63.7 amagat; b: 691 K, 26.4 amagat).
+# wavenumber: where the measured points have the given transmission [cm-1], mean of 2 independent reads of the scanned figure; error: of a read [cm-1].
+panel,flank,transmission,wavenumber,error,read_1,read_2
+a,red,0.2,2005.2,3.5,2005,2005.3
+a,red,0.4,1997.8,4.5,1997.5,1998
+a,red,0.5,1993.6,4.5,1993.5,1993.7
+a,red,0.6,1989.5,3.5,1989.5,1989.6
+a,red,0.8,1977.6,4.5,1977,1978.2
+a,blue,0.2,2257.7,4,2257,2258.3
+a,blue,0.4,2268.6,3.5,2268,2269.1
+a,blue,0.5,2275.9,3.5,2275.5,2276.4
+a,blue,0.6,2283.6,3.5,2283.5,2283.6
+a,blue,0.8,2306.3,4,2306,2306.7
+b,red,0.2,1954.9,6,1954.5,1955.3
+b,red,0.4,1944.0,8.5,1943.5,1944.4
+b,red,0.5,1940.1,6.5,1939.5,1940.7
+b,red,0.6,1931.8,7.5,1931.5,1932
+b,red,0.8,1921.8,18,1922,1921.5
+b,blue,0.2,2279.7,4,2279.5,2279.8
+b,blue,0.4,2284.3,3,2284.5,2284.2
+b,blue,0.5,2286.4,4,2286.5,2286.3
+b,blue,0.6,2288.3,3,2287.5,2289.1
+b,blue,0.8,2299.6,4.5,2298.5,2300.6

@@ -27,3 +27,17 @@
 .md-typeset h1 + p img {
   margin-top: 0;
 }
+
+/* ---- Back-links of the footnotes: one arrow at the right edge of each entry ---- */
+.md-typeset .footnote > ol > li {
+  position: relative;
+  padding-right: 1em;
+}
+
+.md-typeset .footnote-backref {
+  position: absolute;
+}
+
+.md-typeset .footnote-backref ~ .footnote-backref {
+  display: none;
+}

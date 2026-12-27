@@ -50,7 +50,7 @@ python Tmake_spectralfile_lines.py Test 64 --gases CO --jobs 1 --threads 4
 2. `Tmake_crosssections.py` gives the lines of each gas one pressure width (the table `GASES` in `src/wings.py`), a Doppler width, and a far wing from measurements. A line keeps its full strength at every pressure; the program stops if a spectrum loses more than 1 %. The netCDF file of a gas has about 8 GB, and that of H2O, with three mole fractions, 25 GB.
 3. `Tmake_spectralfile_lines.py` fits the k-coefficients of all gases and pairs of gases. It needs the collision-induced absorption of `Tdownload_cia.py` for the pairs, and it refuses a netCDF file of another gas or grid.
 
-The tests need `pytest`, and `gfortran` for the Fortran parts: `python -m pytest tests`.
+The tests need `pytest`, and `gfortran` for the Fortran parts: `python -m pytest tests`. The comparison with measured spectra ([validation page](../docs/Validation/line_opacities.md)) needs `proteus-mpl` and the ExoMol server: `python -m pytest tests -m reference_pinned`. [From line lists to opacities](../docs/Explanations/line_opacities.md) explains the physics.
 
 ### Requirements
 
