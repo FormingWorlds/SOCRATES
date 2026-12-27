@@ -1,38 +1,56 @@
 """Spectral file from the cross-sections of wings.py: check of the input files, and the complete chain on 2 small gases."""
-import os
+import json
+import re
 import shutil
+from itertools import combinations_with_replacement
+from pathlib import Path
 
 import numpy as np
 import pytest
+from netCDF4 import Dataset
 
+import src.phys as phys
 import src.spectral as spectral
 import src.utils as utils
 import src.wings as wings
 import Tmake_spectralfile_lines as make
 from src.lines import BIN
 
-GRID = wings.Grid(int(3000 / BIN), reach=6000.0)
+PROUDSPIRE = json.loads((Path(__file__).parent / "data" / "proudspire_axes.json").read_text())
 PRESSURES, TEMPERATURES = [0.01, 1.0, 100.0], [100.0, 300.0, 1000.0, 2000.0]
 
 
 @pytest.fixture
-def small_grid(tmp_path, monkeypatch):
+def small_grid(short_path, monkeypatch):
     """Output folder and a grid of 3 pressures, 4 temperatures and 10 to 2,500 cm-1."""
-    monkeypatch.setitem(utils.dirs, "output", str(tmp_path))
+    monkeypatch.setitem(utils.dirs, "output", str(short_path))
     monkeypatch.setattr(make, "PRESSURES", PRESSURES)
     monkeypatch.setattr(make, "TEMPERATURES", TEMPERATURES)
     monkeypatch.setattr(make, "NUMAX", 2500.0)
-    return tmp_path
+    return short_path
 
 
 def cross_sections(folder, gas, pressures=PRESSURES, temperatures=TEMPERATURES, numax=2500.0):
     """Cross-sections of 300 random lines, in the place where the program looks for them."""
     rng = np.random.default_rng(len(gas))
-    strength = np.zeros((GRID.n, len(temperatures)), np.float32)
+    strength = np.zeros((int(3000 / BIN), len(temperatures)), np.float32)
     place = rng.integers(int(15 / BIN), int(2900 / BIN), 300)
     strength[place] = (10 ** rng.uniform(-23, -20, 300))[:, None] * np.linspace(2, 1, len(temperatures))
-    np.savez(folder / f"{gas}.npz", strength=strength, temperatures=temperatures, n_lines=300)
+    np.savez(folder / f"{gas}.npz", strength=strength, temperatures=temperatures, n_lines=300, gas=gas)
     return wings.write_cross_sections(gas, folder / f"{gas}.npz", folder / f"t_{gas}.nc", pressures, 10.0, numax, threads=2)
+
+
+def weights_of(path):
+    """Weights of the k-terms from block 5 of a spectral file: (band, gas) -> array."""
+    rows = [line.split() for line in Path(path).read_text().split("*BLOCK: TYPE =    5")[1].split("*END")[0].splitlines()]
+    out, key = {}, None
+    for row in rows:
+        if len(row) == 5 and all(x.isdigit() for x in row):
+            key = int(row[0]), int(row[1])
+            out[key] = []
+        elif key and row and "E" in row[0]:
+            out[key].append(float(row[0]))
+    return out
 
 
 def test_right_file_is_accepted(small_grid):
@@ -55,6 +73,31 @@ def test_file_of_another_gas_is_refused(small_grid):
         make.check_file(cross_sections(small_grid, "SO2"), "CO2")
 
 
+@pytest.mark.parametrize("fractions", [None, (0.0, 0.5, 1.0), (1.0, 0.1, 0.0), (0.0, 1.0)])
+def test_water_needs_its_gas_fractions(fractions, small_grid, monkeypatch):
+    monkeypatch.setattr(wings, "GAS_FRACTIONS", {} if fractions is None else {"H2O": fractions})
+    path = cross_sections(small_grid, "H2O")
+    monkeypatch.undo()
+    monkeypatch.setattr(make, "PRESSURES", PRESSURES)
+    monkeypatch.setattr(make, "TEMPERATURES", TEMPERATURES)
+    monkeypatch.setattr(make, "NUMAX", 2500.0)
+    with pytest.raises(ValueError, match="fractions"):
+        make.check_file(path, "H2O")
+
+
+def test_step_of_the_wavenumbers_is_checked(small_grid):
+    path = cross_sections(small_grid, "SO2")
+    with Dataset(path, "a") as ds:
+        ds["nu"].step = 17.0  # Ccorr_k integrates with this number
+    with pytest.raises(ValueError, match="wavenumbers"):
+        make.check_file(path, "SO2")
+
+
+def test_gas_that_is_named_twice_is_refused(small_grid):
+    with pytest.raises(ValueError, match="twice"):
+        make.main("t", 4, ["CO2", "CO2"], jobs=1, threads=1)
+
+
 def test_missing_file_is_named(small_grid):
     with pytest.raises(FileNotFoundError, match="t_CO2.nc"):
         make.main("t", 4, ["CO2"], jobs=1, threads=1)
@@ -62,20 +105,39 @@ def test_missing_file_is_named(small_grid):
 
 @pytest.mark.parametrize("nband", [32, 64, 128, 256, 2048])
 def test_gases_and_axes_are_those_of_the_proudspire_files(nband):
-    """The published files have these 14 gases in this order, 18 pressures and 57 temperatures."""
-    assert make.GASES == ["H2O", "H2", "CO2", "CO", "O2", "O3", "CH4", "SO2", "OCS", "S2", "H2S", "N2", "NH3", "HCN"]
-    assert (len(make.PRESSURES), len(make.TEMPERATURES)) == (18, 57)
-    edges = spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, nband)
-    first = {32: 90.025, 64: 44.300, 128: 26.025, 256: 18.025, 2048: 11.000}[nband]  # read from the published files
-    np.testing.assert_allclose([edges[0], edges[1], edges[-1]], [10.025, first, 49999.975], atol=1e-4)
+    """Gases in this order, pairs of gases, pressures, temperatures and the edges of all bands."""
+    assert make.GASES == PROUDSPIRE["gases"]
+    pairs = [spectral.get_cia_pair(*pair) for pair in combinations_with_replacement(make.GASES, 2)]
+    assert {"-".join(pair) for pair in pairs if pair} == set(PROUDSPIRE["pairs"])
+    np.testing.assert_allclose(np.array(make.PRESSURES) * 1e5, PROUDSPIRE["pressures"], rtol=1e-6)
+    np.testing.assert_allclose(make.TEMPERATURES, PROUDSPIRE["temperatures"], rtol=1e-6)
+    edges = np.sort(0.01 / spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, nband))  # cm-1 -> m
+    np.testing.assert_allclose(edges[::16 if nband == 2048 else 1], PROUDSPIRE[f"edges {nband}"], rtol=2e-6)
 
 
 @pytest.mark.skipif(shutil.which("prep_spec") is None, reason="SOCRATES is not compiled")
-def test_complete_chain(small_grid, monkeypatch):
-    """The table of the finished file gives back the mean absorption of the cross-sections, also between 2 gas fractions."""
+def test_complete_chain(small_grid):
+    """The finished file gives back the transmission of each band, for each gas, pressure, temperature and gas fraction."""
     for gas in ("H2O", "SO2"):
         cross_sections(small_grid, gas)
     path = make.main("t", 4, ["H2O", "SO2"], jobs=2, threads=1)
-    text = open(path + "_k").read()
-    assert "gas fractions" in text and "NaN" not in text and os.path.getsize(path) > 1000
-    assert spectral.fill_nan_lookup(path + "_k") == (0, 0)
+    edges, weights = np.array(spectral.read_band_edges(path)), weights_of(path)
+    number = r"-?\d\.\d+(?:E[+-]\d+|[+-]\d{3})"
+    tables = re.split(r"Band:\s+(\d+), gas:\s+(\d+), k-terms:\s+(\d+)", Path(path + "_k").read_text().split("*END")[0])
+    assert "NaN" not in tables[0] and len(tables) == 1 + 4 * 8  # 4 bands for each of 2 gases
+    for band, gas, terms, text in zip(*[iter(tables[1:])] * 4):
+        name, band, terms = ["H2O", "SO2"][int(gas) - 1], int(band), int(terms)
+        table = np.array([float(re.sub(r"(\d)([+-]\d{3})$", r"\1E\2", x)) for x in re.findall(number, text)])
+        fractions = len(wings.GAS_FRACTIONS.get(name, [1]))
+        table = table.reshape(terms, len(PRESSURES), fractions, len(TEMPERATURES))
+        with Dataset(small_grid / f"t_{name}.nc") as ds:
+            nu = ds["nu"][:].data
+            inside = (nu >= 1 / edges[band]) & (nu <= 1 / edges[band - 1])
+            kabs = ds["kabs"][:].data[..., inside].reshape(fractions, len(PRESSURES), len(TEMPERATURES), -1)
+        for (i, f, j) in np.ndindex(table.shape[1:]):
+            planck = nu[inside] ** 3 / np.expm1(100 * phys.h_planck * phys.c_light / phys.k_B * nu[inside] / 100 / TEMPERATURES[j])
+            k = kabs[f, i, j]
+            for path_length in (0.1 / k.mean(), 1 / k.mean(), 10 / k.mean()):
+                want = np.average(np.exp(-k * path_length), weights=planck)
+                got = np.dot(weights[band, int(gas)], np.exp(-table[:, i, f, j] * path_length))
+                assert got == pytest.approx(want, abs=0.03), (name, band, i, f, j, path_length)

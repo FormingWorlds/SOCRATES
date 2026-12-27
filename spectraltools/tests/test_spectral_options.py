@@ -3,7 +3,6 @@ import stat
 
 import numpy as np
 import pytest
-from netCDF4 import Dataset
 
 import src.netcdf as netcdf
 import src.spectral as spectral
@@ -40,9 +39,9 @@ def output(tmp_path, monkeypatch):
     return tmp_path
 
 
-def cross_sections(path, fractions=None):
-    """Netcdf file from 5 to 2,005 cm-1."""
-    with netcdf.create_ncdf(str(path), "test", PRESSURE, TEMPERATURE, np.arange(500.0, 200502.5, 2.5), fractions) as ds:
+def cross_sections(path, fractions=None, numax=2005.0):
+    """Netcdf file from 5 cm-1 to `numax`."""
+    with netcdf.create_ncdf(str(path), "test", PRESSURE, TEMPERATURE, np.arange(500.0, 100 * numax + 2.5, 2.5), fractions) as ds:
         ds["kabs"][:] = 1.0
     return str(path)
 
@@ -65,8 +64,15 @@ def test_gas_fractions_of_the_file_reach_the_fit(output):
     got = options(output / "a_H2O.log")
     text = open(got["-sb"][0]).read().split()
     assert text[0] == "*BEGIN_DATA" and text[-1] == "*END"
-    np.testing.assert_allclose(np.array(text[1:-1], float), [0.0, 0.1, 1.0])
+    np.testing.assert_allclose(np.array(text[1:-1], float), [0.0, 0.1, 1.0], atol=1e-8)
     assert got["-l"] == ["1", "1.000e+06"]
+
+
+def test_gas_fractions_keep_their_digits(output):
+    """Ccorr_k refuses a fraction that differs from the one in the netCDF file by more than its 32-bit round-off."""
+    spectral.calc_kcoeff_lbl("a", "H2O", cross_sections(output / "h.nc", (0.0, 1e-7, 1 / 3, 1.0)))
+    text = open(options(output / "a_H2O.log")["-sb"][0]).read().split()
+    np.testing.assert_allclose(np.array(text[1:-1], float), np.float32([0.0, 1e-7, 1 / 3, 1.0]), rtol=1e-8)
 
 
 def test_file_without_gas_fractions(output):
@@ -80,6 +86,14 @@ def test_steam_continuum_from_a_file(output):
     got = options(output / "a_H2O-H2O.log")
     assert got["-L"] == [str(output / "w.nc")] and "-e" not in got
     assert got["-ct"] == ["1", "1", "1.000e+03"] and got["-R"] == ["1", "2"]
+
+
+def test_steam_continuum_is_used_where_its_file_has_values(output, monkeypatch):
+    """The bands follow from the file (up to 1,500 cm-1, so only the band below 1,000 cm-1), without the MT_CKD tables."""
+    monkeypatch.setattr(spectral, "MT_CKD_FILES", {spectral.MT_CKD_VERSION: ("missing", "missing")})
+    path = cross_sections(output / "w.nc", numax=1500.0)
+    spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=path)
+    assert options(output / "a_H2O-H2O.log")["-R"] == ["2", "2"]
 
 
 def test_steam_continuum_of_mt_ckd_stays_the_default(output):

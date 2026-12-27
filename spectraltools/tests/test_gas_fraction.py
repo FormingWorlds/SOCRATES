@@ -73,6 +73,6 @@ def test_table_without_water(program):
 
 
 def test_round_off_above_1_gives_no_negative_air(program):
-    """Mass mixing ratios that sum to slightly more than 1, as after 32-bit storage."""
-    row = mass_ratios([0.3, 0.7], [GASES["H2O"][1], GASES["H2"][1]]) * (1 + 1e-7)
-    np.testing.assert_allclose(fraction_used(program, ["H2O", "H2"], [row]), [0.3], rtol=1e-6)
+    """Mass mixing ratios that sum to slightly more than 1, as after 32-bit storage; H2O is the second gas."""
+    rows = [mass_ratios([0.7, 0.3], [GASES["H2"][1], GASES["H2O"][1]]) * (1 + excess) for excess in (1e-7, 1e-3)]
+    np.testing.assert_allclose(fraction_used(program, ["H2", "H2O"], rows), [0.3, 0.3], rtol=1e-9)

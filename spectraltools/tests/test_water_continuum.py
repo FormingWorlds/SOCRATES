@@ -49,6 +49,19 @@ def test_continuum_ends_where_the_lines_get_full_wings():
         assert np.all(water.continuum(NU, temperature) == 0)
 
 
+def test_nothing_above_the_end_of_mt_ckd():
+    got = water.continuum(np.array([19990.0, 20000.0, 20000.025, 30000.0]), 300.0)
+    assert np.all(got[:2] > 0) and np.all(got[2:] == 0)
+
+
+def test_positive_at_every_point_of_the_file():
+    nu = np.arange(400, 800001) * 0.025
+    for temperature in (100.0, 125.0, 296.0, 400.0):
+        assert water.continuum(nu, temperature).min() > 0
+    with pytest.raises(ValueError, match="25.0 K"):
+        water.continuum(nu, 25.0)
+
+
 def test_file_for_the_fit(tmp_path):
     temperatures = np.array([100.0, 300.0, 450.0, 2000.0])
     path = water.write_continuum(tmp_path / "c.nc", 1.0, temperatures, 10.0, 20000.0)
