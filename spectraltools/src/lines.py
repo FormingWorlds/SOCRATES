@@ -108,10 +108,17 @@ def read_levels(line_list: LineList):
     -------
     energy, degeneracy : np.ndarray
         Energy [cm-1] and total degeneracy, at the number of the level. A number without a level has degeneracy 0.
+
+    Raises
+    ------
+    ValueError
+        If a level has no finite energy or degeneracy
     """
     with open_url(line_list.url(".states.bz2")) as f:
         table = pd.read_csv(io.BytesIO(f.read()), compression="bz2", sep=r"\s+", header=None, usecols=[0, 1, 2])
     number, values = table[0].to_numpy(), table[[1, 2]].to_numpy(float)
+    if not np.all(np.isfinite(values)):
+        raise ValueError(f"{line_list} has a level without a finite energy or degeneracy")
     energy, degeneracy = np.zeros((2, number.max() + 1))
     energy[number], degeneracy[number] = values.T
     return energy, degeneracy
@@ -132,7 +139,8 @@ def partition_function(temperatures: np.ndarray, energy: np.ndarray, degeneracy:
     Raises
     ------
     ValueError
-        If a temperature lies above the table and the levels do not give the last value of the table within 1 %
+        If a value is not positive and finite, or if a temperature lies above the table and the levels do not give the last
+        value of the table within 1 %
     """
     def over_levels(t):
         return np.sum(degeneracy * np.exp(-C2 * energy / t))
@@ -144,6 +152,8 @@ def partition_function(temperatures: np.ndarray, energy: np.ndarray, degeneracy:
         if abs(ratio - 1) > 0.01:
             raise ValueError(f"The levels give {ratio:.3f} times the partition function of the table at {table[-1, 0]} K")
         q[above] = [over_levels(t) for t in temperatures[above]]
+    if not (q.min() > 0 and q.max() < np.inf):
+        raise ValueError(f"The partition function is not positive and finite: {q}")
     return q
 
 
@@ -358,12 +368,14 @@ def sum_hitran(par_path, q_path, temperatures, out_path) -> Path:
         growth = np.prod(np.expm1(-C2 * modes / inside) / np.expm1(-C2 * modes / t), axis=0)
         return np.interp(inside, table[:, 0], table[:, 1]) * (t / inside) ** 1.5 * growth
 
-    q_ratio = partition(np.array([T_HITRAN])) / partition(temperatures)
+    q_reference, *q = partition(np.array([T_HITRAN, *temperatures]))
+    if not np.all(np.isfinite([q_reference, *q])) or min(q_reference, *q) <= 0:
+        raise ValueError(f"The partition function of {q_path} is not positive and finite")
     place = (nu / BIN).astype(np.int64)
     total = np.zeros((N_BINS, len(temperatures)), np.float32)
     for j, t in enumerate(temperatures):
         boltzmann = np.exp(-C2 * energy * (1 / t - 1 / T_HITRAN)) * np.expm1(-C2 * nu / t) / np.expm1(-C2 * nu / T_HITRAN)
-        total[:, j] = np.bincount(place, reference * boltzmann * q_ratio[j], N_BINS)
+        total[:, j] = np.bincount(place, reference * boltzmann * q_reference / q[j], N_BINS)
     np.savez(out_path, strength=total, temperatures=temperatures, n_lines=len(nu), gas="O3")
     log.info("%s: %d lines", par_path, len(nu))
     return Path(out_path)

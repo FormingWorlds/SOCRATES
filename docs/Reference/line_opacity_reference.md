@@ -69,7 +69,7 @@ What is the source of each wing factor? Outside the temperatures in this table, 
 | `n_lines` | scalar | | number of lines in the files of the list |
 | `gas` | scalar | | formula of the gas |
 
-The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds one file for each file of the list. A second run after a stop uses them again.
+The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds one file for each file of an ExoMol list. A second run after a stop uses them again.
 
 ---
 
@@ -106,8 +106,8 @@ The tables of all pairs of gases start at 100 K when the file has H<sub>2</sub>O
 
 | Program | Reason |
 |---|---|
-| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function |
-| `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; between 0 and 52,000 cm<sup>-1</sup>, a spectrum has more than 1 % less or more strength than the shapes of its lines give. The parts of the lines of O<sub>3</sub> and cold steam that are cut on purpose do not count |
+| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; an energy or a partition function is not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function |
+| `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; the absorption is too large for a 32-bit number; between 0 and 52,000 cm<sup>-1</sup>, a spectrum has more than 1 % less or more strength than the shapes of its lines give. The parts of the lines of O<sub>3</sub> and cold steam that are cut on purpose do not count |
 | `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, another source, other axes or other mole fractions; a fit does not converge |
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
