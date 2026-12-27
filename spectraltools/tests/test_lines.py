@@ -140,6 +140,17 @@ def test_line_at_the_end_of_the_grid_is_left_out():
     assert first == lines.N_BINS - 1 and total.shape == (1, len(TEMPERATURES)) and total.min() > 0
 
 
+@pytest.mark.parametrize("upper_energy", [100.0, 99.0])
+def test_line_without_a_positive_wavenumber_counts_but_adds_nothing(upper_energy):
+    """Measured energies can put the upper level of a line at or below the lower one."""
+    energy, ones = np.array([0.0, 100.0, upper_energy]), np.ones(3)
+    line_sum = lines.LineSum(TEMPERATURES, energy, ones, np.ones(len(TEMPERATURES)))
+    first, total, n_lines = line_sum.add_block(b"2 1 1.0\n1 0 1.0\n")
+    alone_first, alone, _ = line_sum.add_block(b"1 0 1.0\n")
+    assert n_lines == 2 and first == alone_first
+    np.testing.assert_array_equal(total, alone)
+
+
 def test_processes_do_not_change_the_sum(served, tmp_path):
     one = summed(tmp_path / "one.npz")
     two = summed(tmp_path / "two.npz", processes=2)
@@ -284,7 +295,7 @@ def test_broken_connection_is_tried_again(error, small_list, served, tmp_path, m
     np.testing.assert_allclose(got.sum(0), expected_sum(small_list).sum(0), rtol=2e-4)
 
 
-@pytest.mark.parametrize(("upper", "lower", "einstein"), [(41, 1, 1.0), (-1, 1, 1.0), (2, 0, 1.0), (2, 1, -1.0), (2, 1, np.nan), (2, 1, np.inf)])
+@pytest.mark.parametrize(("upper", "lower", "einstein"), [(41, 1, 1.0), (-1, 1, 1.0), (2, 0, 1.0), (2, 1, -1e-9), (2, 1, np.nan), (2, 1, np.inf)])
 def test_invalid_line_is_refused(upper, lower, einstein, served, tmp_path):
     served["X__L__a.trans.bz2"] = bz2.compress(transition_text([upper], [lower], [einstein]).lower().encode())
     with pytest.raises(ValueError, match="level"):
