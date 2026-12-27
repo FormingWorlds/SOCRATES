@@ -116,6 +116,30 @@ def test_blocks_do_not_change_the_sum(served, tmp_path, monkeypatch):
     np.testing.assert_allclose(pieces, whole, rtol=1e-6)
 
 
+@pytest.mark.parametrize("step", [1, -1])
+def test_order_of_the_blocks_does_not_change_the_sum(step, small_list, served, tmp_path, monkeypatch):
+    """Each line is a block of its own, from the lowest wavenumber to the highest or back, so the sums grow at 1 end each time."""
+    energy, _, *columns = small_list
+    whole = summed(tmp_path / "whole.npz")
+    order = np.argsort(energy[columns[0] - 1] - energy[columns[1] - 1])[::step]
+    streams = [bz2.compress(line.encode()) for line in transition_text(*(c[order] for c in columns)).splitlines(keepends=True)]
+    served["X__L__a.trans.bz2"], served["X__L__b.trans.bz2"] = b"".join(streams[:150]), b"".join(streams[150:])
+    monkeypatch.setattr(lines, "READ_BYTES", 30)  # less than a stream, else 1 read gives all lines as 1 block
+    monkeypatch.setattr(lines, "TEXT_BYTES", 1)
+    assert sum(1 for _ in lines.text_blocks("X__L__a.trans.bz2")) == 150
+    np.testing.assert_allclose(summed(tmp_path / "blocks.npz"), whole, rtol=1e-6)
+
+
+def test_line_at_the_end_of_the_grid_is_left_out():
+    """A line at 52,000 cm-1 adds nothing, a line 0.01 cm-1 below it goes into the last bin."""
+    energy, ones = np.array([0.0, 52000.0, 51999.99]), np.ones(3)
+    line_sum = lines.LineSum(TEMPERATURES, energy, ones, np.ones(len(TEMPERATURES)))
+    first, total, n_lines = line_sum.add_block(b"1 0 1.0\n")
+    assert len(total) == 0 and n_lines == 1
+    first, total, n_lines = line_sum.add_block(b"2 0 1.0\n")
+    assert first == lines.N_BINS - 1 and total.shape == (1, len(TEMPERATURES)) and total.min() > 0
+
+
 def test_processes_do_not_change_the_sum(served, tmp_path):
     one = summed(tmp_path / "one.npz")
     two = summed(tmp_path / "two.npz", processes=2)
@@ -193,6 +217,21 @@ def test_short_file_is_refused(name, served, tmp_path, monkeypatch):
         lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 
 
+def test_short_file_of_unknown_length_is_refused(served, tmp_path, monkeypatch):
+    """The server gives no length, so only the open bz2 stream shows that the file is not complete."""
+    monkeypatch.setattr(lines, "RETRIES", 1)
+
+    def open_url(url):
+        name = url.split("/")[-1]
+        answer = Response(served[name], served[name][:-40] if name == "X__L__a.trans.bz2" else None)
+        answer.headers = {}
+        return answer
+
+    monkeypatch.setattr(lines, "open_url", open_url)
+    with pytest.raises(OSError, match="ended early"):
+        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
+
+
 def test_more_lines_than_the_rounded_number_of_exomol(served, tmp_path):
     """ExoMol gives 1.3e9 lines for the list ExoAmes of SO2, whose files hold 1.402e9."""
     want = summed(tmp_path / "exact.npz")
@@ -262,6 +301,14 @@ def test_partition_function_table_and_levels():
     np.testing.assert_allclose(got, want, rtol=1e-6)
     # Holding the last value of the table, the most likely mistake, is 25 % off
     assert got[3] / table[-1, 1] > 1.25
+
+
+@pytest.mark.parametrize("factor", [0.98, 1.02])
+def test_partition_function_refuses_a_table_that_is_2_percent_off(factor):
+    energy, degeneracy, grid = np.array([0.0, 100.0]), np.array([1.0, 3.0]), np.arange(10.0, 1001.0)
+    table = np.c_[grid, [factor * (degeneracy * np.exp(-C2 * energy / t)).sum() for t in grid]]
+    with pytest.raises(ValueError, match="partition function"):
+        lines.partition_function(np.array([1500.0]), energy, degeneracy, table)
 
 
 def test_partition_function_refuses_levels_that_do_not_match_the_table():
