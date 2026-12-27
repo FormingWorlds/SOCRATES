@@ -25,6 +25,9 @@ These tools all operate by storing the spectral absorption cross-section (versus
 | Tool                     | Description   |
 |--------------------------|---------------|
 | `Tmake_spectralfile.py`  | Generate a spectral file for the specified absorbers and wavenumber/pressure/temperature range |
+| `Tsum_lines.py`          | Sum all lines of an ExoMol list (O3: of a HITRAN file) on a fine wavenumber grid, at 57 temperatures |
+| `Tmake_crosssections.py` | Give the summed lines their pressure, Doppler and far-wing shape, and write the netCDF file of the gas |
+| `Tmake_spectralfile_lines.py` | Make a spectral file from these netCDF files, with the gases, bands and axes of Proudspire |
 | `Tconvert_dace.py`       | Convert DACE binary files into the netCDF format for the specified absorber   |
 | `Tdownload_cia.py`       | Download CIA databases from the HITRAN website into `data/cia/` |
 | `Tplot_absorption.py`    | Plot absorption cross-section versus wavenumber  |
@@ -32,6 +35,22 @@ These tools all operate by storing the spectral absorption cross-section (versus
 | `Tinterpolate_dace.py`   | Download interpolated cross-sections from DACE at the requested pressure/temperature values  |
 | `Tclean_output.py`       | Clean output directory, retaining netCDF files for future use (use --help for info)  |
 
+
+### From line lists to a spectral file
+
+Three programs make a spectral file from the line lists, without cross-sections from another source. Run them in this folder, after `. ./set_rad_env`; each has `--help`. For a file with CO as its only gas:
+
+```bash
+python Tsum_lines.py CO output/CO_sums.npz --processes 4
+python Tmake_crosssections.py CO output/CO_sums.npz output/Test_CO.nc --threads 4
+python Tmake_spectralfile_lines.py Test 64 --gases CO --jobs 1 --threads 4
+```
+
+1. `Tsum_lines.py` reads the list from the ExoMol server as a stream and stores the strength of all lines in each bin of 0.0125 cm⁻¹, for each temperature. No list is kept on disk. A run that stopped continues with the files that are not done yet. ExoMol has no list of O3: `--hitran <file.par> <q16.txt>` names a line file of [HITRAN](https://hitran.org/lbl/) and the [partition function](https://hitran.org/data/Q/q16.txt) of <sup>16</sup>O<sub>3</sub>.
+2. `Tmake_crosssections.py` gives the lines of each gas one pressure width (the table `GASES` in `src/wings.py`), a Doppler width, and a far wing from measurements. A line keeps its full strength at every pressure; the program stops if a spectrum loses more than 1 %. The netCDF file of a gas has about 8 GB, and that of H2O, with three mole fractions, 25 GB.
+3. `Tmake_spectralfile_lines.py` fits the k-coefficients of all gases and pairs of gases. It needs the collision-induced absorption of `Tdownload_cia.py` for the pairs, and it refuses a netCDF file of another gas or grid.
+
+The tests need `pytest`, and `gfortran` for the Fortran parts: `python -m pytest tests`.
 
 ### Requirements
 
@@ -48,6 +67,7 @@ These tools all operate by storing the spectral absorption cross-section (versus
    - matplotlib
    - dace-query
    - h5py
+   - scipy and pandas (`Tsum_lines.py`, `Tmake_crosssections.py`)
 
 ### Online sources
 * DACE (https://dace.unige.ch/opacityDatabase/)
