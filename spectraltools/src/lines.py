@@ -249,7 +249,7 @@ def _sum_file(job):
 
 def stated_number(text: bytes, name: str) -> int:
     """Number in a line `<number>  # <name>` of the .def file of a list."""
-    if not (found := re.search(rf"^\s*(\d+)\s*#\s*{name}".encode(), text, re.MULTILINE)):
+    if not (found := re.search(rf"^[ \t]*(\d+)[ \t]*#[ \t]*{re.escape(name)}".encode(), text, re.MULTILINE)):
         raise ValueError(f"The .def file has no valid line '{name}'")
     return int(found[1])
 
@@ -279,8 +279,8 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     Raises
     ------
     ValueError
-        If the server lists fewer files, or the files hold fewer lines, than the .def file of the list states, or if a part
-        of an earlier run belongs to other temperatures, levels or partition function
+        If the server lists no file or fewer files than the .def file of the list states, if the files hold fewer lines or
+        10 % more, or if a part of an earlier run belongs to other temperatures, levels or partition function
     """
     global _line_sum
     temperatures, out_path = checked_grid(temperatures, "temperatures"), Path(out_path)
@@ -300,10 +300,15 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     with open_url(line_list.url(".def")) as f:
         stated = f.read()
     n_files, expected = stated_number(stated, "No. of transition files"), stated_number(stated, "Total number of transitions")
-    if len(names) < n_files:
+    if len(names) < max(n_files, 1):
         raise ValueError(f"{line_list.page} lists only {len(names)} of {n_files} files")
-    folder = line_list.url("").rsplit("/", 1)[0]
-    todo = [(f"{folder}/{name}", parts / (name + ".npz")) for name in names if not (parts / (name + ".npz")).exists()]
+    folder, todo = line_list.url("").rsplit("/", 1)[0], []
+    for name in names:
+        part = parts / (name + ".npz")
+        if not part.exists():
+            todo.append((f"{folder}/{name}", part))
+        elif np.load(part)["digest"] != _line_sum.digest:
+            raise ValueError(f"{part} belongs to other temperatures, levels or partition function; use another folder")
     with multiprocessing.get_context("fork").Pool(processes) as pool:
         for i, (part, n_lines, seconds) in enumerate(pool.imap_unordered(_sum_file, todo, chunksize=1)):
             log.info("    %d of %d: %s, %d lines, %.0f s", i + 1, len(todo), part.stem, n_lines, seconds)
@@ -311,14 +316,12 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     total, n_lines = np.zeros((N_BINS, len(temperatures)), np.float32), 0
     for name in names:
         with np.load(parts / (name + ".npz")) as part:
-            if part["digest"] != _line_sum.digest:
-                raise ValueError(f"{parts / name} belongs to other temperatures, levels or partition function; use another folder")
             first, strength = part["first"], part["strength"]
             total[first:first + len(strength)] += strength
             n_lines += int(part["n_lines"])
     log.info("%s: %d lines in %d files, of %d", line_list, n_lines, len(names), expected)
-    if n_lines < expected:  # ExoMol rounds some of these numbers down, that of SO2 by 7 %
-        raise ValueError(f"{line_list} gave only {n_lines} of {expected} lines")
+    if not expected <= n_lines <= 1.1 * expected:  # ExoMol rounds some of these numbers down, that of SO2 by 7 %
+        raise ValueError(f"{line_list} gave {n_lines} of {expected} lines")
     np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=line_list.molecule)
     return out_path
 

@@ -215,10 +215,9 @@ def test_fit_on_all_pressures_and_temperatures(usual_stack):
     with netcdf.create_ncdf(str(usual_stack / "t_CO.nc"), "test", pressures, temperatures, nu * 100) as ds:
         ds["kabs"][:] = 1e-3
     path = spectral.calc_kcoeff_lbl("t", "CO", str(usual_stack / "t_CO.nc"), maxpath=make.MAXPATH_LINES)
-    tables = tables_of(path, "k-table", "gas")
-    assert len(tables) == 16
-    for table in tables.values():
-        np.testing.assert_allclose(table, 1e-3, rtol=1e-5)
+    with Dataset(path + ".nc") as ds:
+        assert ds["kopt"].shape[:2] == (16, len(pressures))
+        np.testing.assert_allclose(ds["kopt"][..., 0], 1e-3, rtol=1e-5)
 
 
 @needs_socrates

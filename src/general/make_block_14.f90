@@ -50,7 +50,7 @@ SUBROUTINE make_block_14 &
 !       Loop variable
   INTEGER :: j
 !       Loop variable
-  INTEGER :: index_exclude(Spectrum%Dim%nd_band, Spectrum%Dim%nd_band)
+  INTEGER, Allocatable :: index_exclude(:, :)
 !       Array of indices for absorbers
   TYPE (StrSpecDim), Pointer :: SpDim
 !   Pointer to dimensions within the spectrum
@@ -74,6 +74,7 @@ SUBROUTINE make_block_14 &
   end if
 !
   l_exclude=.TRUE.
+  ALLOCATE(index_exclude(SpDim%nd_band, SpDim%nd_band))
   SpDim%nd_exclude=0
   write(iu_stdout, '(a)') &
     'For each band enter the list of bands to be excluded therefrom.'

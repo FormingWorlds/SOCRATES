@@ -424,9 +424,7 @@ SUBROUTINE corr_k_single &
   REAL  (RealK) :: k_opt_tmp(nd_k_term)
 !   Optimal k-value across the band: temporary value at conditions
 !   other than the reference
-  REAL  (RealK) :: kopt_all(nd_k_term, n_pt_pair, n_selected_band)
-  REAL  (RealK) :: kopt_all_sb(nd_k_term, n_pt_pair, &
-                               n_gas_frac, n_selected_band)
+  REAL  (RealK), ALLOCATABLE :: kopt_all(:,:,:), kopt_all_sb(:,:,:,:)
   REAL  (RealK), ALLOCATABLE :: k_lookup(:,:,:,:)
   REAL  (RealK), ALLOCATABLE :: p_lookup(:), t_lookup(:,:)
   REAL  (RealK) :: ln_p_calc(n_pt_pair), max_p_calc
@@ -719,8 +717,9 @@ SUBROUTINE corr_k_single &
   ENDIF
   w_k=0.0_RealK
   k_opt_tmp=0.0_RealK
-  kopt_all=0.0_RealK
-  kopt_all_sb=0.0_RealK
+  ALLOCATE(kopt_all(nd_k_term, n_pt_pair, n_selected_band), &
+           kopt_all_sb(nd_k_term, n_pt_pair, n_gas_frac, n_selected_band), &
+           SOURCE=0.0_RealK)
 
   IF ( l_fit_self_continuum .OR. l_fit_frn_continuum ) THEN
 !

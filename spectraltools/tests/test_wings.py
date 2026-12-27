@@ -385,6 +385,7 @@ def test_molar_masses_are_those_of_socrates():
     assert {name: gas.molar_mass for name, gas in wings.GASES.items()} == {name: masses[name] for name in wings.GASES}
 
 
+@pytest.mark.filterwarnings("ignore:overflow")
 def test_absorption_beyond_32_bits_is_refused(tmp_path):
     """A finite strength could become infinite in the file."""
     strength = np.zeros((GRID.n, 1), np.float32)

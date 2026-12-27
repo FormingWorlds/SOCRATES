@@ -174,7 +174,7 @@ def test_short_file_is_refused(name, served, tmp_path, monkeypatch):
 def test_more_lines_than_the_rounded_number_of_exomol(served, tmp_path):
     """ExoMol gives 1.3e9 lines for the list ExoAmes of SO2, whose files hold 1.402e9."""
     want = summed(tmp_path / "exact.npz")
-    served["X__L.def"] = served["X__L.def"].replace(b"300", b"250")
+    served["X__L.def"] = served["X__L.def"].replace(b"300", b"280")
     np.testing.assert_array_equal(summed(tmp_path / "rounded.npz"), want)
 
 
@@ -182,7 +182,7 @@ def test_file_that_repeats_all_lines_is_noticed(served, tmp_path):
     """More files than stated are allowed: the list of N2 has a second one, for the system C-B."""
     served["X__L__c.trans.bz2"] = served["X__L__a.trans.bz2"]
     served[""] += b'<a href="/db/M/X/L/X__L__c.trans.bz2">c</a>'
-    with pytest.raises(ValueError, match="420 of 300 lines"):
+    with pytest.raises(ValueError, match="gave 4.. of 300 lines"):
         lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 
 

@@ -834,7 +834,8 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
         for i in range(0,nband):
             b_lo = band_edgesm[i]      # short WL edge
             b_hi = band_edgesm[i+1]    # long WL edge
-            if (ckd_wlrange[0] <= b_lo) and (ckd_wlrange[1] >= b_hi*(1-1e-6)):  # if this band is entirely within the domain
+            # If this band is entirely within the domain; the skeleton holds 10 digits of each edge
+            if (ckd_wlrange[0]*(1-1e-6) <= b_lo) and (ckd_wlrange[1]*(1+1e-6) >= b_hi):
                 ckd_bands.append(i+1)
 
         if len(ckd_bands) == 0:

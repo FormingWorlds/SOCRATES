@@ -551,7 +551,7 @@ def parse_log(path: Path) -> LogInfo:
         elif current_cia and "Using HITRAN CIA database" in s:
             info.continuum_sources[current_cia] = "HITRAN CIA"
             current_cia = None
-        elif current_cia and "MT_CKD" in s:
+        elif current_cia and "Using MT_CKD" in s:
             info.continuum_sources[current_cia] = "MT_CKD"
             current_cia = None
 

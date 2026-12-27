@@ -34,7 +34,7 @@ def check_file(path, gas:str):
     """Refuse a netCDF file of another gas, on another grid, or with other gas fractions."""
     nu = wavenumbers()
     with Dataset(path) as ds:
-        ds.set_auto_mask(False)  # a missing value then has the fill value, which is on no axis
+        ds.set_auto_maskandscale(False)  # the stored numbers, which Ccorr_k reads
         if ds.title != title(gas):
             raise ValueError(f"{path} holds '{ds.title}', not '{title(gas)}'")
         log.info("    %s, %s", ds.title, getattr(ds, "line_shape", "unknown line shape"))

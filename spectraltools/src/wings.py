@@ -263,6 +263,8 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
                     raise ValueError(f"{name} at {p} bar and {t} K keeps {kept:.4f} of the strength of its lines")
                 # The point k x 0.025 cm-1 is the mean of the 2 bins that meet there
                 out[f, i] = wide[2 * first - 1:2 * last + 1].reshape(-1, 2).mean(1) * to_kg
+        if not np.all(np.isfinite(out)):
+            raise ValueError(f"The absorption of {name} at {t} K does not fit into 32 bits")
         return out
 
     n_t, partial = len(temperatures), Path(nc_path).with_suffix(".part")
