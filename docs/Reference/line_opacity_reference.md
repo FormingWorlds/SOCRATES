@@ -86,7 +86,7 @@ The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds on
 | `gas_frac` | `gas_frac` | | mole fraction of the gas; only for H<sub>2</sub>O (0, 0.1 and 1) |
 | `kabs` | (`gas_frac`,) `pt_pair`, `nu` | m<sup>2</sup> kg<sup>-1</sup> | absorption per mass of the gas |
 
-The attribute `title` names the gas, and `line_shape` holds the width, the exponent and the wing that made the file. A file has about 8 GB, that of H<sub>2</sub>O 25 GB.
+The attribute `title` names the gas, and `line_shape` holds the width, the exponent and the wing that made the file. A file has about 8 GB, that of H<sub>2</sub>O 25 GB. Keep the files on a local disk: for each band, `Ccorr_k` reads the 1026 pairs of pressure and temperature one by one. On a network disk that needs 0.03 s for a read, this takes half a minute for each band of a gas, and 3 times as long for H<sub>2</sub>O.
 
 The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same variables without `gas_frac`. It holds 1 pressure, 1 bar, as the values do not depend on it, and the 56 temperatures from 100 K. Its `kabs` is per mass density of H<sub>2</sub>O squared, in m<sup>5</sup> kg<sup>-2</sup>. It is 0 from 500 K, and above 20,000 cm<sup>-1</sup>, where the table of MT_CKD ends.
 
