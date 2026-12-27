@@ -61,5 +61,33 @@ Each case says why it exists, what it tests, how we know the right answer, and h
     - Command, once, in the folder `spectraltools`: `python Tsum_lines.py CO2 output/CO2_sums.npz --processes 8` (about 20 minutes)
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_spectra_of_hot_dense_co2 -m reference_pinned`
 
+---
+
+## Steam at 673 K and 70 to 400 bar
+
+**Why this check exists.** Few measurements show how a line of water vapour absorbs far from its centre in hot, dense gas. The programs use one factor for all temperatures above 500 K. This case tests the total strength of a band of dense steam, which falls when the wings carry strength out of the band.
+
+**What it tests.** The strength of a band is the area below its absorption cross-section. The test calculates it for the band of H<sub>2</sub>O at 1.4 µm (6200 to 7800 cm<sup>-1</sup>), at 673 K and 34 pressures from 70 to 400 bar. As in the experiment, only the absorption above the value at 7800 cm<sup>-1</sup> counts, so strength that the wings carry away is lost. The test divides each strength by the strength at 70 bar.
+
+**How we know the right answer.** Jin and Ikawa (2003)[^cite-jin2003] measured the band in a heated cell of high pressure (their Fig. 4). We read the points from the figure twice, independently; the reads agree within 0.2 %.
+
+**Why it matters.** The atmosphere of a planet with a magma ocean can hold hundreds of bars of steam. The windows between the bands of H<sub>2</sub>O are its last way to lose heat.
+
+![Strength of the band of H2O at 1.4 micrometres at 673 K against the pressure, relative to 70 bar: measured, the new law and lines cut at 25 cm-1](../assets/validation/h2o_dense_band.svg#only-light)
+![Strength of the band of H2O at 1.4 micrometres at 673 K against the pressure, relative to 70 bar: measured, the new law and lines cut at 25 cm-1](../assets/validation/h2o_dense_band_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the pressure, the vertical axis the strength of the band relative to 70 bar. The dots are measured, the solid line is the shape of the programs. The dashed line has one width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> and wings that end at 25 cm<sup>-1</sup>, as in the Proudspire files; it loses strength because each line is cut. A pass means that the solid line stays within 0.12 of each dot.
+
+**Known limit.** This is a weak test of the shape. Hydrogen bonds between the molecules also weaken the band, and the programs do not contain them, so the solid line must lie above the dots. A Lorentz line without a factor comes closer to the dots (0.04), but that agreement does not show that it is right, because it leaves no room for the hydrogen bonds.
+
+??? info "Test details"
+    - Reference: Jin and Ikawa (2003), Fig. 4, filled circles; data in `spectraltools/tests/data/jin2003_fig4.csv`
+    - Tolerance: 0.12 of the strength at 70 bar, at 34 pressures. The new law is up to 0.11 off. The dashed law is up to 0.19 off, and the test asserts that it fails.
+    - Calculation: strengths of the ExoMol list POKAZATEL, interpolated in 1/temperature; the shape for pure H<sub>2</sub>O
+    - Test id: `spectraltools/tests/test_validation.py::test_band_strength_of_dense_steam`
+    - Command, once, in the folder `spectraltools`: `python Tsum_lines.py H2O output/H2O_sums.npz --processes 8`
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_band_strength_of_dense_steam -m reference_pinned`
+
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-dammann2024]: M. Dammann, R. Weber, A. Fateev, S. Clausen, M. Alberti, T. Kolb, M. Mancini, *[Thermal radiation at high-temperature and high-pressure conditions: Validation of HITEMP-2010 for carbon dioxide](https://doi.org/10.1016/j.jqsrt.2024.109121)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 329, 109121, 2024. [SciX](https://scixplorer.org/abs/2024JQSRT.32909121D/abstract).
+[^cite-jin2003]: Y. Jin, S. Ikawa, *[Near-infrared spectroscopic study of water at high temperatures and pressures](https://doi.org/10.1063/1.1628667)*, The Journal of Chemical Physics, 119, 12432-12438, 2003. [SciX](https://scixplorer.org/abs/2003JChPh.11912432J/abstract).

@@ -7,6 +7,7 @@ import hashlib
 import io
 import re
 import zipfile
+from functools import partial
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -24,20 +25,26 @@ LOSCHMIDT = physical_constants["Loschmidt constant (273.15 K, 101.325 kPa)"][0] 
 pytestmark = pytest.mark.reference_pinned
 
 
-def table_of_today(distance, pressure, temperature):
-    """Line of the Proudspire files: half width of 0.07 cm-1/bar for each gas, cut at 40 cm-1."""
-    return np.where(distance <= 40, wings.lorentz(distance, 0.07 * pressure * (296 / temperature) ** 0.5), 0)
+def table_of_today(distance, pressure, temperature, end=40):
+    """Line of the Proudspire files: half width of 0.07 cm-1/bar for each gas, cut at 40 cm-1 (H2O: 25 cm-1)."""
+    return np.where(distance <= end, wings.lorentz(distance, 0.07 * pressure * (296 / temperature) ** 0.5), 0)
 
 
-def transmission(name, strength, pressure, temperature, column, shapes=None):
-    """Wavenumber [cm-1] and transmission of a column [cm-2] of a gas, from the strengths of its lines in each bin."""
+def cross_section(name, strength, pressure, temperature, shapes=None):
+    """Wavenumber [cm-1] and cross-section of a pure gas [cm2 per molecule], from the strengths of its lines in each bin."""
     gas, grid = wings.GASES[name], wings.Grid(len(strength), 3000.0)
     if shapes is None:
         shapes = wings.line_shapes(name, gas, pressure, temperature, 1.0, grid)
     else:
         shapes = [shapes(grid.distance, pressure, temperature)] * (3 if gas.wing == "co2" else 1)
     transformed = wings.transform(strength.astype(float), gas, temperature, grid)
-    return grid.nu, np.exp(-wings.widen(transformed, shapes, grid) / lines.BIN * column)
+    return grid.nu, wings.widen(transformed, shapes, grid) / lines.BIN
+
+
+def transmission(name, strength, pressure, temperature, column, shapes=None):
+    """Wavenumber [cm-1] and transmission of a column [cm-2] of a pure gas."""
+    nu, absorption = cross_section(name, strength, pressure, temperature, shapes)
+    return nu, np.exp(-absorption * column)
 
 
 def smooth(values, width):
@@ -153,3 +160,36 @@ def test_spectra_of_hot_dense_co2(validation_plot):
     validation_plot(figure, "co2_dense_spectra")
     assert np.max(rms["new"]) < tolerance
     assert np.max(rms["today"]) > tolerance
+
+
+def test_band_strength_of_dense_steam(validation_plot):
+    """The band of H2O at 7000 cm-1 loses strength from 70 to 400 bar as Jin and Ikawa (2003, fig. 4) measured at 673 K.
+
+    As in the paper, the strength counts from 6200 to 7800 cm-1, above the absorption at 7800 cm-1. Hydrogen bonds between
+    the molecules also weaken the band. The law does not know them, so the tolerance is wide.
+    """
+    path = Path(utils.dirs["output"], "H2O_sums.npz")
+    if not path.exists():
+        pytest.skip("needs output/H2O_sums.npz: python Tsum_lines.py H2O output/H2O_sums.npz")
+    pressure, measured = np.loadtxt(DATA / "jin2003_fig4.csv", delimiter=",", skiprows=3, usecols=(0, 1), unpack=True)
+    with np.load(path) as sums:
+        strength = strength_at(sums, 673.0)
+    band, curves, tolerance = slice(round(6200 / lines.BIN), round(7800 / lines.BIN)), {}, 0.12
+    for law, shapes in (("new", None), ("today", partial(table_of_today, end=25))):
+        spectra = [cross_section("H2O", strength, p, 673.0, shapes)[1] for p in pressure]
+        curves[law] = np.array([np.sum(s[band] - s[band.stop]) for s in spectra])
+        curves[law] /= curves[law][0]
+    measured = measured / measured[0]
+
+    def figure():
+        fig, ax = plt.subplots(figsize=(7, 3.6), layout="constrained")
+        ax.plot(pressure, measured, "o", ms=4, label="measured")
+        ax.plot(pressure, curves["new"], label="new law")
+        ax.plot(pressure, curves["today"], "--", label="cut at 25 cm$^{-1}$, width of 0.07")
+        ax.set(xlabel="pressure [bar]", ylabel="strength / strength at 70 bar", title="H$_2$O at 673 K, 6200 to 7800 cm$^{-1}$")
+        fig.legend(loc="outside lower center", ncols=3)
+        return fig
+
+    validation_plot(figure, "h2o_dense_band")
+    assert np.max(np.abs(curves["new"] - measured)) < tolerance
+    assert np.max(np.abs(curves["today"] - measured)) > tolerance

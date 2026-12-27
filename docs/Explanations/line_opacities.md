@@ -64,7 +64,7 @@ The number $a$ follows from the condition that the sum of $F$ is 1. The far wing
 
 The factor $\chi$ is measured for CO<sub>2</sub>, CO and CH<sub>4</sub>. For most other gases there is no measurement, and the programs take $\chi = e^{-d/L}$ with $L$ = 40 cm$^{-1}$, which lies close to the three measured gases. Hot steam has a longer wing, with $L$ = 600 cm$^{-1}$. A line of O<sub>3</sub> ends at 40 cm$^{-1}$. The [reference page](../Reference/line_opacity_reference.md#far-wings) gives the source of each factor.
 
-**Where this is checked.** The [edges of a CO band](../Validation/line_opacities.md#edges-of-a-co-band-at-70-bar) and the [spectra of hot CO<sub>2</sub>](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k) compare the wings with measurements.
+**Where this is checked.** The [edges of a CO band](../Validation/line_opacities.md#edges-of-a-co-band-at-70-bar), the [spectra of hot CO<sub>2</sub>](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k) and the [band of dense steam](../Validation/line_opacities.md#steam-at-673-k-and-70-to-400-bar) compare the wings with measurements.
 
 ---
 
