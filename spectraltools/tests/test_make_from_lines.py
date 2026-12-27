@@ -177,6 +177,12 @@ def test_release_program_reads_the_source_of_each_pair(messages, tmp_path, caplo
     assert Tupload_zenodo.parse_log(path).continuum_sources == {"H2O-H2O": "MT_CKD", "H2-H2": "HITRAN CIA"}
 
 
+def test_path_that_the_fortran_programs_cut_is_refused(small_grid):
+    """corr_k and prep_spec keep 132 characters of a path, so a longer one is refused before the first fit."""
+    with pytest.raises(ValueError, match="132 characters"):
+        make.main("t" * 120, 4, ["CO2"], jobs=1)
+
+
 def test_missing_file_is_named(small_grid):
     with pytest.raises(FileNotFoundError, match="t_CO2.nc"):
         make.main("t", 4, ["CO2"], jobs=1)
