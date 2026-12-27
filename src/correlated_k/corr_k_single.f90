@@ -330,6 +330,8 @@ SUBROUTINE corr_k_single &
 !   coefficients
   REAL  (RealK), Allocatable :: wgt(:), wgt_sum(:), wgt_ref(:), wgt_sv(:)
 !   Weightings at different frequencies
+  REAL  (RealK) :: x_planck
+!   Exponent of the Planck function per wavenumber (m)
   REAL  (RealK), Allocatable :: wgt_unsorted(:)
 !   Copy of the unsorted weights to calculate sub-band weights
   REAL  (RealK), Allocatable :: wgt_k(:)
@@ -1481,6 +1483,12 @@ SUBROUTINE corr_k_single &
             IF ( i_weight == ip_weight_planck .OR. &
                  i_weight == ip_weight_d_planck ) THEN
               CALL rad_weight_90(i_weight, nu_wgt, SolarSpec, t_calc(ipt), wgt)
+!             Only ratios of these weights count. Where EXP(-x*nu) is too small
+!             for double precision, use its ratio to the start of the band.
+              x_planck=h_planck*c_light/(k_boltzmann*t_calc(ipt))
+              IF (x_planck*nu_wgt(1) > 40.0_RealK .AND. &
+                  x_planck*nu_wgt(n_nu) > 700.0_RealK) &
+                wgt=nu_wgt**3 * EXP(-x_planck*(nu_wgt-nu_wgt(1)))
               CALL apply_response_int
             ELSE
               wgt=wgt_sv
