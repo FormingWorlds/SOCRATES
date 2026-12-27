@@ -440,7 +440,8 @@ def join_sums(exomol_path, hitemp_path, out_path) -> Path:
         strength, other = exomol["strength"], hitemp["strength"]
     nu = (np.arange(len(strength)) + 0.5) * BIN
     for j, t in enumerate(temperatures):
-        strength[:, j] += hitemp_weight(t, nu) * (other[:, j] - strength[:, j])
+        weight = hitemp_weight(t, nu)
+        strength[:, j] = (1 - weight) * strength[:, j] + weight * other[:, j]
     np.savez(out_path, strength=strength, temperatures=temperatures, n_lines=n_lines, gas=gas)
     return Path(out_path)
 
