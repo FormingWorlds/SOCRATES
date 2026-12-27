@@ -37,11 +37,11 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ---
 
-## Seven gases against the ExoMolOP tables
+## Eight gases against the ExoMolOP tables
 
 **Why this check exists.** A wrong unit, a dropped file of a line list or a wrong partition function changes the strength of a gas in every spectral file. The comparisons with measured spectra use only CO, CO<sub>2</sub> and H<sub>2</sub>O and cannot show a fault in another gas.
 
-**What it tests.** The test compares the mean cross-section in 40 bands from 200 to 33,000 cm<sup>-1</sup>, at 1 bar and at 1000, 2000 and 3000 K, for H<sub>2</sub>O, CO<sub>2</sub>, SO<sub>2</sub>, OCS, H<sub>2</sub>S, NH<sub>3</sub> and HCN. At 1 bar the mean over a band hardly depends on the shape of the lines, so this is a test of the line sums.
+**What it tests.** The test compares the mean cross-section in 40 bands from 200 to 33,000 cm<sup>-1</sup>, at 1 bar and at 1000, 2000 and 3000 K, for H<sub>2</sub>O, CO<sub>2</sub>, SO<sub>2</sub>, OCS, H<sub>2</sub>S, NH<sub>3</sub>, HCN and CH<sub>4</sub>. At 1 bar the mean over a band hardly depends on the shape of the lines, so this is a test of the line sums.
 
 **How we know the right answer.** Chubb et al. (2021)[^cite-chubb2021] published the ExoMolOP tables. They used the same line lists but another program, ExoCross. The partition function of SO<sub>2</sub> in ExoMol ends at 2000 K, so 3000 K also tests how the programs continue it.
 
@@ -57,7 +57,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 ??? info "Test details"
     - Reference: ExoMolOP tables of [ExoMol](https://www.exomol.com/data/data-types/opacity) with a resolution of 15,000; band means in `spectraltools/tests/data/exomolop_band_means.csv`
     - Tolerance: 0.02 (2000 and 3000 K) and 0.04 (1000 K) for the sum over all bands; 0.01 for the median over the bands that hold more than 0.001 of the strength. The largest difference is 0.035 (CO<sub>2</sub>, 1000 K); SO<sub>2</sub>, OCS, H<sub>2</sub>S and NH<sub>3</sub> agree within 0.003.
-    - Calculation: the shape for the pure gas; each gas with a file `output/<gas>_sums.npz`, at least SO<sub>2</sub> and OCS
+    - Calculation: the shape for the pure gas; each gas with a file `output/<gas>_sums.npz`, at least SO<sub>2</sub> and OCS. The list of CH<sub>4</sub> has 50 billion lines, and its sum takes 27 core hours; the other lists take minutes to hours.
     - Test id: `spectraltools/tests/test_validation.py::test_tables_of_another_program`
     - Command, for each gas, in the folder `spectraltools`: `python Tsum_lines.py SO2 output/SO2_sums.npz --processes 8`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_tables_of_another_program -m reference_pinned`

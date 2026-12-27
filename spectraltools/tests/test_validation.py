@@ -154,7 +154,7 @@ def test_table_keeps_the_strength_of_the_lines(validation_plot):
 
 
 def test_tables_of_another_program(validation_plot):
-    """The mean cross-sections of 7 gases at 1 bar agree with those of ExoMolOP (Chubb et al. 2021), made with ExoCross.
+    """The mean cross-sections of 8 gases at 1 bar agree with those of ExoMolOP (Chubb et al. 2021), made with ExoCross.
 
     Both use the same line lists. The points of ExoMolOP are 1/15,000 of the wavenumber apart, so at 1000 K they hit some
     narrow lines and miss others; a gas counts there with a tolerance of 4 %, at 2000 and 3000 K with 2 %.
