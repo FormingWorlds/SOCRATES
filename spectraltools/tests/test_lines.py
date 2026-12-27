@@ -356,7 +356,7 @@ def test_hitran_lines(tmp_path):
     vibration = lambda t: np.prod([1 / -np.expm1(-C2 * nu / t) for nu in (1103.1, 700.9, 1042.1)], axis=0)
     (tmp_path / "q.txt").write_text("".join(f"{t:4.0f} {q:20.5f}\n" for t, q in zip(grid, 0.67 * grid**1.5 * vibration(grid))))
     temperatures = np.array([296.0, 600.0, 1000.0, 3000.0])
-    out = lines.sum_hitran(tmp_path / "o3.par", tmp_path / "q.txt", temperatures, tmp_path / "o3.npz")
+    out = lines.sum_hitran("O3", tmp_path / "o3.par", tmp_path / "q.txt", temperatures, tmp_path / "o3.npz")
     with np.load(out) as f:
         got = f["strength"]
         assert f["gas"] == "O3"
@@ -388,7 +388,7 @@ def test_hitran_file_is_checked(records, message, tmp_path):
 
     (tmp_path / "o3.par").write_text("".join(record(*row) for row in records))
     (tmp_path / "q.txt").write_text("".join(f"{t} {t**1.5}\n" for t in range(1, 1001)))
-    args = tmp_path / "o3.par", tmp_path / "q.txt", [296.0], tmp_path / "o3.npz"
+    args = "O3", tmp_path / "o3.par", tmp_path / "q.txt", [296.0], tmp_path / "o3.npz"
     if message is None:
         with np.load(lines.sum_hitran(*args)) as f:
             assert f["strength"].sum() == pytest.approx(1e-20, rel=1e-6, abs=0)
@@ -403,4 +403,114 @@ def test_hitran_partition_function_is_checked(temperature, value, tmp_path):
     (tmp_path / "o3.par").write_text(hitran_record(1, 1030.0, 1e-20, 100.0))
     (tmp_path / "q.txt").write_text("".join(f"{t} {value if t == temperature else t**1.5}\n" for t in range(1, 1001)))
     with pytest.raises(ValueError, match="partition function"):
-        lines.sum_hitran(tmp_path / "o3.par", tmp_path / "q.txt", [296.0, 600.0], tmp_path / "o3.npz")
+        lines.sum_hitran("O3", tmp_path / "o3.par", tmp_path / "q.txt", [296.0, 600.0], tmp_path / "o3.npz")
+
+
+def methane_partition_file(path, last=5000):
+    """Partition function in the form of a .pf file of ExoMol; the values are those of a made-up gas."""
+    path.write_text("".join(f"{t:7.1f} {t**1.5 * np.exp(t / 900):20.4f}\n" for t in range(1, last + 1)))
+    return path
+
+
+@pytest.mark.parametrize("packed", [False, True])
+def test_hitran_methane(packed, tmp_path, monkeypatch):
+    """The lines of CH4 come from a plain or a packed file in several blocks, and 2 lines of 1 bin add up."""
+    monkeypatch.setattr(lines, "HITRAN_RECORDS", 2)
+    rows = [(1, 13.2, 3.5e-23, 5.0), (1, 2600.004, 1.1e-26, 6850.25), (3, 2600.005, 2.0e-24, 0.0), (2, 1300.5, 4e-20, 60.0), (1, 9000.0, 1e-24, 900.0)]
+    text = "".join(hitran_record(*r, molecule=6) for r in rows).encode()
+    par = tmp_path / ("ch4.par.bz2" if packed else "ch4.par")
+    par.write_bytes(bz2.compress(text) if packed else text)
+    temperatures = np.array([296.0, 1500.0, 4500.0])
+    out = lines.sum_hitran("CH4", par, methane_partition_file(tmp_path / "q.pf"), temperatures, tmp_path / "ch4.npz")
+    with np.load(out) as f:
+        got = f["strength"]
+        assert (f["gas"], f["n_lines"]) == ("CH4", 5)
+    want, q = {}, temperatures**1.5 * np.exp(temperatures / 900)
+    for _, nu, s, energy in rows:
+        boltzmann = np.exp(-C2 * energy * (1 / temperatures - 1 / 296)) * np.expm1(-C2 * nu / temperatures) / np.expm1(-C2 * nu / 296)
+        want[int(nu / lines.BIN)] = want.get(int(nu / lines.BIN), 0) + s * boltzmann * q[0] / q
+    assert sorted(want) == list(np.flatnonzero(got.any(1)))
+    np.testing.assert_allclose(got[sorted(want)], [want[i] for i in sorted(want)], rtol=2e-5)
+
+
+def test_hitran_methane_needs_a_long_partition_table(tmp_path):
+    """Only for O3 the function goes on above the table; for CH4 its law would be wrong."""
+    (tmp_path / "ch4.par").write_text(hitran_record(1, 1300.0, 1e-20, 100.0, molecule=6))
+    table = methane_partition_file(tmp_path / "q.pf", last=2500)
+    lines.sum_hitran("CH4", tmp_path / "ch4.par", table, [296.0, 2500.0], tmp_path / "ch4.npz")
+    with pytest.raises(ValueError, match="partition function .* ends at 2500 K"):
+        lines.sum_hitran("CH4", tmp_path / "ch4.par", table, [296.0, 2600.0], tmp_path / "ch4.npz")
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda text: text[:-1], "160 characters"),
+    (lambda text: text.replace("\n", "\r\n"), "160 characters"),
+    (lambda text: text[:161] + " " + text[161:-1], "160 characters"),
+    (lambda text: text.replace(" 61", " 31", 1), "another gas than CH4"),
+    (lambda text: "", "no line"),
+])
+def test_hitran_records_are_checked(change, message, tmp_path):
+    text = "".join(hitran_record(1, nu, 1e-20, 100.0, molecule=6) for nu in (1300.0, 1301.0, 1302.0))
+    (tmp_path / "ch4.par").write_text(change(text), newline="")
+    with pytest.raises(ValueError, match=message):
+        lines.sum_hitran("CH4", tmp_path / "ch4.par", methane_partition_file(tmp_path / "q.pf"), [296.0], tmp_path / "ch4.npz")
+
+
+def test_hitran_download_that_ended_early(tmp_path):
+    text = "".join(hitran_record(1, 1000.0 + i / 7, 1e-20, i, molecule=6) for i in range(5000)).encode()
+    (tmp_path / "ch4.par.bz2").write_bytes(bz2.compress(text)[:-2000])
+    with pytest.raises(EOFError):
+        lines.sum_hitran("CH4", tmp_path / "ch4.par.bz2", methane_partition_file(tmp_path / "q.pf"), [296.0], tmp_path / "ch4.npz")
+
+
+def store_sums(path, strength, temperatures, gas="CH4"):
+    np.savez(path, strength=np.float32(strength), temperatures=temperatures, n_lines=len(strength), gas=gas)
+    return path
+
+
+def test_join_moves_from_one_list_to_the_other(tmp_path):
+    """The first list alone up to 1200 K, the second alone from 1500 K, and a straight line between."""
+    temperatures = np.array([300.0, 1200.0, 1300.0, 1400.0, 1500.0, 5000.0])
+    cold = store_sums(tmp_path / "cold.npz", [[1.0] * 6, [4.0] * 6, [0.0] * 6], temperatures)
+    hot = store_sums(tmp_path / "hot.npz", [[2.0] * 6, [1.0] * 6, [3.0] * 6], temperatures)
+    with np.load(lines.join_sums(cold, hot, cold)) as f:  # the result can replace the first file
+        np.testing.assert_allclose(f["strength"], [[1, 1, 4 / 3, 5 / 3, 2, 2], [4, 4, 3, 2, 1, 1], [0, 0, 1, 2, 3, 3]], rtol=1e-6)
+        assert f["strength"].dtype == np.float32
+        np.testing.assert_array_equal(f["temperatures"], temperatures)
+        assert (f["gas"], f["n_lines"]) == ("CH4", 6)
+
+
+@given(st.floats(1.0, 6000.0), st.floats(1.0, 6000.0))
+def test_weight_of_the_hot_list(a, b):
+    low, high = sorted([a, b])
+    assert 0 <= lines.hot_weight(low) <= lines.hot_weight(high) <= 1
+    assert lines.hot_weight(low) == (0 if low <= 1200 else 1 if low >= 1500 else pytest.approx((low - 1200) / 300))
+
+
+@pytest.mark.parametrize(("temperatures", "gas"), [([300.0, 1500.0], "O3"), ([300.0, 1600.0], "CH4")])
+def test_join_refuses_other_sums(temperatures, gas, tmp_path):
+    cold = store_sums(tmp_path / "cold.npz", np.ones((3, 2)), [300.0, 1500.0])
+    hot = store_sums(tmp_path / "hot.npz", np.ones((3, 2)), temperatures, gas)
+    with pytest.raises(ValueError, match="gas or other temperatures"):
+        lines.join_sums(cold, hot, tmp_path / "ch4.npz")
+
+
+@pytest.mark.parametrize(("gas", "files", "steps"), [
+    ("CO", None, ["list"]), ("O3", ("par", "q"), ["hitran"]), ("CH4", ("par", "q"), ["list", "hitran", "join"]),
+    ("CO", ("par", "q"), None), ("O3", None, None), ("CH4", None, None)])
+def test_sources_of_a_gas(gas, files, steps, tmp_path, monkeypatch):
+    """O3 comes from HITRAN, CH4 from both sources, every other gas from ExoMol; anything else stops."""
+    done, out = [], tmp_path / "x.npz"
+    monkeypatch.setattr(lines, "sum_list", lambda line_list, t, path, n: done.append(("list", path)) or path)
+    monkeypatch.setattr(lines, "sum_hitran", lambda name, par, q, t, path: done.append(("hitran", path)) or path)
+    monkeypatch.setattr(lines, "join_sums", lambda *paths: done.append(("join", *paths)) or paths[-1])
+    if steps is None:
+        with pytest.raises(ValueError, match="HITRAN format"):
+            lines.sum_gas(gas, [300.0], out, 1, files)
+        assert not done
+        return
+    assert lines.sum_gas(gas, [300.0], out, 1, files) == out
+    assert [step for step, *_ in done] == steps
+    if gas == "CH4":
+        (_, cold), (_, hot), joined = done
+        assert cold != hot and joined == ("join", cold, hot, out)

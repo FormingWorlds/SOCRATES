@@ -146,13 +146,14 @@ def test_gas_that_is_named_twice_is_refused(small_grid):
 
 def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
     caplog.set_level("INFO")
-    make.log_settings("Test", 64, ["H2O", "O3"])
-    others = ["line absorption: H2O O3"]  # from spectral.assemble
+    make.log_settings("Test", 64, ["H2O", "O3", "CH4"])
+    others = ["line absorption: H2O O3 CH4"]  # from spectral.assemble
     path = tmp_path / "Test_Tmake_spectralfile_20260101T000000.log"
     path.write_text("\n".join([*caplog.messages, *others]))
     info = Tupload_zenodo.parse_log(path)
-    assert info.gases == [("H2O", "ExoMol-POKAZATEL", "1.00e+06"), ("O3", "HITRAN", "1.00e+06")]
-    assert (info.alias, info.nband, info.n_gases, info.method, info.n_tp) == ("Test", 64, 2, 3, 18 * 57)
+    assert info.gases == [("H2O", "ExoMol-POKAZATEL", "1.00e+06"), ("O3", "HITRAN", "1.00e+06"),
+                          ("CH4", "ExoMol-MM+HITEMP2020", "1.00e+06")]
+    assert (info.alias, info.nband, info.n_gases, info.method, info.n_tp) == ("Test", 64, 3, 3, 18 * 57)
     assert (info.numin, info.numax, info.dnu, info.masspath) == ("10.000", "50000.000", "0.025", "1.00e+06")
     assert info.uv is False and info.drops_param is True
     assert (info.socrates_version, info.git_hash, info.tools_version) == (utils.socratesver(), utils.git_hash(), utils.__version__)

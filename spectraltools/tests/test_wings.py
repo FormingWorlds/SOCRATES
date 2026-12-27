@@ -11,6 +11,7 @@ from scipy.constants import N_A, c, k
 from scipy.stats import norm
 
 import src.netcdf as netcdf
+import src.lines
 import src.wings as wings
 from src.lines import BIN, LISTS
 
@@ -396,7 +397,7 @@ def test_absorption_beyond_32_bits_is_refused(tmp_path):
 
 def test_table_of_the_reference_page():
     page = (Path(__file__).parents[2] / "docs/Reference/line_opacity_reference.md").read_text()
-    rows = {row[0]: row[1:] for row in re.findall(r"^\| (\S+) \| (\S+) \| (\S+) \| (\S+) \|", re.sub("</?sub>", "", page), re.M)}
+    rows = {row[0]: row[1:] for row in re.findall(r"^\| (\S+) \| ([^|]+) \| (\S+) \| (\S+) \|", re.sub("</?sub>", "", page), re.M)}
     for name, gas in wings.GASES.items():
-        line_list = LISTS[name].name if name in LISTS else "HITRAN"
+        line_list = src.lines.source(name).removeprefix("ExoMol-").replace("+", ", ")
         assert rows[name] == (line_list, f"{gas.width:g}", f"{gas.exponent:.2f}")
