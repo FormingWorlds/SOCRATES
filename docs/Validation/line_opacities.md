@@ -169,6 +169,33 @@ Each case says why it exists, what it tests, how we know the right answer, and h
     - Command, once, in the folder `spectraltools`: `python Tsum_lines.py H2O output/H2O_sums.npz --processes 8`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_band_strength_of_dense_steam -m reference_pinned`
 
+---
+
+## Heat loss of a column of gas
+
+**Why this check exists.** A spectral file replaces the thousands of lines in a band by a few k-terms. The other cases on this page test the lines. This case tests whether the file still gives the right heat loss after the fit.
+
+**What it tests.** Ground at 1200 K radiates heat through 10 bar of pure CO. The test calculates how much of it leaves at the top in each band, with a spectral file and the program `Cl_run_cdf` of SOCRATES. If the file also holds SO<sub>2</sub> or CO<sub>2</sub>, the test does the same for them.
+
+**How we know the right answer.** A second calculation sends the heat through the same 79 layers, but with the absorption of all lines at 1.6 million wavenumbers. It has no bands and no k-terms. Both calculations use the same mean angle of the light, and neither contains the absorption by pairs of molecules.
+
+**Why it matters.** The heat that leaves at the top of the atmosphere sets how fast a magma ocean cools.
+
+![Heat loss of ground at 1200 K through 10 bar of CO against the wavenumber: line by line, with the spectral file, and black ground without gas](../assets/validation/heat_loss_of_columns.svg#only-light)
+![Heat loss of ground at 1200 K through 10 bar of CO against the wavenumber: line by line, with the spectral file, and black ground without gas](../assets/validation/heat_loss_of_columns_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the heat loss for each cm<sup>-1</sup>, as the mean of a band. The solid line is the calculation with all lines, the dashed line the one with the spectral file. The dotted curve is the heat that the ground radiates. Where the lines follow this curve, the gas is clear; where they fall to 0, it is opaque. A pass means that the differences of all bands, each taken as a positive number, add up to less than 5 % of the heat loss.
+
+**Known limit.** The column holds one gas. In a mixture SOCRATES must combine the k-terms of several gases, and this case does not show the error of that step.
+
+??? info "Test details"
+    - Reference: the same column line by line, with the strengths of the ExoMol lists and the line shapes of the programs
+    - Tolerance: 0.05 of the heat loss for the sum of the differences in all bands. The file of the tutorial gives 0.0035 for CO. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) gives 0.052 for CO, 0.14 for CO<sub>2</sub> and 1.54 for SO<sub>2</sub>, and fails for each.
+    - Calculation: dry adiabat, at least 200 K; no sun, no scattering; 0 to 20,000 cm<sup>-1</sup>
+    - Test id: `spectraltools/tests/test_columns.py::test_heat_loss_of_columns`
+    - Before the test: steps 1, 4 and 5 of the [tutorial](../Tutorials/line_opacities.md), which make `output/Test.sf`
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
+
 [^cite-chubb2021]: K. L. Chubb, M. Rocchetto, S. N. Yurchenko, M. Min, I. Waldmann, J. K. Barstow, P. Mollière, A. F. Al-Refaie, M. W. Phillips, J. Tennyson, *[The ExoMolOP database: Cross sections and k-tables for molecules of interest in high-temperature exoplanet atmospheres](https://doi.org/10.1051/0004-6361/202038350)*, Astronomy & Astrophysics, 646, A21, 2021. [SciX](https://scixplorer.org/abs/2021A%26A...646A..21C/abstract).
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-dammann2024]: M. Dammann, R. Weber, A. Fateev, S. Clausen, M. Alberti, T. Kolb, M. Mancini, *[Thermal radiation at high-temperature and high-pressure conditions: Validation of HITEMP-2010 for carbon dioxide](https://doi.org/10.1016/j.jqsrt.2024.109121)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 329, 109121, 2024. [SciX](https://scixplorer.org/abs/2024JQSRT.32909121D/abstract).

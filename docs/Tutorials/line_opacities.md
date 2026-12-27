@@ -116,7 +116,7 @@ The name of the file is the name of the new spectral file, here `Test`, and the 
 python Tmake_spectralfile_lines.py Test 64 --gases CO --jobs 1 --threads 4
 ```
 
-This makes `output/Test.sf` and `output/Test.sf_k` with 64 bands. For a file of several gases, make the cross-sections of each one first, and name all of them after `--gases`. Pairs of molecules absorb too, also two of the same gas, such as CO<sub>2</sub>. Their data come with `python Tdownload_cia.py`, which you run once before the fit.
+This makes `output/Test.sf` and `output/Test.sf_k` with 64 bands in about 5 minutes. For a file of several gases, make the cross-sections of each one first, and name all of them after `--gases`. Pairs of molecules absorb too, also two of the same gas, such as CO<sub>2</sub>. Their data come with `python Tdownload_cia.py`, which you run once before the fit.
 
 ---
 

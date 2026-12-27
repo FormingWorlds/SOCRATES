@@ -101,6 +101,8 @@ How does a spectral file describe a band with thousands of lines?
 
 `Ccorr_k` sorts the opacity in each band and replaces it by a few representative values, the k-terms (see [Spectral files](spectral_files.md)). It chooses them so that the transmission is right up to a largest mass of gas. The programs set this mass to 10$^6$ kg m$^{-2}$, which is the gas above the 100 bar level at a gravity of 10 m s$^{-2}$. For the absorption by pairs of molecules, the largest path is 10$^3$ kg$^2$ m$^{-5}$, the density of one gas [kg m$^{-3}$] times the mass of the other above a unit area [kg m$^{-2}$].
 
+**Where this is checked.** The [heat loss of a column](../Validation/line_opacities.md#heat-loss-of-a-column-of-gas) compares a spectral file with the lines themselves.
+
 ---
 
 ## Limits
