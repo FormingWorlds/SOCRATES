@@ -4,7 +4,7 @@ The newer [PROTEUS spectral files](../Reference/proteus_spectral_file_reference.
 
 `spectraltools` has two ways to get the cross-sections of a gas. This page describes the first: the cross-sections were computed beforehand at high spectral resolution, `spectraltools` writes them in the netCDF format that `Ccorr_k` reads, and then runs the compiled SOCRATES tools `prep_spec`, `Ccorr_k` and `Cscatter_average`. This keeps the slowest step, turning a line list into cross-sections, separate from the fitting of k-terms.
 
-The second way makes the cross-sections from the line lists with `spectraltools` itself. [From line lists to opacities](line_opacities.md) explains it, and [Opacity of a gas from its line list](../Tutorials/line_opacities.md) shows a run. The steps from the skeleton file to the assembly are the same.
+The second way makes the cross-sections from the line lists with `spectraltools` itself. [From line lists to opacities](line_opacities.md) explains it, and [Opacity of a gas from its line list](../Tutorials/line_opacities.md) shows a run. It then uses the same functions for the skeleton file, the fits and the assembly, with a larger mass path for the lines (10<sup>6</sup> kg m<sup>-2</sup>) and its own file for the continuum of steam.
 
 ---
 

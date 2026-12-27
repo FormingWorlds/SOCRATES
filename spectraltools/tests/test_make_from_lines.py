@@ -180,7 +180,7 @@ def test_missing_file_is_named(small_grid):
 @pytest.mark.parametrize("nband", [32, 64, 128, 256, 2048])
 def test_gases_and_axes_are_those_of_the_proudspire_files(nband):
     """Gases in this order, pairs of gases, pressures, temperatures and the edges of all bands."""
-    assert make.GASES == PROUDSPIRE["gases"]
+    assert list(make.GASES) == PROUDSPIRE["gases"]
     pairs = [spectral.get_cia_pair(*pair) for pair in combinations_with_replacement(make.GASES, 2)]
     assert {"-".join(pair) for pair in pairs if pair} == set(PROUDSPIRE["pairs"])
     np.testing.assert_allclose(np.array(make.PRESSURES) * 1e5, PROUDSPIRE["pressures"], rtol=1e-6)
@@ -203,7 +203,7 @@ def usual_stack(short_path, monkeypatch):
 
 @needs_socrates
 def test_skeleton_of_the_largest_file(usual_stack):
-    spectral.create_skeleton("t", np.ones(2), np.array([200.0, 300.0]), make.GASES, spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, 2048))
+    spectral.create_skeleton("t", np.ones(2), np.array([200.0, 300.0]), list(make.GASES), spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, 2048))
     np.testing.assert_allclose(spectral.read_band_edges(usual_stack / "t_skel.sf"), PROUDSPIRE["edges 2048"], rtol=2e-6)
 
 

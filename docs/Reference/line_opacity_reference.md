@@ -11,7 +11,7 @@ Run the programs in the folder `spectraltools/`, after `. ./set_rad_env`. Each o
 | Program | Arguments | Options |
 |---|---|---|
 | `Tsum_lines.py` | gas; result (`.npz`) | `--processes`: files of the list that are read at the same time (default 4). `--hitran <par> <q>`: line file and partition function of O<sub>3</sub>, needed for O<sub>3</sub> only |
-| `Tmake_crosssections.py` | gas; line sums (`.npz`); result (`output/<alias>_<gas>.nc`) | `--threads`: temperatures that are done at the same time (default 4). `--length`: another length of an exponential wing [cm<sup>-1</sup>] |
+| `Tmake_crosssections.py` | gas; line sums (`.npz`); result (`output/<alias>_<gas>.nc`) | `--threads`: temperatures that are done at the same time (default 4). `--length`: another length of the wing [cm<sup>-1</sup>], for H<sub>2</sub>O and the gases with $e^{-d/40}$ |
 | `Tmake_spectralfile_lines.py` | alias; number of bands | `--gases`: gases, the most important one first (default: the 14 gases below). `--jobs`: fits at the same time (default 4). `--threads`: threads of each fit (default 4) |
 
 The axes are fixed: 18 pressures from 10<sup>-5</sup> to 10<sup>4</sup> bar, 57 temperatures from 25 to 5000 K, and wavenumbers from 10 to 50,000 cm<sup>-1</sup> in steps of 0.025 cm<sup>-1</sup>. They are the axes of the [Proudspire](proteus_spectral_file_reference.md#proudspire) files.
@@ -66,8 +66,8 @@ What is the source of each wing factor? Outside the temperatures in this table, 
 |---|---|---|---|
 | `strength` | 4,160,000 × 57 | cm per molecule | sum of the strengths of all lines in a bin of 0.0125 cm<sup>-1</sup>, from 0 to 52,000 cm<sup>-1</sup> |
 | `temperatures` | 57 | K | temperatures |
-| `n_lines` | 1 | | number of lines in the list |
-| `gas` | 1 | | formula of the gas |
+| `n_lines` | scalar | | number of lines in the files of the list |
+| `gas` | scalar | | formula of the gas |
 
 The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds one file for each file of the list. A second run after a stop uses them again.
 
@@ -87,7 +87,7 @@ The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds on
 
 The attribute `title` names the gas, and `line_shape` holds the width, the exponent and the wing that made the file. A file has about 8 GB, that of H<sub>2</sub>O 25 GB.
 
-The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same form. Its `kabs` is per mass density of H<sub>2</sub>O squared, in m<sup>5</sup> kg<sup>-2</sup>.
+The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same variables without `gas_frac`. It holds 1 pressure, 1 bar, as the values do not depend on it, and the 56 temperatures from 100 K. Its `kabs` is per mass density of H<sub>2</sub>O squared, in m<sup>5</sup> kg<sup>-2</sup>. It is 0 from 500 K, and above 20,000 cm<sup>-1</sup>, where the table of MT_CKD ends.
 
 ---
 
@@ -98,14 +98,16 @@ The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same form.
 - The k-table of H<sub>2</sub>O has an axis for the mole fraction.
 - The k-terms fit columns of up to 10<sup>6</sup> kg m<sup>-2</sup> of a gas, the mass above a pressure of 100 bar at 10 m s<sup>-2</sup>.
 
+The tables of all pairs of gases start at 100 K when the file has H<sub>2</sub>O. SOCRATES takes the value of 100 K for a colder layer.
+
 ---
 
 ## When a program stops
 
 | Program | Reason |
 |---|---|
-| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; the sum over the levels and the partition function of the list differ by more than 1 % at the end of the table; parts of an earlier run belong to other temperatures, levels or partition function |
-| `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; a spectrum loses or gains more than 1 % of the strength of its lines |
+| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function |
+| `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; between 0 and 52,000 cm<sup>-1</sup>, a spectrum has more than 1 % less or more strength than the shapes of its lines give. The parts of the lines of O<sub>3</sub> and cold steam that are cut on purpose do not count |
 | `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, another source, other axes or other mole fractions; a fit does not converge |
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).

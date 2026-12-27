@@ -14,12 +14,11 @@ import src.spectral as spectral
 import src.utils as utils
 import src.water_continuum as water_continuum
 from src.lines import LISTS, TEMPERATURES
-from src.wings import GAS_FRACTIONS, STEP, title
+from src.wings import GAS_FRACTIONS, GASES, STEP, title
 from Tmake_crosssections import PRESSURES
 
 log = logging.getLogger("fwl."+__name__)
 
-GASES = ["H2O", "H2", "CO2", "CO", "O2", "O3", "CH4", "SO2", "OCS", "S2", "H2S", "N2", "NH3", "HCN"]
 NUMIN, NUMAX = 10.0, 50000.0    # Range of the cross-sections [cm-1]
 BAND_METHOD = 3                 # Bands with equal steps in log(wavenumber), and a few wide ones at long wavelength
 MAXPATH_LINES = 1.0e6           # Largest mass path of the fit for lines [kg/m2]: 100 bar at 10 m/s2
@@ -125,7 +124,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Make a spectral file from the cross-sections of Tmake_crosssections.py")
     parser.add_argument("alias", help="Name of the file; the input is output/<alias>_<gas>.nc")
     parser.add_argument("nband", type=int, help="Number of bands")
-    parser.add_argument("--gases", nargs="+", default=GASES, choices=GASES, help="Gases, the most important one first")
+    parser.add_argument("--gases", nargs="+", default=list(GASES), choices=GASES, help="Gases, the most important one first")
     parser.add_argument("--jobs", type=int, default=4, help="Fits at the same time")
     parser.add_argument("--threads", type=int, default=4, help="Threads of each fit")
     args = parser.parse_args()

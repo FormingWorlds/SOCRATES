@@ -89,7 +89,7 @@ The spectral file holds only the self continuum, from collisions between two wat
 
 How do other gases change the lines of steam?
 
-In pure steam a line is about four times wider than in H<sub>2</sub> or N<sub>2</sub>. The spectral file therefore holds the lines of H<sub>2</sub>O for three mole fractions, 0, 0.1 and 1. SOCRATES finds the mole fraction in each layer from the masses of all absorbing gases, and takes a straight line between the three. Compared with lines that are calculated for the mixture itself, the transmission of a band is off by at most 0.015. This holds for 64 bands, 300 to 1500 K, and pressures of 0.01 to 100 bar below saturation.
+In pure steam a line is about four times wider than in H<sub>2</sub> or N<sub>2</sub>. The spectral file therefore holds the lines of H<sub>2</sub>O for three mole fractions, 0, 0.1 and 1. SOCRATES finds the mole fraction in each layer from the masses of all absorbing gases, and takes a straight line between the three. Mass that belongs to none of these gases counts as air, so give SOCRATES each main gas of the atmosphere, also a transparent one. Compared with lines that are calculated for the mixture itself, the transmission of a band is off by at most 0.015. This holds for 64 bands, 300 to 1500 K, and pressures of 0.01 to 100 bar below saturation.
 
 ---
 
@@ -105,7 +105,7 @@ How does a spectral file describe a band with thousands of lines?
 
 Where is the result not reliable?
 
-- **Below about 0.1 bar a line is narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
+- **Below about 0.1 bar a line can be narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. Only the thermal motion keeps a line of hot, light gas wider at large wavenumbers, for CO of 2000 K above about 8000 cm$^{-1}$. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
 - **Cold steam in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub> absorbs too little between its lines.** The file has this absorption only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 33 % of the thermal radiation through, and 31 % with the air continuum.
 - **No line list covers the blue and ultraviolet range of H<sub>2</sub>O, CO<sub>2</sub> and SO<sub>2</sub> for gas above about 2000 K.** The gas is too transparent there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
