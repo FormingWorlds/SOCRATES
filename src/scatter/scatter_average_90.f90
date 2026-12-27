@@ -124,11 +124,11 @@ PROGRAM scatter_average_90
 !
   INTEGER :: n_phf_term_fit
 !       Number of terms in the phase function provided
-  REAL  (RealK) :: absorption_band(npd_band, npd_mie_block)
+  REAL  (RealK), Allocatable :: absorption_band(:, :)
 !       Band-averaged absorption
-  REAL  (RealK) :: scattering_band(npd_band, npd_mie_block)
+  REAL  (RealK), Allocatable :: scattering_band(:, :)
 !       Band-averaged absorption
-  REAL  (RealK) :: phase_fnc_band(npd_band, npd_phase_term, npd_mie_block)
+  REAL  (RealK), Allocatable :: phase_fnc_band(:, :, :)
 !       Band-averaged absorption
 !
   REAL  (RealK) :: exclude_low(npd_exclude)
@@ -235,6 +235,9 @@ PROGRAM scatter_average_90
       EXIT
     ENDIF
   ENDDO
+  ALLOCATE(absorption_band(Spectrum%Basic%n_band, npd_mie_block))
+  ALLOCATE(scattering_band(Spectrum%Basic%n_band, npd_mie_block))
+  ALLOCATE(phase_fnc_band(Spectrum%Basic%n_band, MAX(n_phf_term_fit, 1), npd_mie_block))
 !
 ! Each block of data in the scattering file is read and averaged
 ! separately. We allocate a large amount of space and then read,
@@ -299,7 +302,7 @@ PROGRAM scatter_average_90
         absorption_band(1, n_block), &
         scattering_band(1, n_block), &
         n_phf_term_fit, phase_fnc_band(1, 1, n_block), &
-        npd_band, npd_phase_term &
+        Spectrum%Basic%n_band, MAX(n_phf_term_fit, 1) &
         )
     ENDIF
   ENDDO
