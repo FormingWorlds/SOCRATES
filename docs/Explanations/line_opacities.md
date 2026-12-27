@@ -125,7 +125,16 @@ Strength of all lines per molecule, divided by its value at 300 K:
 
 For CH<sub>4</sub> a second list confirms the loss. Rey et al. (2017)[^cite-rey2017] include levels of higher energy, and Hargreaves et al. (2020)[^cite-hargreaves2020] give the total strength of their list. Our list, MM, has 97 % of it at 1500 K and 79 % at 2000 K. The clear windows between the bands lose more than the average: between 3375 and 3704 cm$^{-1}$ it has 16 % of the absorption of the list HITEMP2020 at 2000 K.
 
-The heat loss of a deep, dry column hardly feels this loss, because the heat leaves from the cooler layers above. If the strength of SO<sub>2</sub> is divided by the numbers in the table, 100 bar above ground at 2000 K lose 2 % less heat, and 6 % less at 3000 K (light below 8000 cm$^{-1}$).
+The heat loss of a deep, dry column of one gas hardly feels this loss, because the heat leaves from the cooler layers above. If the strength of SO<sub>2</sub> is divided by the numbers in the table, 100 bar above ground at 2000 K lose 2 % less heat, and 6 % less at 3000 K (light below 8000 cm$^{-1}$).
+
+A mixture can feel it more, when a little CH<sub>4</sub> closes the clear windows of the other gases. Two planets show the range. In each, the CH<sub>4</sub> above 1300 K keeps only the share that MM has of HITEMP2020 in that band, and AGNI finds the new temperatures above ground of the same temperature:
+
+| Planet | Outgoing heat | Net heat loss |
+|---|---|---|
+| 0.8 % CH<sub>4</sub> in CO, 58,900 bar, ground at 1858 K | +1.2 % | 580 to 665 W m$^{-2}$ (+15 %) |
+| 0.2 % CH<sub>4</sub> in CO, steam and CO<sub>2</sub>, 85,500 bar, ground at 2895 K | 0.0 % | 64 W m$^{-2}$, no change |
+
+The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. The missing lines make the first planet cool too fast.
 
 ---
 
@@ -135,7 +144,7 @@ Where is the result not reliable?
 
 - **Below about 0.1 bar a line can be narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. Only the thermal motion keeps a line of hot, light gas wider at large wavenumbers, for CO of 2000 K above about 8000 cm$^{-1}$. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
 - **Cold steam in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub> absorbs too little between its lines.** The file has this absorption only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 33 % of the thermal radiation through, and 31 % with the air continuum.
-- **Most line lists miss lines in hot gas,** as the section above shows. Use CH<sub>4</sub> with care above about 1300 K.
+- **Most line lists miss lines in hot gas,** as the section above shows. Use CH<sub>4</sub> with care above about 1300 K: a planet with 0.8 % CH<sub>4</sub> loses 15 % too much net heat in the example there.
 - **No line list covers the blue and ultraviolet range of H<sub>2</sub>O, CO<sub>2</sub> and SO<sub>2</sub> for gas above about 2000 K.** The gas is too transparent there. The lines of CH<sub>4</sub> end at 12,000 cm$^{-1}$. Above hot ground this light counts: 100 bar of CH<sub>4</sub> above ground at 2000 K lose 32 kW m$^{-2}$, and 22 of them are light above 8000 cm$^{-1}$.
 - **Other absorbers of visible light are missing:** sodium, potassium, SiO, free electrons, and pairs of CO molecules. Above 100 bar of hot gas they can decide how much heat a magma ocean loses, so the file probably gives too much heat loss there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
