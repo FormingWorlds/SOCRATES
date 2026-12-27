@@ -37,6 +37,33 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ---
 
+## Seven gases against the ExoMolOP tables
+
+**Why this check exists.** A wrong unit, a dropped file of a line list or a wrong partition function changes the strength of a gas in every spectral file. The comparisons with measured spectra use only CO, CO<sub>2</sub> and H<sub>2</sub>O and cannot show a fault in another gas.
+
+**What it tests.** The test compares the mean cross-section in 40 bands from 200 to 33,000 cm<sup>-1</sup>, at 1 bar and at 1000, 2000 and 3000 K, for H<sub>2</sub>O, CO<sub>2</sub>, SO<sub>2</sub>, OCS, H<sub>2</sub>S, NH<sub>3</sub> and HCN. At 1 bar the mean over a band hardly depends on the shape of the lines, so this is a test of the line sums.
+
+**How we know the right answer.** Chubb et al. (2021)[^cite-chubb2021] published the ExoMolOP tables. They used the same line lists but another program, ExoCross. The partition function of SO<sub>2</sub> in ExoMol ends at 2000 K, so 3000 K also tests how the programs continue it.
+
+**Why it matters.** Without the lines whose position is uncertain, SO<sub>2</sub> has 12 % of its strength at 2000 K and OCS 10 %. An atmosphere of 10 bar of SO<sub>2</sub> above ground at 1200 K then loses about 2.5 times as much heat.
+
+![Mean cross-sections of SO2 and OCS at 2000 K and 1 bar against the wavenumber: these programs and the ExoMolOP tables](../assets/validation/exomolop_band_means.svg#only-light)
+![Mean cross-sections of SO2 and OCS at 2000 K and 1 bar against the wavenumber: these programs and the ExoMolOP tables](../assets/validation/exomolop_band_means_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the mean cross-section of a molecule in each band, both logarithmic. The line is the result of the programs, the dots are the ExoMolOP tables. A pass means that the sum over all bands agrees within 2 % for each gas at 2000 and 3000 K, and within 4 % at 1000 K.
+
+**Known limit.** The ExoMolOP tables give the cross-section at points that are 1/15,000 of the wavenumber apart. In cooler gas the lines are narrower than this distance, so the points miss a part of the lines. This is the reason for the 4 % at 1000 K. O<sub>2</sub> is left out, because its lines are few and narrow, and the points miss up to 27 % of their strength.
+
+??? info "Test details"
+    - Reference: ExoMolOP tables of [ExoMol](https://www.exomol.com/data/data-types/opacity) with a resolution of 15,000; band means in `spectraltools/tests/data/exomolop_band_means.csv`
+    - Tolerance: 0.02 (2000 and 3000 K) and 0.04 (1000 K) for the sum over all bands; 0.01 for the median over the bands that hold more than 0.001 of the strength. The largest difference is 0.035 (CO<sub>2</sub>, 1000 K); SO<sub>2</sub>, OCS, H<sub>2</sub>S and NH<sub>3</sub> agree within 0.003.
+    - Calculation: the shape for the pure gas; each gas with a file `output/<gas>_sums.npz`, at least SO<sub>2</sub> and OCS
+    - Test id: `spectraltools/tests/test_validation.py::test_tables_of_another_program`
+    - Command, for each gas, in the folder `spectraltools`: `python Tsum_lines.py SO2 output/SO2_sums.npz --processes 8`
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_tables_of_another_program -m reference_pinned`
+
+---
+
 ## Edges of a CO band at 70 bar
 
 **Why this check exists.** At high pressure the far wings of thousands of lines add up and move the edges of a band. With wings that are cut the band is too narrow, and the gas lets too much heat through. With plain Lorentz wings it is far too wide.
@@ -142,6 +169,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
     - Command, once, in the folder `spectraltools`: `python Tsum_lines.py H2O output/H2O_sums.npz --processes 8`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_band_strength_of_dense_steam -m reference_pinned`
 
+[^cite-chubb2021]: K. L. Chubb, M. Rocchetto, S. N. Yurchenko, M. Min, I. Waldmann, J. K. Barstow, P. Mollière, A. F. Al-Refaie, M. W. Phillips, J. Tennyson, *[The ExoMolOP database: Cross sections and k-tables for molecules of interest in high-temperature exoplanet atmospheres](https://doi.org/10.1051/0004-6361/202038350)*, Astronomy & Astrophysics, 646, A21, 2021. [SciX](https://scixplorer.org/abs/2021A%26A...646A..21C/abstract).
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-dammann2024]: M. Dammann, R. Weber, A. Fateev, S. Clausen, M. Alberti, T. Kolb, M. Mancini, *[Thermal radiation at high-temperature and high-pressure conditions: Validation of HITEMP-2010 for carbon dioxide](https://doi.org/10.1016/j.jqsrt.2024.109121)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 329, 109121, 2024. [SciX](https://scixplorer.org/abs/2024JQSRT.32909121D/abstract).
 [^cite-westlye2022]: F. R. Westlye, B. A. K. Hartz, A. Ivarsson, A. Fateev, S. Clausen, *[Evaluation of spectral radiative properties of gases in high-pressure combustion](https://doi.org/10.1016/j.jqsrt.2022.108089)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 280, 108089, 2022. [SciX](https://scixplorer.org/abs/2022JQSRT.28008089W/abstract).

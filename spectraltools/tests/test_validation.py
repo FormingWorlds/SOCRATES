@@ -153,6 +153,45 @@ def test_table_keeps_the_strength_of_the_lines(validation_plot):
     validation_plot(figure, "strength_of_lines")
 
 
+def test_tables_of_another_program(validation_plot):
+    """The mean cross-sections of 7 gases at 1 bar agree with those of ExoMolOP (Chubb et al. 2021), made with ExoCross.
+
+    Both use the same line lists. The points of ExoMolOP are 1/15,000 of the wavenumber apart, so they miss a part of the
+    narrow lines at 1000 K; a gas counts there with a tolerance of 4 %, at 2000 and 3000 K with 2 %.
+    """
+    path = DATA / "exomolop_band_means.csv"
+    table = np.loadtxt(path, delimiter=",", skiprows=3, dtype=str)
+    edges, tolerance = np.geomspace(200, 33000, 41), {1000.0: 0.04, 2000.0: 0.02, 3000.0: 0.02}
+    cells, widths, means = np.round(edges / lines.BIN).astype(int), np.diff(edges), {}
+    for name, t, *other in table:
+        sums_path, t = Path(utils.dirs["output"], f"{name}_sums.npz"), float(t)
+        if not sums_path.exists():
+            continue
+        with np.load(sums_path) as sums:
+            strength = sums["strength"][:, np.searchsorted(sums["temperatures"], t)].astype(float)
+        nu, absorption = cross_section(name, strength, 1.0, t)
+        means[name, t] = ours, other = np.add.reduceat(absorption, cells)[:-1] * lines.BIN / widths, np.array(other, float)
+        assert (ours @ widths) / (other @ widths) == pytest.approx(1, abs=tolerance[t]), f"{name} at {t:.0f} K"
+        strong = other * widths > 1e-3 * (other @ widths)
+        assert np.median(ours[strong] / other[strong]) == pytest.approx(1, abs=0.01), f"{name} at {t:.0f} K"
+    if not {("SO2", 2000.0), ("OCS", 2000.0)} <= set(means):
+        pytest.skip("needs output/<gas>_sums.npz of SO2 and OCS: python Tsum_lines.py SO2 output/SO2_sums.npz")
+
+    def figure():
+        fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), sharey=True, layout="constrained")
+        for ax, name, title in zip(axes, ("SO2", "OCS"), ("SO$_2$, 2000 K, 1 bar", "OCS, 2000 K, 1 bar")):
+            ours, other = means[name, 2000.0]
+            ax.plot(np.sqrt(edges[1:] * edges[:-1]), ours, label="these programs")
+            ax.plot(np.sqrt(edges[1:] * edges[:-1]), other, "o", ms=4, label="ExoMolOP")
+            ax.set(xscale="log", yscale="log", xlim=(180, 1.2e4), ylim=(1e-26, 1e-18), title=title, xlabel="wavenumber [cm$^{-1}$]")
+            ax.minorticks_off()
+        axes[0].set_ylabel("mean cross-section [cm$^2$]")
+        fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=2)
+        return fig
+
+    validation_plot(figure, "exomolop_band_means")
+
+
 def measured_spectra():
     """Measured spectra of CO2 (Dammann et al. 2024, doi:10.1016/j.jqsrt.2024.109121), from the supplement of the paper."""
     url = "https://ars.els-cdn.com/content/image/1-s2.0-S0022407324002280-mmc1.zip"

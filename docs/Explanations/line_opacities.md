@@ -30,6 +30,8 @@ $$
 - **Lines with an uncertain position count.** At high temperature many levels are populated, and most of their lines were calculated, not measured. Their position can be wrong by more than 0.1 cm$^{-1}$, but their strength is needed. At 2000 K they carry 88 % of the strength of SO<sub>2</sub>.
 - **The partition function continues above its table.** Above the last temperature of the table, the program sums over the levels of the list. It stops if this sum and the table differ by more than 1 % at the last temperature.
 
+**Where this is checked.** The [tables of ExoMolOP](../Validation/line_opacities.md#seven-gases-against-the-exomolop-tables) come from the same lists and another program.
+
 ---
 
 ## The shape near the centre
