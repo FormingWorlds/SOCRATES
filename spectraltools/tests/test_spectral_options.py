@@ -39,9 +39,9 @@ def output(tmp_path, monkeypatch):
     return tmp_path
 
 
-def cross_sections(path, fractions=None, numax=2005.0):
-    """Netcdf file from 5 cm-1 to `numax`."""
-    with netcdf.create_ncdf(str(path), "test", PRESSURE, TEMPERATURE, np.arange(500.0, 100 * numax + 2.5, 2.5), fractions) as ds:
+def cross_sections(path, fractions=None, numin=5.0, numax=2005.0):
+    """Netcdf file from `numin` to `numax` [cm-1]."""
+    with netcdf.create_ncdf(str(path), "test", PRESSURE, TEMPERATURE, np.arange(100 * numin, 100 * numax + 2.5, 2.5), fractions) as ds:
         ds["kabs"][:] = 1.0
     return str(path)
 
@@ -88,16 +88,19 @@ def test_steam_continuum_from_a_file(output):
     assert got["-ct"] == ["1", "1", "1.000e+03"] and got["-R"] == ["1", "2"]
 
 
-def test_steam_continuum_is_used_where_its_file_has_values(output, monkeypatch):
-    """The bands follow from the file (up to 1,500 cm-1, so only the band below 1,000 cm-1), without the MT_CKD tables."""
+@pytest.mark.parametrize(("ends", "bands"), [({"numax": 1500.0}, ["2", "2"]), ({"numin": 900.0}, ["1", "1"])])
+def test_steam_continuum_is_used_where_its_file_has_values(ends, bands, output, monkeypatch):
+    """Only the band below or above 1,000 cm-1 lies inside the range of the file. The MT_CKD tables are not needed."""
     monkeypatch.setattr(spectral, "MT_CKD_FILES", {spectral.MT_CKD_VERSION: ("missing", "missing")})
-    path = cross_sections(output / "w.nc", numax=1500.0)
+    path = cross_sections(output / "w.nc", **ends)
     spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=path)
-    assert options(output / "a_H2O-H2O.log")["-R"] == ["2", "2"]
+    assert options(output / "a_H2O-H2O.log")["-R"] == bands
 
 
-def test_steam_continuum_of_mt_ckd_stays_the_default(output):
+def test_steam_continuum_of_mt_ckd_stays_the_default(output, caplog):
+    caplog.set_level("INFO")
     spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5)
+    assert any("Using MT_CKD for 'H2O-H2O'" in message for message in caplog.messages)
     got = options(output / "a_H2O-H2O.log")
     assert len(got["-e"]) == 2 and got["-L"] == [str(output / "a_H2O-H2O_map.nc")]
 

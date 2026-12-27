@@ -41,17 +41,32 @@ def cross_sections(folder, gas, pressures=PRESSURES, temperatures=TEMPERATURES, 
     return wings.write_cross_sections(gas, folder / f"{gas}.npz", folder / f"t_{gas}.nc", pressures, 10.0, numax, threads=2)
 
 
-def weights_of(path):
-    """Weights of the k-terms from block 5 of a spectral file: (band, gas) -> array."""
-    rows = [line.split() for line in Path(path).read_text().split("*BLOCK: TYPE =    5")[1].split("*END")[0].splitlines()]
+def weights_of(path, block):
+    """Weights of the k-terms of a spectral file: (band, gas) -> array from block 5, (band, continuum) -> array from block 19."""
+    rows = [line.split() for line in Path(path).read_text().split(f"*BLOCK: TYPE ={block:5d}")[1].split("*END")[0].splitlines()]
     out, key = {}, None
     for row in rows:
-        if len(row) == 5 and all(x.isdigit() for x in row):
+        if len(row) == {5: 5, 19: 4}[block] and all(x.isdigit() for x in row):
             key = int(row[0]), int(row[1])
             out[key] = []
         elif key and len(row) == 2 and "E" in row[1]:  # value at the reference point, weight
             out[key].append(float(row[1]))
     return out
+
+
+def tables_of(path, block, second):
+    """Tables of a .sf_k file: (band, number after the word `second`, k-terms) -> all numbers of the table."""
+    number = r"-?\d\.\d+(?:E[+-]\d+|[+-]\d{3})"
+    text = Path(path).read_text().split(f"*BLOCK: {block}")[1].split("*END")[0]
+    parts = re.split(rf"Band:\s+(\d+), {second}:\s+(\d+), k-terms:\s+(\d+)", text)[1:]
+    return {tuple(map(int, key)): np.array([float(re.sub(r"(\d)([+-]\d{3})$", r"\1E\2", x)) for x in re.findall(number, table)])
+            for *key, table in zip(*[iter(parts)] * 4)}
+
+
+def band_transmission(nu, kabs, temperature, amount):
+    """Mean transmission of a band with the Planck function at `temperature` [K] as weight."""
+    planck = nu**3 / np.expm1(phys.h_planck * phys.c_light / phys.k_B * nu / temperature)
+    return np.average(np.exp(-kabs * amount), weights=planck)
 
 
 def test_right_file_is_accepted(small_grid):
@@ -86,6 +101,15 @@ def test_water_needs_its_gas_fractions(fractions, small_grid, monkeypatch):
         make.check_file(path, "H2O")
 
 
+@pytest.mark.parametrize(("name", "message"), [("p_calc", "pressures"), ("t_calc", "temperatures"), ("nu", "wavenumbers")])
+def test_missing_value_on_an_axis_is_refused(name, message, small_grid):
+    path = cross_sections(small_grid, "SO2")
+    with Dataset(path, "a") as ds:
+        ds[name][2] = np.ma.masked
+    with pytest.raises(ValueError, match=message):
+        make.check_file(path, "SO2")
+
+
 def test_step_of_the_wavenumbers_is_checked(small_grid):
     path = cross_sections(small_grid, "SO2")
     with Dataset(path, "a") as ds:
@@ -102,7 +126,7 @@ def test_gas_that_is_named_twice_is_refused(small_grid):
 def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
     caplog.set_level("INFO")
     make.log_settings("Test", 64, ["H2O", "O3"])
-    others = ["SOCRATES version: 2606", "SOCRATES git hash: abc", "line absorption: H2O O3"]  # from other functions
+    others = ["line absorption: H2O O3"]  # from spectral.assemble
     path = tmp_path / "Test_Tmake_spectralfile_20260101T000000.log"
     path.write_text("\n".join([*caplog.messages, *others]))
     info = Tupload_zenodo.parse_log(path)
@@ -110,6 +134,23 @@ def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
     assert (info.alias, info.nband, info.n_gases, info.method, info.n_tp) == ("Test", 64, 2, 3, 18 * 57)
     assert (info.numin, info.numax, info.dnu, info.masspath) == ("10.000", "50000.000", "0.025", "1.00e+03")
     assert info.uv is False and info.drops_param is True
+    assert (info.socrates_version, info.git_hash, info.tools_version) == (utils.socratesver(), utils.git_hash(), utils.__version__)
+
+
+@pytest.mark.parametrize("messages", [
+    # Pairs that are fitted at the same time
+    ["Calculating k-coefficients for 'H2O-H2O' CIA", "Calculating k-coefficients for 'H2-H2' CIA",
+     "Using MT_CKD for 'H2O-H2O' in bands [1, 4]", "Using HITRAN CIA database for 'H2-H2'"],
+    # Logs of version 1.1.0
+    ["Calculating k-coefficients for 'H2O-H2O' CIA", "MT_CKD table covers 0 to 20000 cm-1", "Using MT_CKD with band limits: [1, 4]",
+     "Calculating k-coefficients for 'H2-H2' CIA", "Using HITRAN CIA database"],
+])
+def test_release_program_reads_the_source_of_each_pair(messages, tmp_path, caplog):
+    caplog.set_level("INFO")
+    make.log_settings("Test", 64, ["H2O", "H2"])
+    path = tmp_path / "Test_Tmake_spectralfile_20260101T000000.log"
+    path.write_text("\n".join([*caplog.messages, "SOCRATES version: 1", "SOCRATES git hash: a", "line absorption: H2O H2", *messages]))
+    assert Tupload_zenodo.parse_log(path).continuum_sources == {"H2O-H2O": "MT_CKD", "H2-H2": "HITRAN CIA"}
 
 
 def test_missing_file_is_named(small_grid):
@@ -131,17 +172,20 @@ def test_gases_and_axes_are_those_of_the_proudspire_files(nband):
 
 @pytest.mark.skipif(shutil.which("prep_spec") is None, reason="SOCRATES is not compiled")
 def test_complete_chain(small_grid):
-    """The finished file gives back the transmission of each band, for each gas, pressure, temperature and gas fraction."""
+    """The finished file gives back the transmission of each band, for each gas, pressure, temperature and gas fraction.
+
+    It also holds the self continuum of steam, which ends at 500 K.
+    """
     for gas in ("H2O", "SO2"):
         cross_sections(small_grid, gas)
     path = make.main("t", 4, ["H2O", "SO2"], jobs=2, threads=1)
-    edges, weights = np.array(spectral.read_band_edges(path)), weights_of(path)
-    number = r"-?\d\.\d+(?:E[+-]\d+|[+-]\d{3})"
-    tables = re.split(r"Band:\s+(\d+), gas:\s+(\d+), k-terms:\s+(\d+)", Path(path + "_k").read_text().split("*END")[0])
-    assert "NaN" not in tables[0] and len(tables) == 1 + 4 * 8  # 4 bands for each of 2 gases
-    for band, gas, terms, text in zip(*[iter(tables[1:])] * 4):
-        name, band, terms = ["H2O", "SO2"][int(gas) - 1], int(band), int(terms)
-        table = np.array([float(re.sub(r"(\d)([+-]\d{3})$", r"\1E\2", x)) for x in re.findall(number, text)])
+    assert "NaN" not in Path(path + "_k").read_text()
+    edges = np.array(spectral.read_band_edges(path))
+
+    weights, tables = weights_of(path, 5), tables_of(path + "_k", "k-table", "gas")
+    assert len(tables) == 4 * 2  # bands, gases
+    for (band, gas, terms), table in tables.items():
+        name = ["H2O", "SO2"][gas - 1]
         fractions = len(wings.GAS_FRACTIONS.get(name, [1]))
         table = table.reshape(terms, fractions, len(PRESSURES), len(TEMPERATURES))
         with Dataset(small_grid / f"t_{name}.nc") as ds:
@@ -149,10 +193,24 @@ def test_complete_chain(small_grid):
             inside = (nu >= 1 / edges[band]) & (nu <= 1 / edges[band - 1])
             kabs = ds["kabs"][:].data[..., inside].reshape(fractions, len(PRESSURES), len(TEMPERATURES), -1)
         for f, i, j in np.ndindex(table.shape[1:]):
-            planck = nu[inside] ** 3 / np.expm1(100 * phys.h_planck * phys.c_light / phys.k_B * nu[inside] / 100 / TEMPERATURES[j])
             k = kabs[f, i, j]
-            for path_length in (0.1 / k.mean(), 1 / k.mean(), 10 / k.mean()):
-                want = np.average(np.exp(-k * path_length), weights=planck)
-                got = np.dot(weights[band, int(gas)], np.exp(-table[:, f, i, j] * path_length))
+            for amount in (0.1 / k.mean(), 1 / k.mean(), 10 / k.mean()):
+                want = band_transmission(nu[inside], k, TEMPERATURES[j], amount)
+                got = np.dot(weights[band, gas], np.exp(-table[:, f, i, j] * amount))
                 # 4 wide bands of cold gas have a coarse fit; the table of another gas fraction would be off by more than 0.3
                 assert got == pytest.approx(want, abs=0.06 if TEMPERATURES[j] >= 300 else 0.16), (name, band, f, i, j)
+
+    weights, tables = weights_of(path, 19), tables_of(path + "_k", "continuum k-table", "continuum")
+    assert [key[:2] for key in tables] == [(band, 1) for band in range(1, 5)]
+    for (band, _, terms), table in tables.items():
+        table = table.reshape(terms, len(TEMPERATURES))
+        with Dataset(small_grid / "t_continuum.nc") as ds:
+            nu = ds["nu"][:].data
+            inside = (nu >= 1 / edges[band]) & (nu <= 1 / edges[band - 1])
+            kabs = ds["kabs"][:].data[:, inside]
+        assert np.all(kabs[:2] > 0) and not np.any(kabs[2:]) and not np.any(table[:, 2:])
+        for j in range(2):
+            # The k-terms follow the order of the lines, so this holds for thin gas; half or twice the continuum is off by 0.18
+            want = band_transmission(nu[inside], kabs[j], TEMPERATURES[j], 1 / kabs[j].mean())
+            got = np.dot(weights[band, 1], np.exp(-table[:, j] / kabs[j].mean()))
+            assert got == pytest.approx(want, abs=0.04), (band, j)

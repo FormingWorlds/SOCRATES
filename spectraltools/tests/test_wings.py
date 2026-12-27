@@ -264,7 +264,7 @@ def test_co2_line_has_the_wing_of_its_own_band(nu, band, tmp_path):
     y = 0.094 * 100 / ATM * (296 / 5000) ** 0.68
     for d in (-300.0, -100.0, 100.0, 300.0):
         want = 1e-20 * lorentz(d, y) * wings.chi_co2(np.array([abs(d)]), 5000.0, band)[0]
-        assert kabs[0, np.argmin(abs(axis - nu - d))] == pytest.approx(want, rel=5e-3)
+        assert kabs[0, np.argmin(abs(axis - nu - d))] == pytest.approx(want, rel=5e-3, abs=0)
 
 
 def test_water_line_has_the_width_of_each_mixture(tmp_path):
@@ -275,8 +275,8 @@ def test_water_line_has_the_width_of_each_mixture(tmp_path):
         zeta = row[centre] / (1e-20 * lorentz(0, y))
         assert 1 <= zeta < 1.07  # the strength that the far wing lost
         half = 1e-20 * lorentz(y, y) * (1 + (zeta - 1) / 2)
-        assert np.interp(2000 + y, axis, row) == pytest.approx(half, rel=0.01)
-        assert row[np.argmin(abs(axis - 2200))] == pytest.approx(1e-20 * lorentz(200.0, y) * np.exp(-200 / 600), rel=2e-3)
+        assert np.interp(2000 + y, axis, row) == pytest.approx(half, rel=0.01, abs=0)
+        assert row[np.argmin(abs(axis - 2200))] == pytest.approx(1e-20 * lorentz(200.0, y) * np.exp(-200 / 600), rel=2e-3, abs=0)
 
 
 @pytest.mark.parametrize(("gas", "end"), [("O3", 45.0), ("H2O", 30.0), ("SO2", 1600.0)])
@@ -310,7 +310,7 @@ def test_sums_of_another_gas_are_refused(sums, tmp_path):
         wings.write_cross_sections("SO2", sums("CO2"), tmp_path / "x.nc", [1.0], 10.0, 100.0)
 
 
-@pytest.mark.parametrize("value", [np.nan, -1e-20])
+@pytest.mark.parametrize("value", [np.nan, -1e-20, np.inf])
 def test_invalid_strength_is_refused(value, tmp_path):
     strength = np.zeros((GRID.n, 1), np.float32)
     strength[5] = value
@@ -322,7 +322,7 @@ def test_other_length_of_the_wing(tmp_path):
     y = 0.414 / ATM * (296 / 300) ** 0.85
     for length in (25.0, 600.0):
         axis, kabs = one_line(tmp_path, "SO2", 2000.0, [1.0], [300.0], length=length)
-        assert kabs[0, np.argmin(abs(axis - 2100))] == pytest.approx(1e-20 * lorentz(100.0, y) * np.exp(-100 / length), rel=2e-3)
+        assert kabs[0, np.argmin(abs(axis - 2100))] == pytest.approx(1e-20 * lorentz(100.0, y) * np.exp(-100 / length), rel=2e-3, abs=0)
         with Dataset(tmp_path / "x.nc") as f:
             assert f"length={length}" in f.line_shape
 

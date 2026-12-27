@@ -69,7 +69,7 @@ def served(small_list, monkeypatch):
     files = {
         "X__L.states.bz2": bz2.compress(level_text(energy, degeneracy).encode()),
         "X__L.pf": "".join(f"{t:8.1f} {1.0002 * v:15.6f}\n" for t, v in zip(temperature, q)).encode(),
-        "X__L.def": f"X  # name\n{len(upper)}   # Total number of transitions\n".encode(),
+        "X__L.def": f"X  # name\n{len(upper)}   # Total number of transitions\r\n2   # No. of transition files\n".encode(),
         "X__L__a.trans.bz2": bz2.compress(text[: cut[0]]),
         "X__L__b.trans.bz2": bz2.compress(text[cut[0] : cut[1] - 7]) + bz2.compress(text[cut[1] - 7 : cut[2]]) + bz2.compress(text[cut[2] :]),
         "": b'<a href="/db/M/X/L/X__L__a.trans.bz2">a</a> <a href="/db/M/X/L/X__L__b.trans.bz2">b</a> <a href="X__K.trans.bz2">other list</a>',
@@ -135,6 +135,17 @@ def test_parts_of_another_temperature_grid_are_refused(served, tmp_path):
         lines.sum_list(LIST, TEMPERATURES + 1, tmp_path / "x.npz")
 
 
+def test_parts_of_other_levels_are_refused(served, tmp_path):
+    """A new energy moves the lines, also where the partition function of the table stays the same."""
+    inside = TEMPERATURES[:3]
+    lines.sum_list(LIST, inside, tmp_path / "x.npz")
+    text = bz2.decompress(served["X__L.states.bz2"]).decode().splitlines()
+    number, energy, *rest = text[-1].split()
+    served["X__L.states.bz2"] = bz2.compress("\n".join([*text[:-1], " ".join([number, str(float(energy) + 1), *rest])]).encode())
+    with pytest.raises(ValueError, match="X__L__a.*levels"):
+        lines.sum_list(LIST, inside, tmp_path / "x.npz")
+
+
 def test_parts_of_another_partition_function_are_refused(served, tmp_path):
     """The parts hold strengths, so a new table on the server must not be mixed with the old one."""
     inside = TEMPERATURES[:3]  # the table ends at 2,000 K
@@ -161,13 +172,23 @@ def test_short_file_is_refused(name, served, tmp_path, monkeypatch):
 def test_more_lines_than_the_rounded_number_of_exomol(served, tmp_path):
     """ExoMol gives 1.3e9 lines for the list ExoAmes of SO2, whose files hold 1.402e9."""
     want = summed(tmp_path / "exact.npz")
-    served["X__L.def"] = b"X  # name\n250   # Total number of transitions\n"
+    served["X__L.def"] = served["X__L.def"].replace(b"300", b"250")
     np.testing.assert_array_equal(summed(tmp_path / "rounded.npz"), want)
 
 
 def test_missing_file_in_the_listing_is_noticed(served, tmp_path):
     served[""] = b'<a href="/db/M/X/L/X__L__a.trans.bz2">a</a>'
-    with pytest.raises(ValueError, match="lines"):
+    with pytest.raises(ValueError, match="1 of 2 files"):
+        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
+
+
+@pytest.mark.parametrize(("number", "message"), [
+    (b"301", "only 300 of 301 lines"), (b"1.3e9", "Total number of transitions"), (b"1,300", "Total number of transitions"),
+    (b"", "Total number of transitions"),
+])
+def test_missing_line_is_noticed(number, message, served, tmp_path):
+    served["X__L.def"] = served["X__L.def"].replace(b"300", number)
+    with pytest.raises(ValueError, match=message):
         lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 
 
@@ -186,7 +207,7 @@ def test_broken_connection_is_tried_again(error, small_list, served, tmp_path, m
     np.testing.assert_allclose(got.sum(0), expected_sum(small_list).sum(0), rtol=2e-4)
 
 
-@pytest.mark.parametrize(("upper", "lower", "einstein"), [(41, 1, 1.0), (-1, 1, 1.0), (2, 0, 1.0), (2, 1, -1.0), (2, 1, np.nan)])
+@pytest.mark.parametrize(("upper", "lower", "einstein"), [(41, 1, 1.0), (-1, 1, 1.0), (2, 0, 1.0), (2, 1, -1.0), (2, 1, np.nan), (2, 1, np.inf)])
 def test_invalid_line_is_refused(upper, lower, einstein, served, tmp_path):
     served["X__L__a.trans.bz2"] = bz2.compress(transition_text([upper], [lower], [einstein]).lower().encode())
     with pytest.raises(ValueError, match="level"):
@@ -251,7 +272,7 @@ def test_hitran_lines(tmp_path):
         want[int(nu > 2000)] += s * boltzmann * q[0] / q
     np.testing.assert_allclose(got[[int(1030.12 / lines.BIN), int(2110.5 / lines.BIN)]], want, rtol=2e-5)
     np.testing.assert_allclose(got.sum(0), want.sum(0), rtol=2e-5)
-    assert got[int(1030.12 / lines.BIN), 0] == pytest.approx(3.52e-20, rel=1e-6)
+    assert got[int(1030.12 / lines.BIN), 0] == pytest.approx(3.52e-20, rel=1e-6, abs=0)
 
 
 @pytest.mark.parametrize(("records", "message"), [
@@ -259,14 +280,20 @@ def test_hitran_lines(tmp_path):
     ([(1030.0, 3), (2300.0, 2)], "O3"),
     ([(0.0, 3)], "O3"),
     ([(52000.0, 3)], "O3"),
+    ([(1030.0, 3, -1e-20)], "strength"),
+    ([(1030.0, 3, np.inf)], "strength"),
+    ([(1030.0, 3, np.nan)], "strength"),
+    ([(1030.0, 3, 1e-20, np.nan)], "energy"),
 ])
 def test_hitran_file_is_checked(records, message, tmp_path):
-    (tmp_path / "o3.par").write_text("".join(hitran_record(1, nu, 1e-20, 100.0, molecule) for nu, molecule in records))
+    """Each record: wavenumber, number of the gas, strength, energy."""
+    (tmp_path / "o3.par").write_text("".join(
+        hitran_record(1, nu, *(values or [1e-20]), *([] if len(values) > 1 else [100.0]), molecule) for nu, molecule, *values in records))
     (tmp_path / "q.txt").write_text("".join(f"{t} {t**1.5}\n" for t in range(1, 1001)))
     args = tmp_path / "o3.par", tmp_path / "q.txt", [296.0], tmp_path / "o3.npz"
     if message is None:
         with np.load(lines.sum_hitran(*args)) as f:
-            assert f["strength"].sum() == pytest.approx(1e-20, rel=1e-6)
+            assert f["strength"].sum() == pytest.approx(1e-20, rel=1e-6, abs=0)
     else:
         with pytest.raises(ValueError, match=message):
             lines.sum_hitran(*args)
