@@ -2,6 +2,7 @@
 import bz2
 import http.client
 import io
+import re
 
 import numpy as np
 import pytest
@@ -135,16 +136,37 @@ def test_parts_of_another_temperature_grid_are_refused(served, tmp_path):
         lines.sum_list(LIST, TEMPERATURES + 1, tmp_path / "x.npz")
 
 
-def test_parts_of_other_levels_are_refused(served, tmp_path):
-    """A new energy moves the lines, also where the partition function of the table stays the same."""
+def change_last_level(served, energy, degeneracy):
+    """Pass the energy and the degeneracy of the last level on the server through 2 functions."""
+    text = bz2.decompress(served["X__L.states.bz2"]).decode().splitlines()
+    number, e, g, *rest = text[-1].split()
+    text[-1] = " ".join([number, str(energy(float(e))), str(degeneracy(int(g))), *rest])
+    served["X__L.states.bz2"] = bz2.compress("\n".join(text).encode())
+
+
+@pytest.mark.parametrize(("energy", "degeneracy"), [(lambda e: e + 1, lambda g: g), (lambda e: e, lambda g: 3 * g)])
+def test_parts_of_other_levels_are_refused(energy, degeneracy, served, tmp_path):
+    """Other levels change the lines, also where the partition function of the table stays the same."""
     inside = TEMPERATURES[:3]
     lines.sum_list(LIST, inside, tmp_path / "x.npz")
-    text = bz2.decompress(served["X__L.states.bz2"]).decode().splitlines()
-    number, energy, *rest = text[-1].split()
-    text[-1] = " ".join([number, str(float(energy) + 1), *rest])
-    served["X__L.states.bz2"] = bz2.compress("\n".join(text).encode())
+    change_last_level(served, energy, degeneracy)
     with pytest.raises(ValueError, match="X__L__a.*levels"):
         lines.sum_list(LIST, inside, tmp_path / "x.npz")
+
+
+@pytest.mark.parametrize("energy", ["nan", "inf"])
+def test_level_without_a_finite_energy_is_refused(energy, served, tmp_path):
+    """The lines of this level would be missing in the sum."""
+    change_last_level(served, lambda _: energy, lambda g: g)
+    with pytest.raises(ValueError, match="energy"):
+        lines.sum_list(LIST, TEMPERATURES[:3], tmp_path / "x.npz")
+
+
+@pytest.mark.parametrize("value", ["inf", "nan", "0.0", "-1.0"])
+def test_invalid_partition_function_is_refused(value, served, tmp_path):
+    served["X__L.pf"] = re.sub(rb"(?m)^( *296.0 ).*$", rb"\g<1>" + value.encode(), served["X__L.pf"])
+    with pytest.raises(ValueError, match="partition function"):
+        lines.sum_list(LIST, TEMPERATURES[:3], tmp_path / "x.npz")
 
 
 def test_parts_of_another_partition_function_are_refused(served, tmp_path):
@@ -315,3 +337,12 @@ def test_hitran_file_is_checked(records, message, tmp_path):
     else:
         with pytest.raises(ValueError, match=message):
             lines.sum_hitran(*args)
+
+
+@pytest.mark.parametrize("temperature", [296, 600])
+@pytest.mark.parametrize("value", ["inf", "nan", "0.0"])
+def test_hitran_partition_function_is_checked(temperature, value, tmp_path):
+    (tmp_path / "o3.par").write_text(hitran_record(1, 1030.0, 1e-20, 100.0))
+    (tmp_path / "q.txt").write_text("".join(f"{t} {value if t == temperature else t**1.5}\n" for t in range(1, 1001)))
+    with pytest.raises(ValueError, match="partition function"):
+        lines.sum_hitran(tmp_path / "o3.par", tmp_path / "q.txt", [296.0, 600.0], tmp_path / "o3.npz")
