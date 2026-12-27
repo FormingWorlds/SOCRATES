@@ -190,12 +190,18 @@ def widen(transformed: list, shapes: list, grid: Grid) -> np.ndarray:
     """Give each line its shape. The part of a wing below 0 cm-1 comes back above it.
 
     The most negative value shows the round-off of the Fourier transform; absorption up to twice this size is set to 0.
+    In H2O, CO2 and SO2 from 1e-5 to 1e4 bar this is an optical depth below 2e-4 at 1e6 kg/m2, the largest mass of the fit.
     """
     spectrum = fft.irfft(sum(s * fft.rfft(shape) for s, shape in zip(transformed, shapes, strict=True)), grid.padded)
     below = (grid.padded - grid.n) // 2
     out = spectrum[:grid.n].copy()
     out[:below] += spectrum[grid.padded - below:][::-1][:grid.n]
     return np.where(out > -2 * min(spectrum.min(), 0), out, 0)
+
+
+def title(name: str) -> str:
+    """Title of the netCDF file of a gas; it tells these files from those of other sources."""
+    return f"LBL absorption cross-sections for {name} with all lines"
 
 
 def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float = 10.0, numax: float = 50000.0,
@@ -234,7 +240,7 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
         strength, temperatures = sums["strength"], sums["temperatures"]
         if sums["gas"] != name:
             raise ValueError(f"{sums_path} holds the lines of {sums['gas']}, not of {name}")
-    if not strength.min() >= 0:
+    if not (strength.min() >= 0 and strength.max() < np.inf):
         raise ValueError(f"{sums_path} has an invalid strength")
     grid = Grid(len(strength))
     first, last = round(numin / STEP), round(numax / STEP)
@@ -260,7 +266,7 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
         return out
 
     n_t, partial = len(temperatures), Path(nc_path).with_suffix(".part")
-    ds = netcdf.create_ncdf(str(partial), f"LBL absorption cross-sections for {name} with all lines",
+    ds = netcdf.create_ncdf(str(partial), title(name),
                             np.repeat(pressures, n_t), np.tile(temperatures, len(pressures)),
                             np.arange(first, last + 1) * STEP * 100, fractions if len(fractions) > 1 else None)
     ds.line_shape = str(gas)

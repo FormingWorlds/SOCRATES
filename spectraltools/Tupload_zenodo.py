@@ -544,6 +544,8 @@ def parse_log(path: Path) -> LogInfo:
             info.continua = [] if "(none)" in m.group(1) else m.group(1).split()
         elif m := re.match(r"water droplets:\s*(yes|no)$", s):
             info.droplets = m.group(1) == "yes"
+        elif m := re.match(r"Using (HITRAN CIA|MT_CKD) .*for '([^']+)'", s):
+            info.continuum_sources[m.group(2)] = m.group(1)
         elif m := re.match(r"Calculating k-coefficients for '([^']+)' CIA", s):
             current_cia = m.group(1)
         elif current_cia and "Using HITRAN CIA database" in s:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Turn the line sums of Tsum_lines.py into the netCDF file of a gas, for Tmake_spectralfile.py
+# Turn the line sums of Tsum_lines.py into the netCDF file of a gas, for Tmake_spectralfile_lines.py
 
 import argparse
 import logging

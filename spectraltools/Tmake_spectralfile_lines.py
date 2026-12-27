@@ -14,7 +14,7 @@ import src.spectral as spectral
 import src.utils as utils
 import src.water_continuum as water_continuum
 from src.lines import LISTS, TEMPERATURES
-from src.wings import GAS_FRACTIONS, STEP
+from src.wings import GAS_FRACTIONS, STEP, title
 from Tmake_crosssections import PRESSURES
 
 log = logging.getLogger("fwl."+__name__)
@@ -34,8 +34,9 @@ def check_file(path, gas:str):
     """Refuse a netCDF file of another gas, on another grid, or with other gas fractions."""
     nu = wavenumbers()
     with Dataset(path) as ds:
-        if f" for {gas} " not in ds.title:
-            raise ValueError(f"{path} holds '{ds.title}', not {gas}")
+        ds.set_auto_mask(False)  # a missing value then has the fill value, which is on no axis
+        if ds.title != title(gas):
+            raise ValueError(f"{path} holds '{ds.title}', not '{title(gas)}'")
         log.info("    %s, %s", ds.title, getattr(ds, "line_shape", "unknown line shape"))
         for name, want in [("p_calc", np.repeat(PRESSURES, len(TEMPERATURES)) * 1e5), ("t_calc", np.tile(TEMPERATURES, len(PRESSURES)))]:
             got = ds[name][:]
@@ -44,13 +45,16 @@ def check_file(path, gas:str):
         step_is_right = np.isclose(ds["nu"].step, STEP * 100, rtol=1e-6)
         if ds["nu"].shape != nu.shape or not step_is_right or not np.allclose(ds["nu"][:] / 100, nu, rtol=1e-9):
             raise ValueError(f"The wavenumbers of {path} differ from those of the spectral file")
-        fractions = tuple(np.round(ds["gas_frac"][:].tolist(), 6)) if "gas_frac" in ds.variables else None
-        if fractions != GAS_FRACTIONS.get(gas):
+        fractions = ds["gas_frac"][:] if "gas_frac" in ds.variables else []
+        if not np.array_equal(fractions, np.float32(GAS_FRACTIONS.get(gas, []))):
             raise ValueError(f"{path} has the gas fractions {fractions}, not {GAS_FRACTIONS.get(gas)}")
 
 
 def log_settings(alias:str, nband:int, gases:list):
     """Write the settings into the log, in the form of Tmake_spectralfile.py that Tupload_zenodo.py reads."""
+    log.info("Spectral Tools Wizard (version %s)", utils.__version__)
+    log.info("    SOCRATES version: %s", utils.socratesver())
+    log.info("    SOCRATES git hash: %s", utils.git_hash())
     log.info("Parameters")
     log.info("    source:   lines")
     log.info("    gases:    (N=%d)", len(gases))
@@ -126,6 +130,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     logfile = utils.setup_logger("Tmake_spectralfile")  # The release programs look for this name
     utils.checkenv()
-    log.info("Spectral Tools Wizard (version %s)", utils.__version__)
     main(args.alias, args.nband, args.gases, args.jobs, args.threads)
     utils.move_log_to_output(logfile, alias=args.alias)

@@ -830,11 +830,11 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
         else:
             ckd_nurange = netcdf.read_netcdf_nu(continuum_path)[[0, -1]]
         ckd_bands = []  # list of allowed bands
-        ckd_wlrange = [ 1.0/(ckd_nurange[1]*100.0) , 0.01 ]  # Domain for MT_CKD, in metres
+        ckd_wlrange = [ 0.01/ckd_nurange[1] , 0.01/max(ckd_nurange[0], 1.0) ]  # Domain of the table or file, in metres
         for i in range(0,nband):
             b_lo = band_edgesm[i]      # short WL edge
             b_hi = band_edgesm[i+1]    # long WL edge
-            if (ckd_wlrange[0] <= b_lo) and (ckd_wlrange[1] > b_hi):  # if this band is entirely within MT_CKD's domain
+            if (ckd_wlrange[0] <= b_lo) and (ckd_wlrange[1] >= b_hi*(1-1e-6)):  # if this band is entirely within the domain
                 ckd_bands.append(i+1)
 
         if len(ckd_bands) == 0:
@@ -843,12 +843,10 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
             utils.rmsafe(exec_file_name)
             return
 
-        log.info("    MT_CKD table covers %g to %g cm-1"%(ckd_nurange[0], ckd_nurange[1]))
-
         iband = [ min(ckd_bands) , max(ckd_bands)]
         iband_revrev = [ nband-iband[1]+1 , nband-iband[0]+1 ]  # doubly reversed (so it is printed the same as best_bands)
 
-        log.info("    Using MT_CKD with band limits: " + str(iband_revrev))
+        log.info("    Using MT_CKD for '%s' (%g to %g cm-1) in bands %s"%(pair_str, ckd_nurange[0], ckd_nurange[1], iband_revrev))
 
         f.write("Ccorr_k")
         f.write(" -F %s"%pt_cia)
@@ -890,7 +888,7 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
     else:
         db_cia = os.path.join(utils.dirs["cia"], pair_str+".cia")
 
-        log.info("    Using HITRAN CIA database")
+        log.info("    Using HITRAN CIA database for '%s'"%pair_str)
 
         # Copy of the database in the columns that Ccorr_k reads
         db_fixed = os.path.join(utils.dirs["output"],"%s_%s.cia"%(alias,pair_str)); utils.rmsafe(db_fixed)
