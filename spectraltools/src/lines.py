@@ -36,6 +36,7 @@ C2 = phys.h_planck * C_CM / phys.k_B  # Second radiation constant [cm K]
 
 READ_BYTES = 4 << 20        # Compressed data taken from the server at once
 TEXT_BYTES = 150_000_000    # Text that is parsed at once
+T_HITRAN = 296.0            # Temperature of the strengths in HITRAN [K]
 RETRIES = 6                 # Attempts for each file
 RETRY_WAIT = 30.0           # Wait before the next attempt [s], times the number of the attempt
 
@@ -74,6 +75,8 @@ LISTS = {
     "NH3": LineList("NH3", "14N-1H3", "CoYuTe"),
     "HCN": LineList("HCN", "1H-12C-14N", "Harris"),
 }
+
+O3_VIBRATIONS = (1103.1, 700.9, 1042.1)  # Fundamental wavenumbers of O3 [cm-1]
 
 # Temperatures of the spectral files [K]
 TEMPERATURES = [25.0, *range(100, 350, 25), *range(350, 1000, 50), *range(1000, 4100, 100), 4500.0, 5000.0]
@@ -289,3 +292,43 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines)
     log.info("%s: %d lines in %d files", line_list, n_lines, len(names))
     return out_path
+
+
+def sum_hitran(par_path, q_path, vibrations, temperatures, out_path) -> Path:
+    """Sum the lines of a HITRAN .par file; the form of the result is that of `sum_list`.
+
+    The strength at a temperature follows from the strength at 296 K (https://hitran.org/docs/definitions-and-units/, eq. 4).
+    It holds the natural abundance of each isotopologue; all of them use the partition function of the main one.
+
+    Parameters
+    ----------
+    par_path : str or Path
+        Lines in the format of 160 characters
+    q_path : str or Path
+        Temperature [K] and partition function of the main isotopologue, e.g. https://hitran.org/data/Q/q16.txt for O3
+    vibrations : sequence of float
+        Fundamental wavenumbers of the gas [cm-1], for harmonic oscillators and a rigid rotor above the end of the table
+    temperatures : sequence of float
+        Temperatures [K], increasing
+    out_path : str or Path
+        Result (.npz)
+    """
+    temperatures = checked_grid(temperatures, "temperatures")
+    nu, reference, energy = np.genfromtxt(par_path, delimiter=[3, 12, 10, 10, 10, 10], usecols=(1, 2, 5), unpack=True, encoding="latin1")
+    table = np.loadtxt(q_path)
+
+    def partition(t):
+        inside = np.minimum(t, table[-1, 0])
+        modes = np.array(vibrations)[:, None]
+        growth = np.prod(np.expm1(-C2 * modes / inside) / np.expm1(-C2 * modes / t), axis=0)
+        return np.interp(inside, table[:, 0], table[:, 1]) * (t / inside) ** 1.5 * growth
+
+    q_ratio = partition(np.array([T_HITRAN])) / partition(temperatures)
+    place = (nu / BIN).astype(np.int64)
+    total = np.zeros((N_BINS, len(temperatures)), np.float32)
+    for j, t in enumerate(temperatures):
+        boltzmann = np.exp(-C2 * energy * (1 / t - 1 / T_HITRAN)) * np.expm1(-C2 * nu / t) / np.expm1(-C2 * nu / T_HITRAN)
+        total[:, j] = np.bincount(place, reference * boltzmann * q_ratio[j], N_BINS)
+    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=len(nu))
+    log.info("%s: %d lines", par_path, len(nu))
+    return Path(out_path)
