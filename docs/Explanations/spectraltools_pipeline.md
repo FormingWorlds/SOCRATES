@@ -32,7 +32,7 @@ flowchart TD
         CONT[["Ccorr_k: k-terms for continua,<br>one gas pair at a time"]]
         DROP[["Cscatter_average: water droplets,<br>if H<sub>2</sub>O is present"]]
         ASM[["prep_spec: assemble .sf and .sf_k"]]
-        FIN["Fill NaN k-terms from<br>low-T Planck underflow;<br>write checksums"]
+        FIN["Refuse a file with NaN;<br>write checksums"]
         GRID --> SKEL --> NC --> LBL --> CONT --> DROP --> ASM --> FIN
     end
 
@@ -58,7 +58,7 @@ flowchart TD
 7. Fit k-terms for line absorption, one gas at a time, with `Ccorr_k`.
 8. Fit k-terms for the continua, one gas pair at a time, with `Ccorr_k`.
 9. Fit water droplet scattering properties with `Cscatter_average`, if H<sub>2</sub>O is present.
-10. Assemble the spectral file with `prep_spec`, fill the NaN k-terms caused by underflow of the Planck function at low temperatures, and write checksums.
+10. Assemble the spectral file with `prep_spec`, stop if a value is not a number, and write checksums.
 11. Package the files into a zip archive.
 
 `Tmake_spectralfile.py` carries out steps 3 to 10. `Tmake_spectralfile_bands.py` runs it for several band counts in turn and packages each result (step 11).
@@ -229,7 +229,9 @@ If `drops = True` and H<sub>2</sub>O is among the gases, `spectral.calc_waterdro
 
 `spectral.assemble` runs `prep_spec` on the skeleton file to add the k-terms for each gas (block 5), the continuum k-terms and the droplet data, giving `<alias>.sf` and its look-up tables `<alias>.sf_k`. It adds no thermal source function, solar spectrum, Rayleigh scattering, aerosol or ice data; the 2026 files contain blocks 0, 1, 4, 5, 8, 18 and 19, plus block 10 where droplets are included.
 
-Both files are then searched for NaN values. These come from `Ccorr_k`, which gives NaN k-terms at low temperatures because the Planck function it uses to weight them underflows there: exp(−hcν/kT) becomes too small for double precision, which at 25 K happens above roughly 12 000 cm⁻¹. In `.sf_k`, `spectral.fill_nan_lookup` replaces each NaN by linear interpolation in temperature along its row of the look-up table (same band, gas, k-term and pressure), keeping the outermost valid value beyond the ends; the code comments state that this matches how SOCRATES interpolates the table. A row with no valid values is set to zero, and any NaN left after that is replaced by zero. The log reports how many values were filled or set to zero. Every 2026 build had NaN values filled by interpolation; none reported values set to zero, and the final files contain no NaN.
+Both files are then searched for NaN values. If there is one, the build stops with an error that names the table (band, gas) and the number of values, and writes no checksums.
+
+`Ccorr_k` weights the absorption in each k-term with the Planck function at the temperature of the table. Its factor exp(−hcν/kT) becomes too small for double precision above 12 309 cm⁻¹ at 25 K, and above 49 236 cm⁻¹ at 100 K. There `Ccorr_k` divides the weights by the value at the lowest wavenumber of the band. Only ratios of the weights enter the mean, so this changes no result. The spectral files published in 2026 were made without this step: at 25 K, in all bands above about 12 400 cm⁻¹, they hold the values of 100 K.
 
 ---
 
