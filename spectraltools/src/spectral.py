@@ -612,7 +612,8 @@ def calc_kcoeff_lbl(alias:str, formula:str, nc_xsc_path:str, dry:bool=False, max
     formula : str
         Formula of absorber
     nc_xsc_path : str
-        Input netCDF file containing cross-section data for range of p,t,nu
+        Input netCDF file containing cross-section data for range of p,t,nu, and for a range of gas fractions
+        if it has the variable gas_frac
 
     dry : bool
         Dry run?
@@ -698,6 +699,12 @@ def calc_kcoeff_lbl(alias:str, formula:str, nc_xsc_path:str, dry:bool=False, max
     f.write(" +p")                      # Planckian Weighting
     f.write(" -lk")                     # A look-up table will be used for the pressure/temperature scaling
     f.write(" -k")                      # Adjust for continuua
+    with Dataset(nc_xsc_path, "r") as ds:
+        if "gas_frac" in ds.variables:  # Mole fractions of the gas at which its lines are tabulated
+            gf_path = os.path.join(utils.dirs["output"], "%s_%s_gf.dat"%(alias,formula))
+            with open(gf_path, "w") as hdl:
+                hdl.write("*BEGIN_DATA\n" + "".join("%.6f\n"%x for x in ds.variables["gas_frac"][:]) + "*END\n")
+            f.write(" -sb %s"%gf_path)
     f.write(" -o %s"%kcoeff_path)       # Output file, holding the correlated-k terms for each pressure/temperature
     f.write(" -m %s"%monitor_path)      # (Output) Pathname of monitoring file.
     f.write(" -L %s"%nc_xsc_path)       # (Input) Pathname of input netCDF file containing the absorption coefficients for each pressure/temperature pair
@@ -733,7 +740,7 @@ def calc_kcoeff_lbl(alias:str, formula:str, nc_xsc_path:str, dry:bool=False, max
     return kcoeff_path
 
 def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool=False,
-                    ):
+                    continuum_path:str=None):
     """Calculate k-coefficients for continuum absorption
 
     Takes netCDF file containing cross-sections as input. Outputs k-terms at the required p,t,nu ranges.
@@ -751,6 +758,8 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
 
     dry : bool
         Dry run?
+    continuum_path : str
+        netCDF file with the self continuum of H2O. Uses the MT_CKD tables if None.
 
     Returns
     ----------
@@ -781,6 +790,8 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
         mt_ckd_296    = os.path.join( utils.dirs["socrates"], "data", "continua", MT_CKD_FILES[MT_CKD_VERSION][0])
         mt_ckd_260    = os.path.join( utils.dirs["socrates"], "data", "continua", MT_CKD_FILES[MT_CKD_VERSION][1])
         check_files.extend([lbl_map_path, mt_ckd_260, mt_ckd_296])
+        if continuum_path is not None:
+            check_files.append(continuum_path)
     else:
         db_cia = os.path.join(utils.dirs["cia"], pair_str+".cia")
         check_files.extend([db_cia])
@@ -851,13 +862,14 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
             case _: raise Exception("Invalid CCORRK_CIA_TOLTYPE: '%s'"%CCORRK_CIA_TOLTYPE)
         f.write(" -ns %d"%CCORRK_N_DIV_MAX)  # Maximum number of sub-bands per band allowed when fitting k-terms
 
-        f.write(" -e %s %s"%(mt_ckd_296, mt_ckd_260))
+        if continuum_path is None:
+            f.write(" -e %s %s"%(mt_ckd_296, mt_ckd_260))
         f.write(" -s %s"%skel_path)
         f.write(" +p")
         f.write(" -lk")
         f.write(" -o %s"%kcoeff_path)
         f.write(" -m %s"%monitor_path)
-        f.write(" -L %s"%mapping_path)
+        f.write(" -L %s"%(continuum_path or mapping_path))  # Output with -e, input without
         f.write(" -lm %s"%lbl_map_path)
         f.write(" -np %s"%CCORRK_NPROC)
         f.write(" \n ")

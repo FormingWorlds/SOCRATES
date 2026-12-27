@@ -20,3 +20,11 @@ PROGRAM water_continuum
     PRINT '(ES24.15E3)', k(i)
   END DO
 END PROGRAM water_continuum
+
+! hitran_cnst.f90 names these 2 routines, but the continuum does not call them.
+SUBROUTINE get_free_unit()
+  STOP 1
+END SUBROUTINE get_free_unit
+SUBROUTINE open_file_in()
+  STOP 1
+END SUBROUTINE open_file_in
