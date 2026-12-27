@@ -15,16 +15,13 @@ C_CM = 2.99792458e10  # speed of light [cm s-1]
 
 
 class FakeServer:
-    """Serve files from memory and count how often each one is opened."""
+    """Serve files from memory."""
 
     def __init__(self, files):
         self.files = files
-        self.opened = []
 
     def __call__(self, url):
-        name = url.split("/")[-1]
-        self.opened.append(name)
-        return io.BytesIO(self.files[name])
+        return io.BytesIO(self.files[url.split("/")[-1]])
 
 
 def level_text(energy, degeneracy):
@@ -75,13 +72,20 @@ def served(small_list, monkeypatch):
         "X__L.pf": "".join(f"{t:8.1f} {1.0002 * v:15.6f}\n" for t, v in zip(temperature, q)).encode(),
         "X__L__a.trans.bz2": bz2.compress(text[: cut[0]]),
         "X__L__b.trans.bz2": bz2.compress(text[cut[0] : cut[1] - 7]) + bz2.compress(text[cut[1] - 7 : cut[2]]) + bz2.compress(text[cut[2] :]),
-        "": b'<a href="/db/M/X/L/X__L__a.trans.bz2">a</a> <a href="/db/M/X/L/X__L__b.trans.bz2">b</a>',
+        "": b'<a href="/db/M/X/L/X__L__a.trans.bz2">a</a> <a href="/db/M/X/L/X__L__b.trans.bz2">b</a> <a href="X__K.trans.bz2">other list</a>',
     })
     monkeypatch.setattr(lines, "open_url", server)
     return server
 
 
 LIST = lines.LineList("M", "X", "L")
+
+
+def summed(path, processes=1):
+    """Strength grid of the small list, written to a file and read back."""
+    with np.load(lines.sum_list(LIST, TEMPERATURES, path, processes=processes)) as result:
+        np.testing.assert_array_equal(result["temperatures"], TEMPERATURES)
+        return result["strength"]
 
 
 def expected_sum(small_list):
@@ -93,8 +97,7 @@ def expected_sum(small_list):
 
 
 def test_sum_equals_direct_sum(small_list, served, tmp_path):
-    out = lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1)
-    got, want = np.load(out), expected_sum(small_list)
+    got, want = summed(tmp_path / "x.npz"), expected_sum(small_list)
     assert got.shape == (lines.N_BINS, len(TEMPERATURES)) and got.dtype == np.float32
     assert np.count_nonzero(want[:, 2]) > 150
     # 32-bit numbers keep 1e-7 and the stimulated emission at the centre of a bin at most 2e-4 in cold gas
@@ -104,39 +107,38 @@ def test_sum_equals_direct_sum(small_list, served, tmp_path):
 
 
 def test_blocks_do_not_change_the_sum(small_list, served, tmp_path, monkeypatch):
-    whole = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "whole.npy", processes=1))
+    whole = summed(tmp_path / "whole.npz")
     monkeypatch.setattr(lines, "READ_BYTES", 37)
     monkeypatch.setattr(lines, "TEXT_BYTES", 200)
-    pieces = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "pieces.npy", processes=1))
+    pieces = summed(tmp_path / "pieces.npz")
     np.testing.assert_allclose(pieces, whole, rtol=1e-6)
 
 
 def test_processes_do_not_change_the_sum(served, tmp_path):
-    one = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "one.npy", processes=1))
-    two = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "two.npy", processes=2))
+    one = summed(tmp_path / "one.npz")
+    two = summed(tmp_path / "two.npz", processes=2)
     np.testing.assert_array_equal(one, two)
 
 
 def test_second_run_reads_only_the_missing_file(served, tmp_path):
-    first = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1))
+    first = summed(tmp_path / "x.npz")
     (tmp_path / "x_parts" / "X__L__b.trans.bz2.npz").unlink()
-    served.opened.clear()
-    again = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1))
-    assert [f for f in served.opened if "trans" in f] == ["X__L__b.trans.bz2"]
+    del served.files["X__L__a.trans.bz2"]
+    again = summed(tmp_path / "x.npz")
     np.testing.assert_array_equal(first, again)
 
 
 def test_parts_of_another_temperature_grid_are_refused(served, tmp_path):
-    lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1)
+    lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
     with pytest.raises(ValueError, match="temperature"):
-        lines.sum_list(LIST, TEMPERATURES + 1, tmp_path / "x.npy", processes=1)
+        lines.sum_list(LIST, TEMPERATURES + 1, tmp_path / "x.npz")
 
 
 def test_short_file_is_refused(served, tmp_path, monkeypatch):
     monkeypatch.setattr(lines, "RETRIES", 1)
     served.files["X__L__a.trans.bz2"] = served.files["X__L__a.trans.bz2"][:-40]
     with pytest.raises(OSError, match="ended early"):
-        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1)
+        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 
 
 def test_broken_connection_is_tried_again(small_list, served, tmp_path, monkeypatch):
@@ -149,14 +151,14 @@ def test_broken_connection_is_tried_again(small_list, served, tmp_path, monkeypa
         return served(url)
 
     monkeypatch.setattr(lines, "open_url", unreliable)
-    got = np.load(lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1))
+    got = summed(tmp_path / "x.npz")
     np.testing.assert_allclose(got.sum(0), expected_sum(small_list).sum(0), rtol=2e-4)
 
 
 def test_unknown_level_is_refused(served, tmp_path):
     served.files["X__L__a.trans.bz2"] = bz2.compress(transition_text([41], [1], [1.0]).encode())
     with pytest.raises(ValueError, match="level"):
-        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npy", processes=1)
+        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 
 
 def test_partition_function_table_and_levels():
