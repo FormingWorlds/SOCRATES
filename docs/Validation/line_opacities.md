@@ -69,7 +69,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **What it tests.** The test calculates the transmission of pure CO<sub>2</sub> from the 3.2 billion lines of the ExoMol list Dozen, for 8 conditions: 5, 10, 20 and 40 bar, at about 775 K (1900 to 6800 cm<sup>-1</sup>) and 1275 K (1900 to 6600 cm<sup>-1</sup>). The shape of the lines is not adjusted to these spectra.
 
-**How we know the right answer.** Dammann et al. (2024)[^cite-dammann2024] measured the 8 spectra and published them as tables. The paper gives a path of 30.28 cm through the gas, but the spectra themselves need a tenth of it. The band at 2.0 µm shows this: it is weak, so its area is the number of molecules in the path times the well-known strength of its lines. The density follows from pressure and temperature, and the path from the area: 3.0 to 3.3 cm in all 8 spectra. The test uses 3.028 cm.
+**How we know the right answer.** Dammann et al. (2024)[^cite-dammann2024] measured the 8 spectra and published them as tables. The paper gives a path of 30.28 cm through the gas. Westlye et al. (2022)[^cite-westlye2022] used the same cell and give 30.28 mm, and the spectra themselves agree with this shorter path. The band at 2.0 µm shows it: it is weak, so its area is the number of molecules in the path times the well-known strength of its lines. The density follows from pressure and temperature, and the path from the area: 3.0 to 3.3 cm in all 8 spectra. The test uses 3.028 cm.
 
 **Why it matters.** CO<sub>2</sub> is the main greenhouse gas of many hot atmospheres. The wings on the blue side of its band at 4.3 µm close a window through which the surface would lose heat.
 
@@ -78,7 +78,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **How to read the plot.** The plot shows the edge of the band at 4.3 µm at 40 bar and 776 K, where the laws differ most. On the left the gas is opaque, on the right it is clear. The dashed line, with wings that end at 40 cm<sup>-1</sup>, becomes clear too early. The new law, the second solid line, follows the measurement. A pass means that the root mean square difference from the measurement is below 0.025 in each of the 8 complete spectra.
 
-**Known limit.** The path of 3.028 cm is our conclusion from the spectra, not a statement of the authors. This case therefore checks the shape of the lines, and not the total strength of the list.
+**Known limit.** The two papers disagree about the path, and the area of a band decides between them. This case therefore checks the shape of the lines, and not the total strength of the list.
 
 ??? info "Test details"
     - Reference: Dammann et al. (2024), supplement, spectra 15 to 18 and 20 to 23. The test downloads them, because their licence (CC BY-NC-ND) differs from that of this repository.
@@ -90,9 +90,36 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ---
 
+## Far wings of steam at 575 to 875 K
+
+**Why this check exists.** Between the absorption bands of steam most of the absorption comes from the far wings of lines that lie hundreds of cm<sup>-1</sup> away. Above 500 K the programs use one factor for these wings, $e^{-d/600}$, with the distance $d$ in cm<sup>-1</sup>. Few measurements exist for such hot steam, so the factor needs a test on each of them.
+
+**What it tests.** The test calculates the absorption of pure steam at 34 wavenumbers beside the bands at 6.3 µm and 2.7 µm, at 575, 675, 775 and 875 K. It takes off the lines within 30 cm<sup>-1</sup>. The rest comes from the far wings. It grows with the square of the density, because an absorbing molecule needs a partner that collides with it, so the test divides it by this square.
+
+**How we know the right answer.** Hartmann et al. (1993)[^cite-hartmann1993] measured steam up to 900 K and 70 atm and give 104 values in their Tables 1 to 3. The length of 600 cm<sup>-1</sup> was chosen with the band strength in the next case, not with these values.
+
+**Why it matters.** A surface at 1000 K radiates strongly near 2500 cm<sup>-1</sup>, in the gap between these two bands. The far wings decide how much of this heat passes through the steam.
+
+![Absorption by the far wings of steam at 675 K beside two bands: measured, the new law and a Lorentz line without a factor](../assets/validation/h2o_far_wings.svg#only-light)
+![Absorption by the far wings of steam at 675 K beside two bands: measured, the new law and a Lorentz line without a factor](../assets/validation/h2o_far_wings_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the wavenumber, on the left above the band at 6.3 µm and on the right above the band at 2.7 µm. The vertical axis is the absorption by the far wings on a logarithmic scale, in cm<sup>-1</sup> for a gas of 1 amagat (the density at 273.15 K and 1 atm). The dots are measured at 675 K. The solid line is the law of the programs, the dashed line a Lorentz line without a factor. Lines cut at 25 cm<sup>-1</sup> would give 0. A pass means that the typical factor between the solid line and the dots of all temperatures is below 1.6.
+
+**Known limit.** The law is up to 3.2 times too strong close to the band at 6.3 µm. The measured values are uncertain there too: the authors note that an error of 10 % in the nearby lines would change them by about 50 %. In the gap from 2400 to 2600 cm<sup>-1</sup> it is 14 % too strong on average, and beside the band at 2.7 µm 2 %.
+
+??? info "Test details"
+    - Reference: Hartmann et al. (1993), Tables 1 to 3; data in `spectraltools/tests/data/hartmann1993_tables.csv`
+    - Tolerance: 1.6 for the typical factor, the exponential of the root mean square of ln(calculated / measured) over 104 values. The new law gives 1.51. A Lorentz line without a factor gives 2.98, and the test asserts that it fails.
+    - Calculation: 20 amagat; the shape for pure H<sub>2</sub>O; the pressure for the width from the ideal gas law
+    - Test id: `spectraltools/tests/test_validation.py::test_far_wings_of_hot_steam`
+    - Command, once, in the folder `spectraltools`: `python Tsum_lines.py H2O output/H2O_sums.npz --processes 8`
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_far_wings_of_hot_steam -m reference_pinned`
+
+---
+
 ## Steam at 673 K and 70 to 400 bar
 
-**Why this check exists.** Few measurements show how a line of water vapour absorbs far from its centre in hot, dense gas. The programs use one factor for all temperatures above 500 K. This case tests the total strength of a band of dense steam, which falls when the wings carry strength out of the band.
+**Why this check exists.** The far wings carry strength out of a band. At 400 bar this is a measurable part of the whole band, so its total strength tests the same factor in much denser steam.
 
 **What it tests.** The strength of a band is the area below its absorption cross-section. The test calculates it for the band of H<sub>2</sub>O at 1.4 µm (6200 to 7800 cm<sup>-1</sup>), at 673 K and 34 pressures from 70 to 400 bar. As in the experiment, only the absorption above the value at 7800 cm<sup>-1</sup> counts, so strength that the wings carry away is lost. The test divides each strength by the strength at 70 bar.
 
@@ -117,4 +144,6 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-dammann2024]: M. Dammann, R. Weber, A. Fateev, S. Clausen, M. Alberti, T. Kolb, M. Mancini, *[Thermal radiation at high-temperature and high-pressure conditions: Validation of HITEMP-2010 for carbon dioxide](https://doi.org/10.1016/j.jqsrt.2024.109121)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 329, 109121, 2024. [SciX](https://scixplorer.org/abs/2024JQSRT.32909121D/abstract).
+[^cite-westlye2022]: F. R. Westlye, B. A. K. Hartz, A. Ivarsson, A. Fateev, S. Clausen, *[Evaluation of spectral radiative properties of gases in high-pressure combustion](https://doi.org/10.1016/j.jqsrt.2022.108089)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 280, 108089, 2022. [SciX](https://scixplorer.org/abs/2022JQSRT.28008089W/abstract).
+[^cite-hartmann1993]: J. M. Hartmann, M. Y. Perrin, Q. Ma, R. H. Tipping, *[The infrared continuum of pure water vapor: Calculations and high-temperature measurements](https://doi.org/10.1016/0022-4073(93)90010-F)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 49, 675-691, 1993. [SciX](https://scixplorer.org/abs/1993JQSRT..49..675H/abstract).
 [^cite-jin2003]: Y. Jin, S. Ikawa, *[Near-infrared spectroscopic study of water at high temperatures and pressures](https://doi.org/10.1063/1.1628667)*, The Journal of Chemical Physics, 119, 12432-12438, 2003. [SciX](https://scixplorer.org/abs/2003JChPh.11912432J/abstract).

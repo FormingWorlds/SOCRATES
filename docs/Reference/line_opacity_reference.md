@@ -54,7 +54,7 @@ What is the source of each wing factor? Outside the temperatures in this table, 
 | CO<sub>2</sub> | measured in CO<sub>2</sub> | 200 to 750 K | Chaverot et al. (2025)[^cite-chaverot2025], Tables 1 to 3 |
 | CO | measured in CO | 292 K | Brodbeck et al. (1994)[^cite-brodbeck1994], Table I |
 | CH<sub>4</sub> | measured in CO<sub>2</sub> at room temperature | calculated for 200 to 400 K | Tran et al. (2022)[^cite-tran2022], Eq. 5 |
-| H<sub>2</sub>O above 500 K | $e^{-d/600}$ | | a weak test on spectra of steam at 673 K |
+| H<sub>2</sub>O above 500 K | $e^{-d/600}$ | 575 to 875 K | tested on Hartmann et al. (1993)[^cite-hartmann1993], Tables 1 to 3: [far wings of steam](../Validation/line_opacities.md#far-wings-of-steam-at-575-to-875-k) |
 | O<sub>3</sub> | none: a line ends at 40 cm<sup>-1</sup> | | only for cold, thin gas |
 | other gases | $e^{-d/40}$ | | no measurement; close to CO, CO<sub>2</sub> and CH<sub>4</sub> |
 
@@ -112,4 +112,5 @@ The tables of all pairs of gases start at 100 K when the file has H<sub>2</sub>O
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-chaverot2025]: G. Chaverot, M. Turbet, H. Tran, J.-M. Hartmann, A. Campargue, D. Mondelain, E. Bolmont, *[SpeCT: A state-of-the-art tool to calculate correlated-k tables and continua of CO2-H2O-N2 gas mixtures](https://doi.org/10.1051/0004-6361/202555762)*, Astronomy & Astrophysics, 702, A137, 2025. [SciX](https://scixplorer.org/abs/2025A%26A...702A.137C/abstract).
+[^cite-hartmann1993]: J. M. Hartmann, M. Y. Perrin, Q. Ma, R. H. Tipping, *[The infrared continuum of pure water vapor: Calculations and high-temperature measurements](https://doi.org/10.1016/0022-4073(93)90010-F)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 49, 675-691, 1993. [SciX](https://scixplorer.org/abs/1993JQSRT..49..675H/abstract).
 [^cite-tran2022]: H. Tran, J. Vander Auwera, T. Bertin, W. Fakhardji, O. Pirali, J.-M. Hartmann, *[Absorption of methane broadened by carbon dioxide in the 3.3 µm spectral region: From line centers to the far wings](https://doi.org/10.1016/j.icarus.2022.115093)*, Icarus, 384, 115093, 2022. [SciX](https://scixplorer.org/abs/2022Icar..38415093T/abstract).

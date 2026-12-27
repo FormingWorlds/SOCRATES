@@ -218,6 +218,54 @@ def test_spectra_of_hot_dense_co2(validation_plot):
     assert np.max(rms["today"]) > tolerance
 
 
+def test_far_wings_of_hot_steam(validation_plot):
+    """The absorption between the bands of steam at 575 to 875 K has the size that Hartmann et al. (1993, tables 1 to 3) measured.
+
+    As in the paper, Lorentz lines within 30 cm-1 are taken off, and the rest is divided by the square of the density. The
+    typical factor between law and measurement is the exponential of the root mean square of ln(law / measurement).
+    """
+    path = Path(utils.dirs["output"], "H2O_sums.npz")
+    if not path.exists():
+        pytest.skip("needs output/H2O_sums.npz: python Tsum_lines.py H2O output/H2O_sums.npz")
+    nu, temperature, measured = np.loadtxt(DATA / "hartmann1993_tables.csv", delimiter=",", skiprows=3, unpack=True)
+    amagats, tolerance, curves = 20.0, 1.6, {}
+
+    def lorentz(distance, pressure, t):
+        return wings.lorentz(distance, wings.half_width(wings.GASES["H2O"], pressure, t, 1.0))
+
+    def near(distance, pressure, t):
+        return np.where(distance <= 30, lorentz(distance, pressure, t), 0)
+
+    calculated = {"new": np.zeros(len(nu)), "Lorentz": np.zeros(len(nu))}
+    for t in np.unique(temperature):
+        with np.load(path) as sums:
+            strength = strength_at(sums, t)
+        pressure, at = amagats * wings.ATM * t / 273.15, temperature == t  # ideal gas
+        grid_nu, lines_near = cross_section("H2O", strength, pressure, t, near)
+        for law, shapes in (("new", None), ("Lorentz", lorentz)):
+            far = (cross_section("H2O", strength, pressure, t, shapes)[1] - lines_near) * LOSCHMIDT / amagats
+            calculated[law][at] = np.interp(nu[at], grid_nu, far)
+            curves[t, law] = far
+    factor = {law: np.exp(np.sqrt(np.mean(np.log(c / (measured * 1e-5)) ** 2))) for law, c in calculated.items()}
+
+    def figure():
+        fig, axes = plt.subplots(1, 2, figsize=(8, 3.8), sharey=True, layout="constrained")
+        for ax, (low, high) in zip(axes, ((2060, 2620), (4080, 4600))):
+            show = slice(round(low / lines.BIN), round(high / lines.BIN), 800)
+            at = (temperature == 675) & (nu > low) & (nu < high)
+            ax.plot(nu[at], measured[at] * 1e-5, "o", ms=4, label="measured")
+            ax.plot(grid_nu[show], curves[675.0, "new"][show], label="new law")
+            ax.plot(grid_nu[show], curves[675.0, "Lorentz"][show], "--", label="Lorentz line without a factor")
+            ax.set(yscale="log", ylim=(1e-5, 2e-3), xlabel="wavenumber [cm$^{-1}$]")
+        axes[0].set_ylabel("far wings [cm$^{-1}$ amagat$^{-2}$]")
+        fig.legend(*axes[1].get_legend_handles_labels(), loc="outside lower center", ncols=3)
+        return fig
+
+    validation_plot(figure, "h2o_far_wings")
+    assert factor["new"] < tolerance
+    assert factor["Lorentz"] > tolerance
+
+
 def test_band_strength_of_dense_steam(validation_plot):
     """The band of H2O at 7000 cm-1 loses strength from 70 to 400 bar as Jin and Ikawa (2003, fig. 4) measured at 673 K.
 
