@@ -14,6 +14,7 @@ import src.spectral as spectral
 import src.utils as utils
 import src.wings as wings
 import Tmake_spectralfile_lines as make
+import Tupload_zenodo
 from src.lines import BIN
 
 PROUDSPIRE = json.loads((Path(__file__).parent / "data" / "proudspire_axes.json").read_text())
@@ -96,6 +97,19 @@ def test_step_of_the_wavenumbers_is_checked(small_grid):
 def test_gas_that_is_named_twice_is_refused(small_grid):
     with pytest.raises(ValueError, match="twice"):
         make.main("t", 4, ["CO2", "CO2"], jobs=1, threads=1)
+
+
+def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
+    caplog.set_level("INFO")
+    make.log_settings("Test", 64, ["H2O", "O3"])
+    others = ["SOCRATES version: 2606", "SOCRATES git hash: abc", "line absorption: H2O O3"]  # from other functions
+    path = tmp_path / "Test_Tmake_spectralfile_20260101T000000.log"
+    path.write_text("\n".join([*caplog.messages, *others]))
+    info = Tupload_zenodo.parse_log(path)
+    assert info.gases == [("H2O", "ExoMol-POKAZATEL", "1.00e+06"), ("O3", "HITRAN", "1.00e+06")]
+    assert (info.alias, info.nband, info.n_gases, info.method, info.n_tp) == ("Test", 64, 2, 3, 18 * 57)
+    assert (info.numin, info.numax, info.dnu, info.masspath) == ("10.000", "50000.000", "0.025", "1.00e+03")
+    assert info.uv is False and info.drops_param is True
 
 
 def test_missing_file_is_named(small_grid):
