@@ -97,6 +97,62 @@ def test_band_edges_of_dense_co(tmp_path, validation_plot):
     assert np.max(np.abs(errors["today"])) > tolerance
 
 
+def strength_in_table(name, strength, pressures, temperature, shapes=None):
+    """Strength of a table and its largest change in 1 of 64 bands, as parts of the summed strength of the lines."""
+    gas, grid = wings.GASES[name], wings.Grid(len(strength))
+    edges = np.round(np.geomspace(10, 50000, 65) / lines.BIN).astype(int)
+    transformed, total, result = wings.transform(strength, gas, temperature, grid), strength.sum(), []
+    for p in pressures:
+        shape = [shapes(grid.distance, p, temperature)] if shapes else wings.line_shapes(name, gas, p, temperature, 1.0, grid)
+        widened = wings.widen(transformed, shape, grid)
+        change = np.add.reduceat(widened - strength, edges)[:-1]
+        result.append((widened.sum() / total, np.max(np.abs(change)) / total))
+    return np.transpose(result)
+
+
+def part_of_a_cut_line(pressure, temperature, end=40):
+    """Part of the strength of a Lorentz line inside a distance [cm-1], for the half width of the Proudspire files."""
+    return 2 / np.pi * np.arctan(end / (0.07 * pressure * (296 / temperature) ** 0.5))
+
+
+def test_table_keeps_the_strength_of_the_lines(validation_plot):
+    """The cross-sections of each gas hold the summed strength of its lines from 1e-5 to 10,000 bar.
+
+    Steam at 300 K counts up to 0.01 bar, as it condenses at 0.035 bar. O3 counts up to 1 bar, as its lines end at 40 cm-1.
+    """
+    files = {name: Path(utils.dirs["output"], f"{name}_sums.npz") for name in wings.GASES}
+    if not files["CO"].exists():
+        pytest.skip("needs output/CO_sums.npz: python Tsum_lines.py CO output/CO_sums.npz; other gases in the same way")
+    pressures, temperatures, tolerance = np.logspace(-5, 4, 10), (300.0, 1000.0, 2000.0, 3000.0), 0.01
+    cut, spread = {}, []
+    for name, path in ((n, p) for n, p in files.items() if p.exists()):
+        with np.load(path) as sums:
+            strength = sums["strength"][:, np.searchsorted(sums["temperatures"], temperatures)].T.astype(float)
+        for t, s in zip(temperatures, strength):
+            valid = pressures < (0.03 if (name, t) == ("H2O", 300.0) else 3 if name == "O3" else np.inf)
+            if s.any():  # no level of N2 is populated in cold gas
+                kept, change = strength_in_table(name, s, pressures[valid], t)
+                assert np.max(np.abs(kept - 1)) < tolerance, f"{name} at {t:.0f} K"
+                assert np.max(change[pressures[valid] < 3]) < tolerance, f"{name} at {t:.0f} K"
+                spread.append(np.pad(kept, (0, np.sum(~valid)), constant_values=np.nan))
+            if name == "CO":
+                cut[t] = strength_in_table(name, s, pressures, t, table_of_today)[0]
+                assert cut[t] == pytest.approx(part_of_a_cut_line(pressures, t), abs=1e-3)
+
+    def figure():
+        fig, ax = plt.subplots(figsize=(7, 3.8), layout="constrained")
+        ax.plot(pressures, np.nanmin(spread, axis=0), label="new law, all gases")
+        fine = np.logspace(-1, 4, 100)
+        for t, style in ((300.0, "--"), (3000.0, ":")):
+            line, = ax.plot(fine, part_of_a_cut_line(fine, t), style, label=f"cut line, {t:.0f} K")
+            ax.plot(pressures[4:], cut[t][4:], "o", ms=5, color=line.get_color())
+        ax.set(xscale="log", xlim=(0.07, 1.4e4), ylim=(0, 1.08), xlabel="pressure [bar]", ylabel="part of the line strength")
+        fig.legend(loc="outside lower center", ncols=3)
+        return fig
+
+    validation_plot(figure, "strength_of_lines")
+
+
 def measured_spectra():
     """Measured spectra of CO2 (Dammann et al. 2024, doi:10.1016/j.jqsrt.2024.109121), from the supplement of the paper."""
     url = "https://ars.els-cdn.com/content/image/1-s2.0-S0022407324002280-mmc1.zip"

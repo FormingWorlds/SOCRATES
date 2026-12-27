@@ -10,6 +10,33 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ---
 
+## Strength of each gas at all pressures
+
+**Why this check exists.** A molecule absorbs a fixed amount of light when we add up all wavenumbers. Pressure spreads this strength over a wider range, but takes none of it away. A table whose lines end too early loses strength: at 1000 bar a third or more, at 10,000 bar about nine tenths.
+
+**What it tests.** The test makes the cross-sections of each gas at 10 pressures from 10<sup>-5</sup> to 10<sup>4</sup> bar and at 300, 1000, 2000 and 3000 K, and adds them up over all wavenumbers. It divides the result by the sum of the strengths in the line list. It also compares the strength in each of 64 bands.
+
+**How we know the right answer.** The right value is 1 at each pressure. For the lines that end at 40 cm<sup>-1</sup> the loss follows from the Lorentz shape: a line with the half width $y$ keeps the part $(2/\pi)\arctan(40\,\mathrm{cm^{-1}}/y)$. The test asserts that its own sum gives this value too, so it finds a loss when there is one.
+
+**Why it matters.** At the surface of a magma ocean the pressure can be hundreds or thousands of bars. A gas with too little strength lets too much heat through.
+
+![Part of the line strength that the tables hold against the pressure: the new law for all gases, and lines cut at 40 cm-1 at 300 K and 3000 K](../assets/validation/strength_of_lines.svg#only-light)
+![Part of the line strength that the tables hold against the pressure: the new law for all gases, and lines cut at 40 cm-1 at 300 K and 3000 K](../assets/validation/strength_of_lines_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the pressure, the vertical axis the part of the strength that the table holds. The solid line is the lowest value of all gases and temperatures with the shape of the programs. The dashed and the dotted line are the analytical loss of a line that ends at 40 cm<sup>-1</sup>, with the width of the Proudspire files; the dots on them are the sums of the test. A pass means that the solid line stays within 0.01 of 1.
+
+**Known limit.** Two gases count only where their table is meant for them: water vapour at 300 K up to 0.01 bar, because it condenses at 0.035 bar, and O<sub>3</sub>, whose lines end at 40 cm<sup>-1</sup>, up to 1 bar.
+
+??? info "Test details"
+    - Reference: the sum of the strengths in the line lists, and the integral of the Lorentz shape
+    - Tolerance: 0.01 of the strength at each pressure, and in each band a change of at most 0.01 of the total strength up to 1 bar. At higher pressure the wings move strength between the bands.
+    - Calculation: 0 to 52,000 cm<sup>-1</sup>; each gas with a file `output/<gas>_sums.npz`, at least CO
+    - Test id: `spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines`
+    - Command, for each gas, in the folder `spectraltools`: `python Tsum_lines.py CO output/CO_sums.npz`
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines -m reference_pinned`
+
+---
+
 ## Edges of a CO band at 70 bar
 
 **Why this check exists.** At high pressure the far wings of thousands of lines add up and move the edges of a band. With wings that are cut the band is too narrow, and the gas lets too much heat through. With plain Lorentz wings it is far too wide.
