@@ -55,11 +55,11 @@ GASES = {
     "H2O": Gas(18.0153, 0.400, 0.70, "water", 600.0, foreign_width=0.10),  # ExoMol self file; other gases: 0.06 to 0.13
     "H2":  Gas(2.01588, 0.002, 0.90),        # Avetisov et al. 2019, doi:10.3390/s19235313; Herring et al. 1986
     "CO2": Gas(44.0100, 0.094, 0.68, "co2"),  # ExoMol self file
-    "CO":  Gas(28.0106, 0.067, 0.73, "co"),   # exponent: Devi et al. 2012, doi:10.1016/j.jqsrt.2012.02.024
+    "CO":  Gas(28.0106, 0.067, 0.73, "co"),   # exponent: Devi et al. 2012, doi:10.1016/j.jqsrt.2012.02.010
     "O2":  Gas(31.9988, 0.048, 0.79),        # exponent: Drouin et al. 2017, doi:10.1016/j.jqsrt.2016.03.037
     "O3":  Gas(47.9982, 0.076, 0.74, "cut"),  # in air, as O3 is a trace gas
     "CH4": Gas(16.0430, 0.076, 0.84, "ch4"),  # exponent: Richard et al. 2023, arXiv:2307.00810
-    "SO2": Gas(64.0628, 0.414, 0.85),        # exponent: Suleiman et al. 1996, JGR 101, 4623
+    "SO2": Gas(64.0628, 0.414, 0.85),        # exponent: Suleiman et al. 1996, doi:10.1029/95JE03728 (in CO2)
     "OCS": Gas(60.0750, 0.159, 0.66),        # exponent: Jellali et al. 2016, doi:10.1016/j.jms.2016.08.014
     "S2":  Gas(64.1300, 0.07, 0.50),         # no measurement; default values of ExoMol
     "H2S": Gas(34.0810, 0.159, 0.75),        # exponent: that of air in HITRAN2016
@@ -248,7 +248,7 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
         return out
 
     n_t = len(temperatures)
-    ds = netcdf.create_ncdf(str(nc_path), f"LBL absorption cross-sections for {name} from ExoMol lines",
+    ds = netcdf.create_ncdf(str(nc_path), f"LBL absorption cross-sections for {name} with all lines",
                             np.repeat(pressures, n_t), np.tile(temperatures, len(pressures)),
                             np.arange(first, last + 1) * STEP * 100, fractions if len(fractions) > 1 else None)
     with ds, ThreadPoolExecutor(threads) as pool:
