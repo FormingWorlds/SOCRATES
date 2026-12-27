@@ -13,7 +13,7 @@ from netCDF4 import Dataset
 import src.spectral as spectral
 import src.utils as utils
 import src.water_continuum as water_continuum
-from src.lines import TEMPERATURES
+from src.lines import LISTS, TEMPERATURES
 from src.wings import GAS_FRACTIONS, STEP
 from Tmake_crosssections import PRESSURES
 
@@ -36,6 +36,7 @@ def check_file(path, gas:str):
     with Dataset(path) as ds:
         if f" for {gas} " not in ds.title:
             raise ValueError(f"{path} holds '{ds.title}', not {gas}")
+        log.info("    %s, %s", ds.title, getattr(ds, "line_shape", "unknown line shape"))
         for name, want in [("p_calc", np.repeat(PRESSURES, len(TEMPERATURES)) * 1e5), ("t_calc", np.tile(TEMPERATURES, len(PRESSURES)))]:
             got = ds[name][:]
             if got.shape != want.shape or not np.allclose(got, want, rtol=1e-6):
@@ -46,6 +47,24 @@ def check_file(path, gas:str):
         fractions = tuple(np.round(ds["gas_frac"][:].tolist(), 6)) if "gas_frac" in ds.variables else None
         if fractions != GAS_FRACTIONS.get(gas):
             raise ValueError(f"{path} has the gas fractions {fractions}, not {GAS_FRACTIONS.get(gas)}")
+
+
+def log_settings(alias:str, nband:int, gases:list):
+    """Write the settings into the log, in the form of Tmake_spectralfile.py that Tupload_zenodo.py reads."""
+    log.info("Parameters")
+    log.info("    source:   lines")
+    log.info("    gases:    (N=%d)", len(gases))
+    for gas in gases:
+        source = f"ExoMol-{LISTS[gas].name}" if gas in LISTS else "HITRAN"
+        log.info("           %6s from %-8s maxpath %.2e kg/m2", gas, source, MAXPATH_LINES)
+    log.info("    alias:    %s", alias)
+    log.info("    nband:    %d", nband)
+    log.info("    numin, numax, dnu : %.3f, %.3f, %.3f cm-1", NUMIN, NUMAX, STEP)
+    log.info("    method:   %d", BAND_METHOD)
+    log.info("    masspath: %.2e kg/m2", spectral.CCORRK_MAXPATH)
+    log.info("    UV:       False")
+    log.info("    n_tp:     %d", len(PRESSURES) * len(TEMPERATURES))
+    log.info("    drops:    %s", "H2O" in gases)
 
 
 def main(alias:str, nband:int, gases:list, jobs:int, threads:int) -> str:
@@ -69,6 +88,7 @@ def main(alias:str, nband:int, gases:list, jobs:int, threads:int) -> str:
     """
     if len(set(gases)) < len(gases):
         raise ValueError(f"A gas is named twice: {gases}")
+    log_settings(alias, nband, gases)
     files = {gas: os.path.join(utils.dirs["output"], f"{alias}_{gas}.nc") for gas in gases}
     for gas, path in files.items():
         if not os.path.exists(path):
@@ -104,7 +124,8 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=4, help="Fits at the same time")
     parser.add_argument("--threads", type=int, default=4, help="Threads of each fit")
     args = parser.parse_args()
-    logfile = utils.setup_logger("Tmake_spectralfile_lines")
+    logfile = utils.setup_logger("Tmake_spectralfile")  # The release programs look for this name
     utils.checkenv()
+    log.info("Spectral Tools Wizard (version %s)", utils.__version__)
     main(args.alias, args.nband, args.gases, args.jobs, args.threads)
     utils.move_log_to_output(logfile, alias=args.alias)
