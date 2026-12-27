@@ -44,7 +44,7 @@ class Gas:
     """Molar mass [g mol-1], half widths at 296 K [cm-1 atm-1], their exponent of temperature, and the law of the wing."""
 
     molar_mass: float
-    width: float                 # in its own gas
+    width: float                 # in its own gas; of a trace gas in air
     exponent: float
     wing: str = "exp"            # exp: exp(-d / length); co2, co, ch4: measured factors; water; cut: ends at 40 cm-1
     length: float = 40.0         # [cm-1]
@@ -53,21 +53,22 @@ class Gas:
 
 # Molar masses as in gas_list_pcf.F90, in the order of the gases of the PROTEUS spectral files.
 # Widths: mean of the self widths of HITRAN2016 at 296 K, weighted with the strength of the lines, where no source is named.
+# O3, NH3 and HCN are trace gases: they have the same mean of the widths in air.
 GASES = {
     "H2O": Gas(18.0153, 0.400, 0.70, "water", 600.0, foreign_width=0.10),  # ExoMol self file; other gases: 0.06 to 0.13
     "H2":  Gas(2.01588, 0.002, 0.90),        # Avetisov et al. 2019, doi:10.3390/s19235313; Herring et al. 1986
     "CO2": Gas(44.0100, 0.094, 0.68, "co2"),  # ExoMol self file
     "CO":  Gas(28.0106, 0.067, 0.73, "co"),   # exponent: Devi et al. 2012, doi:10.1016/j.jqsrt.2012.02.010
     "O2":  Gas(31.9988, 0.048, 0.79),        # exponent: Drouin et al. 2017, doi:10.1016/j.jqsrt.2016.03.037
-    "O3":  Gas(47.9982, 0.076, 0.74, "cut"),  # in air, as O3 is a trace gas
+    "O3":  Gas(47.9982, 0.076, 0.74, "cut"),  # in air
     "CH4": Gas(16.0430, 0.076, 0.84, "ch4"),  # exponent: Richard et al. 2023, arXiv:2307.00810
     "SO2": Gas(64.0628, 0.414, 0.85),        # exponent: Suleiman et al. 1996, doi:10.1029/95JE03728 (in CO2)
     "OCS": Gas(60.0750, 0.159, 0.66),        # exponent: Jellali et al. 2016, doi:10.1016/j.jms.2016.08.014
     "S2":  Gas(64.1300, 0.07, 0.50),         # no measurement; default values of ExoMol
     "H2S": Gas(34.0810, 0.159, 0.75),        # exponent: that of air in HITRAN2016
     "N2":  Gas(28.0134, 0.047, 0.53),        # exponent: Kliewer et al. 2012, doi:10.1007/s00340-012-5037-2
-    "NH3": Gas(17.0306, 0.443, 1.00),        # exponent: Devaraj et al. 2011, doi:10.1016/j.icarus.2010.12.010
-    "HCN": Gas(27.0253, 0.916, 0.32),        # exponent: Jellali et al. 2016
+    "NH3": Gas(17.0306, 0.090, 0.72),        # in air
+    "HCN": Gas(27.0253, 0.107, 0.80),        # in air
 }
 
 

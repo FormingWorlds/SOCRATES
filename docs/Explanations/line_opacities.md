@@ -166,6 +166,7 @@ Where is the result not reliable?
 - **Other absorbers of visible light are missing:** sodium, potassium, SiO, free electrons, and pairs of CO molecules. Above 100 bar of hot gas they can decide how much heat a magma ocean loses, so the file probably gives too much heat loss there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
 - **O<sub>3</sub> above 400 K is not reliable.** HITRAN holds the lines of cold gas only.
+- **Each gas except H<sub>2</sub>O has one width.** A line is wider when the molecules collide with their own kind: 4 times for SO<sub>2</sub>, 5 times for NH<sub>3</sub> and 9 times for HCN, compared with air. The file has the width in air for O<sub>3</sub>, NH<sub>3</sub> and HCN, and that of the pure gas for the others. So a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS in cold gas absorbs too much: at 500 K it acts like up to 1.7 times more gas. An atmosphere made of NH<sub>3</sub> or HCN absorbs too little.
 - **S<sub>2</sub> has no measured width,** and H<sub>2</sub>S has the exponent of its lines in air.
 - **Line mixing** (collisions that move strength between lines) is only in the measured factors of CO<sub>2</sub>, CO and CH<sub>4</sub>.
 

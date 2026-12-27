@@ -20,7 +20,7 @@ The axes are fixed: 18 pressures from 10<sup>-5</sup> to 10<sup>4</sup> bar, 57 
 
 ## Gases
 
-The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, changes with temperature as $(296\,\mathrm{K}/T)^n$. "Wing" names the factor that the Lorentz shape gets at the distance $d$ from the line [cm<sup>-1</sup>].
+The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind (for O<sub>3</sub>, NH<sub>3</sub> and HCN: in air), changes with temperature as $(296\,\mathrm{K}/T)^n$. "Wing" names the factor that the Lorentz shape gets at the distance $d$ from the line [cm<sup>-1</sup>].
 
 | Gas | Line list | $\gamma$ [cm<sup>-1</sup> atm<sup>-1</sup>] | $n$ | Wing |
 |---|---|---|---|---|
@@ -36,10 +36,11 @@ The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, 
 | S<sub>2</sub> | Gomez | 0.07 | 0.50 | $e^{-d/40}$ |
 | H<sub>2</sub>S | AYT2 | 0.159 | 0.75 | $e^{-d/40}$ |
 | N<sub>2</sub> | WCCRMT | 0.047 | 0.53 | $e^{-d/40}$ |
-| NH<sub>3</sub> | CoYuTe | 0.443 | 1.00 | $e^{-d/40}$ |
-| HCN | Harris | 0.916 | 0.32 | $e^{-d/40}$ |
+| NH<sub>3</sub> | CoYuTe | 0.09 | 0.72 | $e^{-d/40}$ |
+| HCN | Harris | 0.107 | 0.80 | $e^{-d/40}$ |
 
-- H<sub>2</sub>O has a second width of 0.1 cm<sup>-1</sup> atm<sup>-1</sup> for collisions with other gases. The width of O<sub>3</sub> is that in air.
+- H<sub>2</sub>O has a second width of 0.1 cm<sup>-1</sup> atm<sup>-1</sup> for collisions with other gases.
+- O<sub>3</sub>, NH<sub>3</sub> and HCN are trace gases in most atmospheres, so they have the width in air. Each other gas has one width, that of the pure gas: [Limits](../Explanations/line_opacities.md#limits) says what this does to a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS.
 - The lists come from [ExoMol](https://www.exomol.com), that of O<sub>3</sub> from [HITRAN](https://hitran.org).
 - CH<sub>4</sub> has two lists: [Methane: two lists](../Explanations/line_opacities.md#methane-two-lists) says which one counts where. The file `06_HITEMP2020.par.bz2` needs a free account at [HITEMP](https://hitran.org/hitemp/). Its partition function is that of MM, [`12C-1H4__MM.pf`](https://www.exomol.com/db/CH4/12C-1H4/MM/12C-1H4__MM.pf): the table of HITRAN ends at lower temperature. The program also keeps the sum of each list, in `<result>_MM.npz` and `<result>_HITEMP2020.npz`.
 - `LISTS` in `src/lines.py` and `GASES` in `src/wings.py` hold these values, with the source of each width and exponent in a comment.
