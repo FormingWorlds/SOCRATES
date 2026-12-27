@@ -1,6 +1,6 @@
 # Opacity of a gas from its line list
 
-In this tutorial you turn the line list of carbon monoxide into a spectral file. CO has a short list of 609,470 lines, so the first three steps take a minute. The same commands work for the other gases of the [reference table](../Reference/line_opacity_reference.md#gases); only O<sub>3</sub> also needs two files from HITRAN (option `--hitran` of the first program).
+In this tutorial you turn the line list of carbon monoxide into a spectral file. CO has a short list of 609,470 lines, so the first three steps take a minute. The same commands work for the other gases of the [reference table](../Reference/line_opacity_reference.md#gases); only O<sub>3</sub> and CH<sub>4</sub> also need a line file and a partition function (option `--hitran` of the first program).
 
 You need a compiled SOCRATES (see [Installation](../How-to/installation.md)), an internet connection, and the Python packages `numpy`, `scipy`, `pandas`, `netCDF4` and `matplotlib`. Start in the folder of SOCRATES:
 

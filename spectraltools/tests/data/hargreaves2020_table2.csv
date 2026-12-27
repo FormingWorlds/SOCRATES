@@ -1,0 +1,21 @@
+# Strength of all lines of 12CH4 in HITEMP2020, for natural methane: Hargreaves et al. (2020), ApJS 247, 55, doi:10.3847/1538-4365/ab7a1a
+# Limit: highest wavenumber of the sum (their Table 1). Strength: total of Table 2 [1e-17 cm per molecule]
+temperature_K,limit_cm-1,strength_1e-17_cm
+300,13400,1.773
+400,13400,1.776
+500,13400,1.782
+600,13400,1.789
+700,13400,1.800
+800,13400,1.813
+900,12600,1.829
+1000,12600,1.851
+1100,12000,1.878
+1200,11200,1.908
+1300,10700,1.939
+1400,9500,1.962
+1500,9500,1.970
+1600,8000,1.959
+1700,8000,1.929
+1800,8000,1.879
+1900,6600,1.802
+2000,6600,1.715

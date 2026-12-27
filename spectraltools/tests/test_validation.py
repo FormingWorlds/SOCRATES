@@ -164,7 +164,8 @@ def test_tables_of_another_program(validation_plot):
     edges, tolerance = np.geomspace(200, 33000, 41), {1000.0: 0.04, 2000.0: 0.02, 3000.0: 0.02}
     cells, widths, means = np.round(edges / lines.BIN).astype(int), np.diff(edges), {}
     for name, t, *other in table:
-        sums_path, t = Path(utils.dirs["output"], f"{name}_sums.npz"), float(t)
+        lists = "_MM" if name == "CH4" else ""  # ExoMolOP uses this list alone
+        sums_path, t = Path(utils.dirs["output"], f"{name}_sums{lists}.npz"), float(t)
         if not sums_path.exists():
             continue
         with np.load(sums_path) as sums:
@@ -190,6 +191,48 @@ def test_tables_of_another_program(validation_plot):
         return fig
 
     validation_plot(figure, "exomolop_band_means")
+
+
+def test_two_lists_of_methane(validation_plot):
+    """HITEMP2020 has the strength that its authors publish, and MM agrees with it at 1000 K but not in hotter gas."""
+    paths = {name: Path(utils.dirs["output"], f"CH4_sums_{name}.npz") for name in ("MM", "HITEMP2020")}
+    if not all(path.exists() for path in paths.values()):
+        pytest.skip("needs both lists of CH4: python Tsum_lines.py CH4 output/CH4_sums.npz --hitran 06_HITEMP2020.par.bz2 12C-1H4__MM.pf")
+    strength = {}
+    for name, path in paths.items():
+        with np.load(path) as sums:
+            strength[name], temperatures = sums["strength"], sums["temperatures"]
+    column = {t: j for j, t in enumerate(temperatures)}
+    for t, limit, published in np.loadtxt(DATA / "hargreaves2020_table2.csv", delimiter=",", skiprows=3):
+        if t in column:
+            total = strength["HITEMP2020"][:round(limit / lines.BIN), column[t]].sum(dtype=float)
+            assert total * 1e17 == pytest.approx(published, rel=0.05), f"{t:.0f} K"
+
+    edges, shown = np.arange(400, 12001, 200), (1000, 1300, 2000)
+    cells = np.round(edges / lines.BIN).astype(int)
+    at_shown = {name: values[:cells[-1] + 1, [column[t] for t in shown]].astype(float) for name, values in strength.items()}
+    in_ranges = {name: np.add.reduceat(values, cells)[:-1] for name, values in at_shown.items()}
+    ratio = in_ranges["HITEMP2020"] / in_ranges["MM"]
+    main, red = in_ranges["MM"][:, 0] > 1e-3 * in_ranges["MM"][:, 0].sum(), edges[:-1] < lines.HITEMP_RED[0]
+    assert np.all(np.abs(ratio[main, 0] - 1) < 0.1)  # the lists agree in cooler gas
+    assert np.median(ratio[red, 2]) > 1.3 and np.median(ratio[~red, 2]) < 0.9  # hot gas: each list where it has more lines
+
+    def figure():
+        fig, (top, bottom) = plt.subplots(2, 1, figsize=(7, 5.4), layout="constrained")
+        window = slice(round(4500 / lines.BIN), round(5300 / lines.BIN), round(20 / lines.BIN))
+        for name, style in (("HITEMP2020", "-"), ("MM", "--")):
+            mean = smooth(at_shown[name][:, 1], 20) / lines.BIN
+            top.plot(np.arange(len(mean))[window] * lines.BIN, mean[window], style, label=name)
+        top.set(yscale="log", ylabel="strength per cm$^{-1}$\n[cm$^2$], 1300 K")
+        for j, style in enumerate((":", "--", "-")):
+            bottom.stairs(ratio[:, j], edges, ls=style, lw=1.5, baseline=None, color=f"C{j + 2}", label=f"{shown[j]} K")
+        bottom.set(yscale="log", yticks=(0.5, 1, 2, 5), yticklabels=("0.5", "1", "2", "5"), ylabel="HITEMP2020 / MM", xlabel="wavenumber [cm$^{-1}$]")
+        for ax in (top, bottom):
+            ax.minorticks_off()
+            ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5))
+        return fig
+
+    validation_plot(figure, "ch4_line_lists")
 
 
 def measured_spectra():

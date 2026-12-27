@@ -43,7 +43,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **What it tests.** The test compares the mean cross-section in 40 bands from 200 to 33,000 cm<sup>-1</sup>, at 1 bar and at 1000, 2000 and 3000 K, for H<sub>2</sub>O, CO<sub>2</sub>, SO<sub>2</sub>, OCS, H<sub>2</sub>S, NH<sub>3</sub>, HCN and CH<sub>4</sub>. At 1 bar the mean over a band hardly depends on the shape of the lines, so this is a test of the line sums.
 
-**How we know the right answer.** Chubb et al. (2021)[^cite-chubb2021] published the ExoMolOP tables. They used the same line lists but another program, ExoCross. The partition function of SO<sub>2</sub> in ExoMol ends at 2000 K, so 3000 K also tests how the programs continue it.
+**How we know the right answer.** Chubb et al. (2021)[^cite-chubb2021] published the ExoMolOP tables. They used the same line lists but another program, ExoCross. For CH<sub>4</sub> the test takes the sum of the list MM alone. The partition function of SO<sub>2</sub> in ExoMol ends at 2000 K, so 3000 K also tests how the programs continue it.
 
 **Why it matters.** Without the lines whose position is uncertain, SO<sub>2</sub> has 12 % of its strength at 2000 K and OCS 10 %. An atmosphere of 10 bar of SO<sub>2</sub> above ground at 1200 K then loses about 2.5 times as much heat.
 
@@ -61,6 +61,32 @@ Each case says why it exists, what it tests, how we know the right answer, and h
     - Test id: `spectraltools/tests/test_validation.py::test_tables_of_another_program`
     - Command, for each gas, in the folder `spectraltools`: `python Tsum_lines.py SO2 output/SO2_sums.npz --processes 8`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_tables_of_another_program -m reference_pinned`
+
+---
+
+## The two lists of methane
+
+**Why this check exists.** The strength of CH<sub>4</sub> comes from two line lists: MM in cooler gas, and HITEMP2020 in hot gas below 6600 cm<sup>-1</sup>. The two files have different formats and units, and a jump from one list to the other would look like physics.
+
+**What it tests.** The test compares the sum of all lines of HITEMP2020 with the published sum, from 300 to 2000 K. It then compares the two lists with each other, in steps of 200 cm<sup>-1</sup>.
+
+**How we know the right answer.** Hargreaves et al. (2020)[^cite-hargreaves2020] made HITEMP2020 and give the strength of all its lines at 18 temperatures (their Table 2). The two lists come from independent calculations of the CH<sub>4</sub> molecule, so where neither misses lines they must agree.
+
+**Why it matters.** Between its bands CH<sub>4</sub> is almost clear. A planet with a little CH<sub>4</sub> in its atmosphere loses its heat through these windows, and a list with too few lines leaves them too open.
+
+![Strength of methane at 1300 K between two bands in both lists, and the ratio of the lists against the wavenumber at 1000, 1300 and 2000 K](../assets/validation/ch4_line_lists.svg#only-light)
+![Strength of methane at 1300 K between two bands in both lists, and the ratio of the lists against the wavenumber at 1000, 1300 and 2000 K](../assets/validation/ch4_line_lists_dark.svg#only-dark)
+
+**How to read the plot.** The upper panel shows the strength per cm<sup>-1</sup> in the weak range between two bands at 1300 K. The lower panel shows the strength of HITEMP2020 divided by that of MM. A value above 1 means that MM misses lines. A pass means that the dotted line, 1000 K, lies within 0.1 of 1 in the main bands, and that the solid line, 2000 K, lies mostly above 1.3 below 6600 cm<sup>-1</sup> and mostly below 0.9 above it.
+
+**Known limit.** HITEMP2020 uses another partition function, TIPS-2017. With that one the test gives the published sums within 0.1 % from 800 to 2000 K. With the partition function of MM, which the programs use, the sum is 3.6 % higher at 2000 K. The published sums also leave out the 1.1 % of the strength that belongs to the rarer isotopologues.
+
+??? info "Test details"
+    - Reference: Hargreaves et al. (2020), Table 2, up to the wavenumber limits of their Table 1; data in `spectraltools/tests/data/hargreaves2020_table2.csv`
+    - Tolerance: 0.05 for each sum. For the two lists: 0.1 at 1000 K in each range of 200 cm<sup>-1</sup> that holds more than 0.001 of the strength; at 2000 K a median ratio above 1.3 below 6600 cm<sup>-1</sup>, and below 0.9 from there to 12,000 cm<sup>-1</sup>
+    - Test id: `spectraltools/tests/test_validation.py::test_two_lists_of_methane`
+    - Command, once, in the folder `spectraltools`: `python Tsum_lines.py CH4 output/CH4_sums.npz --processes 8 --hitran 06_HITEMP2020.par.bz2 12C-1H4__MM.pf` (27 core hours for MM, 3 minutes for HITEMP2020)
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_two_lists_of_methane -m reference_pinned`
 
 ---
 
@@ -198,6 +224,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
 
 [^cite-chubb2021]: K. L. Chubb, M. Rocchetto, S. N. Yurchenko, M. Min, I. Waldmann, J. K. Barstow, P. Mollière, A. F. Al-Refaie, M. W. Phillips, J. Tennyson, *[The ExoMolOP database: Cross sections and k-tables for molecules of interest in high-temperature exoplanet atmospheres](https://doi.org/10.1051/0004-6361/202038350)*, Astronomy & Astrophysics, 646, A21, 2021. [SciX](https://scixplorer.org/abs/2021A%26A...646A..21C/abstract).
+[^cite-hargreaves2020]: R. J. Hargreaves, I. E. Gordon, M. Rey, A. V. Nikitin, V. G. Tyuterev, R. V. Kochanov, L. S. Rothman, *[An accurate, extensive, and practical line list of methane for the HITEMP database](https://doi.org/10.3847/1538-4365/ab7a1a)*, The Astrophysical Journal Supplement Series, 247, 55, 2020. Tables 1 and 2. [SciX](https://scixplorer.org/abs/2020ApJS..247...55H/abstract).
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-dammann2024]: M. Dammann, R. Weber, A. Fateev, S. Clausen, M. Alberti, T. Kolb, M. Mancini, *[Thermal radiation at high-temperature and high-pressure conditions: Validation of HITEMP-2010 for carbon dioxide](https://doi.org/10.1016/j.jqsrt.2024.109121)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 329, 109121, 2024. [SciX](https://scixplorer.org/abs/2024JQSRT.32909121D/abstract).
 [^cite-westlye2022]: F. R. Westlye, B. A. K. Hartz, A. Ivarsson, A. Fateev, S. Clausen, *[Evaluation of spectral radiative properties of gases in high-pressure combustion](https://doi.org/10.1016/j.jqsrt.2022.108089)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 280, 108089, 2022. [SciX](https://scixplorer.org/abs/2022JQSRT.28008089W/abstract).

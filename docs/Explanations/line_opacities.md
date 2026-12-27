@@ -121,20 +121,36 @@ Strength of all lines per molecule, divided by its value at 300 K:
 | NH<sub>3</sub> | 1.04 | 1.06 | 0.96 | 0.77 | 0.57 |
 | OCS | 0.99 | 0.96 | 0.86 | 0.71 | 0.55 |
 | SO<sub>2</sub> | 0.99 | 0.92 | 0.76 | 0.58 | 0.44 |
-| CH<sub>4</sub> | 1.04 | 1.01 | 0.79 | 0.53 | 0.35 |
-
-For CH<sub>4</sub> a second list confirms the loss. Rey et al. (2017)[^cite-rey2017] include levels of higher energy, and Hargreaves et al. (2020)[^cite-hargreaves2020] give the total strength of their list. Our list, MM, has 97 % of it at 1500 K and 79 % at 2000 K. The clear windows between the bands lose more than the average: between 3375 and 3704 cm$^{-1}$ it has 16 % of the absorption of the list HITEMP2020 at 2000 K.
+| CH<sub>4</sub>, 2 lists | 1.04 | 1.10 | 0.99 | 0.75 | 0.55 |
 
 The heat loss of a deep, dry column of one gas hardly feels this loss, because the heat leaves from the cooler layers above. If the strength of SO<sub>2</sub> is divided by the numbers in the table, 100 bar above ground at 2000 K lose 2 % less heat, and 6 % less at 3000 K (light below 8000 cm$^{-1}$).
 
-A mixture can feel it more, when a little CH<sub>4</sub> closes the clear windows of the other gases. Two planets show the range. In each, the CH<sub>4</sub> above 1300 K keeps only the share that MM has of HITEMP2020 in that band, and AGNI finds the new temperatures above ground of the same temperature:
+### Methane: two lists
+
+A mixture can feel the missing lines more, when a little CH<sub>4</sub> closes the clear windows of the other gases. The programs therefore join two lists of CH<sub>4</sub>:
+
+- **MM** (Yurchenko et al. 2024)[^cite-yurchenko2024] has 50 billion lines up to 12,000 cm$^{-1}$, but it misses lines of hot gas.
+- **HITEMP2020** (Hargreaves et al. 2020)[^cite-hargreaves2020] has 32 million lines up to 13,400 cm$^{-1}$. It packs the many weak lines of hot gas from Rey et al. (2017)[^cite-rey2017] into fewer, stronger ones. At 1900 and 2000 K its authors call it complete up to 6600 cm$^{-1}$ only.
+
+Up to 1000 K the main bands of both lists agree within 10 %. At 2000 K MM has 79 % of the strength of HITEMP2020. The clear windows between the bands lose more than the average: between 3375 and 3704 cm$^{-1}$ MM has 15 %. The programs take each list where it has more lines:
+
+| Temperature | below 6600 cm$^{-1}$ | 6800 to 12,000 cm$^{-1}$ | above 12,000 cm$^{-1}$ |
+|---|---|---|---|
+| up to 1200 K | MM | MM | HITEMP2020 |
+| from 1500 K | HITEMP2020 | MM | HITEMP2020 |
+
+Between the borders the weight moves from one list to the other in a straight line. Both lists use the partition function of MM, so only the lines change.
+
+Two planets show what MM alone would do. In each, the CH<sub>4</sub> above 1300 K keeps only the share that MM has of HITEMP2020 in that band, and AGNI finds the new temperatures above ground of the same temperature:
 
 | Planet | Outgoing heat | Net heat loss |
 |---|---|---|
 | 0.8 % CH<sub>4</sub> in CO, 58,900 bar, ground at 1858 K | +1.2 % | 580 to 665 W m$^{-2}$ (+15 %) |
 | 0.2 % CH<sub>4</sub> in CO, steam and CO<sub>2</sub>, 85,500 bar, ground at 2895 K | 0.0 % | 64 W m$^{-2}$, no change |
 
-The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. The missing lines make the first planet cool too fast.
+The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. With MM alone the first planet cools too fast.
+
+**Where this is checked.** [The two lists of methane](../Validation/line_opacities.md#the-two-lists-of-methane) compares them.
 
 ---
 
@@ -144,8 +160,8 @@ Where is the result not reliable?
 
 - **Below about 0.1 bar a line can be narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. Only the thermal motion keeps a line of hot, light gas wider at large wavenumbers, for CO of 2000 K above about 8000 cm$^{-1}$. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
 - **Cold steam in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub> absorbs too little between its lines.** The file has this absorption only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 33 % of the thermal radiation through, and 31 % with the air continuum.
-- **Most line lists miss lines in hot gas,** as the section above shows. Use CH<sub>4</sub> with care above about 1300 K: a planet with 0.8 % CH<sub>4</sub> loses 15 % too much net heat in the example there.
-- **No line list covers the blue and ultraviolet range of H<sub>2</sub>O, CO<sub>2</sub> and SO<sub>2</sub> for gas above about 2000 K.** The gas is too transparent there. The lines of CH<sub>4</sub> end at 12,000 cm$^{-1}$. Above hot ground this light counts: 100 bar of CH<sub>4</sub> above ground at 2000 K lose 32 kW m$^{-2}$, and 22 of them are light above 8000 cm$^{-1}$.
+- **Most line lists miss lines in hot gas,** as the section above shows. CH<sub>4</sub> misses them above about 2000 K, and between 1000 and 1200 K the clearest windows of MM have up to a quarter less strength than those of HITEMP2020.
+- **No line list covers the blue and ultraviolet range of H<sub>2</sub>O, CO<sub>2</sub> and SO<sub>2</sub> for gas above about 2000 K.** The gas is too transparent there. The lines of CH<sub>4</sub> end at 13,400 cm$^{-1}$. Above hot ground this light counts: 100 bar of CH<sub>4</sub> above ground at 2000 K lose 21 kW m$^{-2}$, and 11 of them are light above 13,400 cm$^{-1}$.
 - **Other absorbers of visible light are missing:** sodium, potassium, SiO, free electrons, and pairs of CO molecules. Above 100 bar of hot gas they can decide how much heat a magma ocean loses, so the file probably gives too much heat loss there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
 - **O<sub>3</sub> above 400 K is not reliable.** HITRAN holds the lines of cold gas only.
@@ -157,3 +173,4 @@ Where is the result not reliable?
 [^cite-mlawer2023]: E. J. Mlawer, K. E. Cady-Pereira, J. Mascio, I. E. Gordon, *[The inclusion of the MT_CKD water vapor continuum model in the HITRAN molecular spectroscopic database](https://doi.org/10.1016/j.jqsrt.2023.108645)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 306, 108645, 2023. [SciX](https://scixplorer.org/abs/2023JQSRT.30608645M/abstract).
 [^cite-rey2017]: M. Rey, A. V. Nikitin, V. G. Tyuterev, *[Accurate theoretical methane line lists in the infrared up to 3000 K and quasi-continuum absorption/emission modeling for astrophysical applications](https://doi.org/10.3847/1538-4357/aa8909)*, The Astrophysical Journal, 847, 105, 2017. [SciX](https://scixplorer.org/abs/2017ApJ...847..105R/abstract).
 [^cite-yurchenko2018]: S. N. Yurchenko, A. F. Al-Refaie, J. Tennyson, *[EXOCROSS: a general program for generating spectra from molecular line lists](https://doi.org/10.1051/0004-6361/201732531)*, Astronomy & Astrophysics, 614, A131, 2018. [SciX](https://scixplorer.org/abs/2018A%26A...614A.131Y/abstract).
+[^cite-yurchenko2024]: S. N. Yurchenko, A. Owens, K. Kefala, J. Tennyson, *[ExoMol line lists - LVII. High accuracy ro-vibrational line list for methane (CH4)](https://doi.org/10.1093/mnras/stae148)*, Monthly Notices of the Royal Astronomical Society, 528, 3719-3729, 2024. [SciX](https://scixplorer.org/abs/2024MNRAS.528.3719Y/abstract).

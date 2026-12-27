@@ -10,7 +10,7 @@ Run the programs in the folder `spectraltools/`, after `. ./set_rad_env`. Each o
 
 | Program | Arguments | Options |
 |---|---|---|
-| `Tsum_lines.py` | gas; result (`.npz`) | `--processes`: files of the list that are read at the same time (default 4). `--hitran <par> <q>`: line file and partition function of O<sub>3</sub>, needed for O<sub>3</sub> only |
+| `Tsum_lines.py` | gas; result (`.npz`) | `--processes`: files of the list that are read at the same time (default 4). `--hitran <par> <q>`: line file in the HITRAN format, plain or `.bz2`, and partition function; needed for O<sub>3</sub> and CH<sub>4</sub> only |
 | `Tmake_crosssections.py` | gas; line sums (`.npz`); result (`output/<alias>_<gas>.nc`) | `--threads`: temperatures that are done at the same time (default 4). `--length`: another length of the wing [cm<sup>-1</sup>], for H<sub>2</sub>O and the gases with $e^{-d/40}$ |
 | `Tmake_spectralfile_lines.py` | alias; number of bands | `--gases`: gases, the most important one first (default: the 14 gases below). `--jobs`: fits at the same time (default 4); each one uses 1 CPU. The program refuses a folder whose paths have more than 132 characters |
 
@@ -41,6 +41,7 @@ The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, 
 
 - H<sub>2</sub>O has a second width of 0.1 cm<sup>-1</sup> atm<sup>-1</sup> for collisions with other gases. The width of O<sub>3</sub> is that in air.
 - The lists come from [ExoMol](https://www.exomol.com), that of O<sub>3</sub> from [HITRAN](https://hitran.org).
+- CH<sub>4</sub> has two lists: [Methane: two lists](../Explanations/line_opacities.md#methane-two-lists) says which one counts where. The file `06_HITEMP2020.par.bz2` needs a free account at [HITEMP](https://hitran.org/hitemp/). Its partition function is that of MM, [`12C-1H4__MM.pf`](https://www.exomol.com/db/CH4/12C-1H4/MM/12C-1H4__MM.pf): the table of HITRAN ends at lower temperature. The program also keeps the sum of each list, in `<result>_MM.npz` and `<result>_HITEMP2020.npz`.
 - `LISTS` in `src/lines.py` and `GASES` in `src/wings.py` hold these values, with the source of each width and exponent in a comment.
 
 ---
@@ -106,7 +107,7 @@ The tables of all pairs of gases start at 100 K when the file has H<sub>2</sub>O
 
 | Program | Reason |
 |---|---|
-| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; an energy or a partition function is not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function |
+| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; an energy or a partition function is not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function; `--hitran` is missing for O<sub>3</sub> or CH<sub>4</sub>, or given for another gas; a line of the HITRAN file does not have 160 characters, or belongs to another gas |
 | `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; the absorption is too large for a 32-bit number; between 0 and 52,000 cm<sup>-1</sup>, a spectrum has more than 1 % less or more strength than the shapes of its lines give. The parts of the lines of O<sub>3</sub> and cold steam that are cut on purpose do not count |
 | `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, another source, other axes or other mole fractions; a fit does not converge |
 
