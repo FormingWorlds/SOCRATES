@@ -236,6 +236,30 @@ def test_fit_on_all_pressures_and_temperatures(usual_stack):
 
 
 @needs_socrates
+@pytest.mark.parametrize("start", [11000, 47000])
+def test_cold_gas_at_short_wavelengths(start, short_path, monkeypatch):
+    """Planck-weighted mean of k, also where exp(-hc nu/kT) is too small for double precision: above 12,309 cm-1 at 25 K, 49,236 at 100 K."""
+    monkeypatch.setitem(utils.dirs, "output", str(short_path))
+    pressures, temperatures = np.repeat([0.01, 1.0], 5), np.tile([25.0, 50.0, 100.0, 300.0, 1000.0], 2)
+    edges = start + np.arange(4) * 1000.0  # cm-1
+    nu = np.arange(10 * start - 1000, 10 * start + 31000) * 10.0  # m-1
+    kabs = 1e-3 * (1 + 1e-7 * (nu - 100 * start))  # rises by 1 % in each band: 1 k-term
+    spectral.create_skeleton("t", pressures, temperatures, ["CO"], edges)
+    with netcdf.create_ncdf(str(short_path / "t_CO.nc"), "test", pressures, temperatures, nu) as ds:
+        ds["kabs"][:] = kabs
+    path = spectral.calc_kcoeff_lbl("t", "CO", str(short_path / "t_CO.nc"), maxpath=make.MAXPATH_LINES)
+    with Dataset(path + ".nc") as ds:
+        got = ds["kopt"][:].filled(np.nan)
+    assert got.shape[:2] == (3, 10) and not np.any(got[..., 1:])
+    for band, low in enumerate(100 * edges[-2::-1]):  # from short to long wavelengths
+        inside = (nu > low) & (nu < low + 1e5)
+        for j, temperature in enumerate(temperatures):
+            x = phys.h_planck * phys.c_light / phys.k_B * nu[inside] / temperature
+            want = np.average(kabs[inside], weights=nu[inside] ** 3 * np.exp(x[0] - x))
+            assert got[band, j, 0] == pytest.approx(want, rel=5e-5, abs=0), (low, temperature)  # equal weights: 5e-3 more at 25 K
+
+
+@needs_socrates
 def test_complete_chain(small_grid):
     """Axes of the tables, and the transmission of each band for lines and for the steam continuum, with half its weight at 450 K."""
     for gas in ("H2O", "SO2"):

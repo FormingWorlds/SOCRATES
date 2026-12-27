@@ -117,15 +117,20 @@ def test_continuum_file_must_exist(output):
         spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=str(output / "missing.nc"))
 
 
-def test_nan_filling_keeps_the_gas_fractions(tmp_path):
-    """The gas-fraction rows follow each other for each k-term; each row is filled along its own temperatures."""
-    rows = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [np.nan, 8.0, 10.0], [np.nan, np.nan, 7.0]]
-    text = "*BLOCK: k-table     \n\nLookup table:    2 pressures,    3 temperatures.\n"
-    text += "".join("".join(f"{v:13.6E}" for v in (p, 100, 200, 400)) + "\n" for p in (1e4, 1e5))
-    text += "\nLookup table:    2 gas fractions.\n 0.000000E+00 1.000000E+00\n\nBand:    1, gas:    1, k-terms:    1\n"
-    text += "".join("".join(f"{v:13.6E}" if np.isfinite(v) else "          NaN" for v in row) + "\n" for row in rows) + "*END\n"
-    path = tmp_path / "x.sf_k"
-    path.write_text(text)
-    assert spectral.fill_nan_lookup(str(path)) == (3, 0)
-    filled = [[float(v) for v in line.split()] for line in path.read_text().splitlines()[-5:-1]]
-    np.testing.assert_allclose(filled, [[1, 2, 3], [4, 5, 6], [8, 8, 10], [7, 7, 7]])
+@pytest.mark.parametrize("ending", ["", "_k"])
+def test_value_that_is_not_a_number_stops_the_build(ending, output, monkeypatch):
+    """The message names the table, and no checksum is left that would pass the file as complete."""
+    text = "*BLOCK: k-table\nLookup table:    1 pressures,    2 temperatures.\n 1.0E+04 1.0E+02 2.0E+02\n\n"
+    text += "Band:    1, gas:    1, k-terms:    1\n 1.0E+00 2.0E+00\nBand:    2, gas:    1, k-terms:    1\n          NaN 1.0E+00\n          NaN          NaN\n*END\n"
+
+    def prep_spec(*args, **kwargs):
+        for x in ("", "_k"):
+            (output / f"a.sf{x}").write_text(text if x == ending else text.replace("NaN", "0.0"))
+        return spectral.subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(spectral.subprocess, "run", prep_spec)
+    (output / "a.chk").write_text("of an earlier run")
+    (output / "a_H2O_lbl.sf_k").write_text("")
+    with pytest.raises(ValueError, match=r"a\.sf%s: 3 .*Band: +2, gas: +1" % ending):
+        spectral.assemble("a", ["H2O"])
+    assert not list(output.glob("a.chk*"))
