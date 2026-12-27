@@ -224,6 +224,8 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
 
 **Known limit.** Most of these differences come from the step that mixes the gases, also when only one gas is present. SOCRATES multiplies the k-terms of all gases in the file and sorts the products into as many groups as water vapour has k-terms. With 20 groups the sums are 0.7 % (CO), 1.9 % (SO<sub>2</sub>) and 2.5 % (CO<sub>2</sub>). The case does not show the error for a real mixture.
 
+**Known limit for starlight.** This case has no sun. The width of each k-term follows from the heat radiation at 1400 K, not from starlight, so the absorption of starlight in cold water vapour is less exact. An example is light of a star of 5000 K in H<sub>2</sub>O at 300 K and 10 bar, with so much vapour that the lines let half of the light through (0.50). In the 4 bands from 10,296, 11,299, 12,400 and 13,608 cm<sup>-1</sup> on, the file with all lines lets 0.45, 0.70, 0.56 and 0.39 through, and the Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) 0.45, 0.62, 0.06 and 0.29.
+
 ??? info "Test details"
     - Reference: the same column line by line, with the strengths of the ExoMol lists and the line shapes of the programs
     - Tolerance: 0.05 of the heat loss for the sum of the differences in all bands, for random overlap with resorting and at least 2048 bands. The file of the tutorial, with CO alone, gives 0.0035. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) gives 0.052 for CO, 0.14 for CO<sub>2</sub> and 1.54 for SO<sub>2</sub>.
