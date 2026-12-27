@@ -345,7 +345,7 @@ def sum_hitran(par_path, q_path, temperatures, out_path) -> Path:
     molecule, nu, reference, energy = np.genfromtxt(par_path, delimiter=[2, 1, 12, 10, 10, 10, 10], usecols=(0, 2, 3, 6), ndmin=2, encoding="latin1").T
     if np.any(molecule != O3_NUMBER) or not nu.min() > 0 or nu.max() >= N_BINS * BIN:
         raise ValueError(f"{par_path} has a line of another gas than O3, or outside 0 to {N_BINS * BIN:.0f} cm-1")
-    if not (reference.min() >= 0 and reference.max() < np.inf and np.all(np.isfinite(energy))):
+    if not (reference.min() >= 0 and reference.max() < np.inf and energy.min() >= 0 and energy.max() < np.inf):
         raise ValueError(f"{par_path} has a line with an invalid strength or energy")
     table = np.loadtxt(q_path)
 

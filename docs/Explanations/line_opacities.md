@@ -79,7 +79,7 @@ The continuum grows with the density without a limit. At 1000 bar and 673 K it w
 - **Up to 400 K:** lines as MT_CKD defines them, plus the continuum.
 - **From 500 K:** lines with full wings, and no continuum.
 
-Between 400 and 500 K the weight moves from the first rule to the second in a straight line. Nothing is counted twice.
+At 450 K each rule has half the weight, and SOCRATES interpolates between the temperatures of the file. Nothing is counted twice.
 
 The spectral file holds only the self continuum, from collisions between two water molecules. MT_CKD has a second table for collisions with air, which the file does not use. A line of cold steam in another gas therefore keeps the part of its value at 25 cm$^{-1}$ that comes from collisions with that gas.
 

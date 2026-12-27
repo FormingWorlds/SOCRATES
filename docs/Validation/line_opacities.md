@@ -50,7 +50,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **How to read the plot.** The plot shows the edge of the band at 4.3 µm at 40 bar and 776 K, where the laws differ most. On the left the gas is opaque, on the right it is clear. The dashed line, with wings that end at 40 cm<sup>-1</sup>, becomes clear too early. The new law, the second solid line, follows the measurement. A pass means that the mean difference from the measurement is below 0.025 in each of the 8 complete spectra.
 
-**Known limit.** The path of 3.028 cm is our conclusion from the spectra, not a statement of the authors.
+**Known limit.** The path of 3.028 cm is our conclusion from the spectra, not a statement of the authors. This case therefore checks the shape of the lines, and not the total strength of the list.
 
 ??? info "Test details"
     - Reference: Dammann et al. (2024), supplement, spectra 15 to 18 and 20 to 23. The test downloads them, because their licence (CC BY-NC-ND) differs from that of this repository.

@@ -182,7 +182,7 @@ def transform(strength: np.ndarray, gas: Gas, temperature: float, grid: Grid) ->
     parts = [strength]
     if gas.wing == "co2":
         band = co2_band(grid.nu)
-        parts = [np.where(band == i, strength, 0) for i in range(3)]
+        parts = (np.where(band == i, strength, 0) for i in range(3))
     return [fft.rfft(doppler(part, temperature, gas.molar_mass), grid.padded) for part in parts]
 
 
