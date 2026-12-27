@@ -271,10 +271,10 @@ def test_co2_line_has_the_wing_of_its_own_band(nu, band, tmp_path):
 @pytest.mark.parametrize("gas", ["CO2", "SO2"])
 def test_line_of_thin_gas_is_a_gaussian(gas, tmp_path):
     """Each point holds the mean over 0.025 cm-1 around it; the line has 2 halves, 0.00625 cm-1 beside its centre."""
-    nu = 4300.025
-    axis, kabs = one_line(tmp_path, gas, nu, [1e-5], [1000.0, 5000.0])
+    nu, temperatures = 4300.025, [1000.0, 5000.0]
+    axis, kabs = one_line(tmp_path, gas, nu, [1e-5], temperatures)
     core = abs(axis - nu) < 0.1
-    for row, temperature in zip(kabs, (1000.0, 5000.0)):
+    for row, temperature in zip(kabs, temperatures):
         sigma = nu * np.sqrt(k * N_A * temperature / (1e-3 * wings.GASES[gas].molar_mass)) / c
         edges = np.subtract.outer(np.append(axis[core] - BIN, axis[core][-1] + BIN) - nu, [-BIN / 2, BIN / 2])
         want = 1e-20 * np.diff(norm.cdf(edges / sigma).mean(1)) / (2 * BIN)
@@ -376,7 +376,21 @@ def test_invalid_pressures_are_refused(pressures, sums, tmp_path):
 def test_every_gas_of_the_line_lists_has_a_width():
     assert set(wings.GASES) == set(LISTS) | {"O3"}
     for gas in wings.GASES.values():
-        assert 0 < gas.width < 2 and 0 < gas.exponent < 1.5 and gas.molar_mass > 2
+        assert 0 < gas.width < 2 and 0 < gas.exponent < 1.5
+
+
+def test_molar_masses_are_those_of_socrates():
+    text = (Path(__file__).parents[2] / "src/radiance_core/gas_list_pcf.F90").read_text().split("molar_weight(npd_gases)")[1].split("/)")[0]
+    masses = {name: float(mass) for mass, name in re.findall(r"([\d.]+)_RealK.*?!\s*\d+: (\w+)", text)}
+    assert {name: gas.molar_mass for name, gas in wings.GASES.items()} == {name: masses[name] for name in wings.GASES}
+
+
+def test_absorption_beyond_32_bits_is_refused(tmp_path):
+    """A finite strength could become infinite in the file."""
+    strength = np.zeros((GRID.n, 1), np.float32)
+    strength[int(50 / BIN)] = 1e20
+    with pytest.raises(ValueError, match="32 bits"):
+        wings.write_cross_sections("SO2", store(tmp_path, "SO2", strength, [300.0]), tmp_path / "x.nc", [1.0], 10.0, 100.0, threads=1)
 
 
 def test_table_of_the_reference_page():

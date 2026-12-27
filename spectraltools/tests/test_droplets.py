@@ -28,6 +28,7 @@ def test_long_waves_are_absorbed_in_a_file_of_many_bands(short_path, monkeypatch
     albedo = 1 - (p[6] + radius * (p[7] + radius * p[8])) / (1 + radius * (p[9] + radius * p[10]))
     wavelength = np.convolve(spectral.read_band_edges(short_path / "many_skel.sf"), [0.5, 0.5], "valid")
     assert len(albedo) == 310 and wavelength[301] > 1e-4
-    assert np.all((albedo[wavelength > 1e-4] > 0) & (albedo[wavelength > 1e-4] < 0.3))
-    assert np.all((albedo[wavelength < 1e-6] > 0.99) & (albedo[wavelength < 1e-6] < 1.001))
+    long_waves, short_waves = albedo[wavelength > 1e-4], albedo[wavelength < 1e-6]
+    assert np.all((long_waves > 0) & (long_waves < 0.3))
+    assert np.all((short_waves > 0.99) & (short_waves < 1.001))
     np.testing.assert_allclose(fits[-20:], parameters("few", sorted(edges)[:21]), rtol=1e-6)

@@ -88,6 +88,13 @@ def test_steam_continuum_from_a_file(output):
     assert got["-ct"] == ["1", "1", "1.000e+03"] and got["-R"] == ["1", "2"]
 
 
+def test_bands_that_end_with_the_continuum_file_are_used(output):
+    """The skeleton holds 10 digits: the edge at 3,000 cm-1 is a little shorter there, the edge at 150 cm-1 a little longer."""
+    (output / "a_skel.sf").write_text(SKELETON.replace("5.000000000E-06", "3.333333333E-06").replace("1.000000000E-03", "6.666666667E-05"))
+    spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=cross_sections(output / "w.nc", numin=150.0, numax=3000.0))
+    assert options(output / "a_H2O-H2O.log")["-R"] == ["1", "2"]
+
+
 @pytest.mark.parametrize(("ends", "bands"), [({"numax": 1500.0}, ["2", "2"]), ({"numin": 900.0}, ["1", "1"])])
 def test_steam_continuum_is_used_where_its_file_has_values(ends, bands, output, monkeypatch):
     """Only the band below or above 1,000 cm-1 lies inside the range of the file. The MT_CKD tables are not needed."""

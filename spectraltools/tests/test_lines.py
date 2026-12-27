@@ -141,7 +141,8 @@ def test_parts_of_other_levels_are_refused(served, tmp_path):
     lines.sum_list(LIST, inside, tmp_path / "x.npz")
     text = bz2.decompress(served["X__L.states.bz2"]).decode().splitlines()
     number, energy, *rest = text[-1].split()
-    served["X__L.states.bz2"] = bz2.compress("\n".join([*text[:-1], " ".join([number, str(float(energy) + 1), *rest])]).encode())
+    text[-1] = " ".join([number, str(float(energy) + 1), *rest])
+    served["X__L.states.bz2"] = bz2.compress("\n".join(text).encode())
     with pytest.raises(ValueError, match="X__L__a.*levels"):
         lines.sum_list(LIST, inside, tmp_path / "x.npz")
 
@@ -153,6 +154,7 @@ def test_parts_of_another_partition_function_are_refused(served, tmp_path):
     rows = [line.split() for line in served["X__L.pf"].decode().splitlines()]
     served["X__L.pf"] = "".join(f"{t} {2 * float(q)}\n" for t, q in rows).encode()
     (tmp_path / "x_parts" / "X__L__b.trans.bz2.npz").unlink()
+    del served["X__L__b.trans.bz2"]  # the refusal comes before any download
     with pytest.raises(ValueError, match="X__L__a.*partition function"):
         lines.sum_list(LIST, inside, tmp_path / "x.npz")
 
@@ -176,6 +178,20 @@ def test_more_lines_than_the_rounded_number_of_exomol(served, tmp_path):
     np.testing.assert_array_equal(summed(tmp_path / "rounded.npz"), want)
 
 
+def test_file_that_repeats_all_lines_is_noticed(served, tmp_path):
+    """More files than stated are allowed: the list of N2 has a second one, for the system C-B."""
+    served["X__L__c.trans.bz2"] = served["X__L__a.trans.bz2"]
+    served[""] += b'<a href="/db/M/X/L/X__L__c.trans.bz2">c</a>'
+    with pytest.raises(ValueError, match="420 of 300 lines"):
+        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
+
+
+def test_empty_list_is_refused(served, tmp_path):
+    served[""], served["X__L.def"] = b"", b"0  # Total number of transitions\n0  # No. of transition files\n"
+    with pytest.raises(ValueError, match="0 of 0 files"):
+        lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
+
+
 def test_missing_file_in_the_listing_is_noticed(served, tmp_path):
     served[""] = b'<a href="/db/M/X/L/X__L__a.trans.bz2">a</a>'
     with pytest.raises(ValueError, match="1 of 2 files"):
@@ -183,7 +199,7 @@ def test_missing_file_in_the_listing_is_noticed(served, tmp_path):
 
 
 @pytest.mark.parametrize(("number", "message"), [
-    (b"301", "only 300 of 301 lines"), (b"1.3e9", "Total number of transitions"), (b"1,300", "Total number of transitions"),
+    (b"301", "300 of 301 lines"), (b"300\n", "Total number of transitions"), (b"1.3e9", "Total number of transitions"), (b"1,300", "Total number of transitions"),
     (b"", "Total number of transitions"),
 ])
 def test_missing_line_is_noticed(number, message, served, tmp_path):
@@ -287,9 +303,10 @@ def test_hitran_lines(tmp_path):
     ([(1030.0, 3, 1e-20, -1.0)], "energy"),  # HITRAN writes -1 for an unknown energy
 ])
 def test_hitran_file_is_checked(records, message, tmp_path):
-    """Each record: wavenumber, number of the gas, strength, energy."""
-    (tmp_path / "o3.par").write_text("".join(
-        hitran_record(1, nu, *(values or [1e-20]), *([] if len(values) > 1 else [100.0]), molecule) for nu, molecule, *values in records))
+    def record(nu, molecule, strength=1e-20, energy=100.0):
+        return hitran_record(1, nu, strength, energy, molecule)
+
+    (tmp_path / "o3.par").write_text("".join(record(*row) for row in records))
     (tmp_path / "q.txt").write_text("".join(f"{t} {t**1.5}\n" for t in range(1, 1001)))
     args = tmp_path / "o3.par", tmp_path / "q.txt", [296.0], tmp_path / "o3.npz"
     if message is None:

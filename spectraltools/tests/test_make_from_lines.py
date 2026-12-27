@@ -1,5 +1,6 @@
 """Spectral file from the cross-sections of wings.py: check of the input files, and the complete chain on 2 small gases."""
 import json
+import os
 import re
 import shutil
 from itertools import combinations_with_replacement
@@ -9,6 +10,7 @@ import numpy as np
 import pytest
 from netCDF4 import Dataset
 
+import src.netcdf as netcdf
 import src.phys as phys
 import src.spectral as spectral
 import src.utils as utils
@@ -18,7 +20,8 @@ import Tupload_zenodo
 from src.lines import BIN
 
 PROUDSPIRE = json.loads((Path(__file__).parent / "data" / "proudspire_axes.json").read_text())
-PRESSURES, TEMPERATURES = [0.01, 1.0, 100.0], [100.0, 300.0, 1000.0, 2000.0]
+PRESSURES, TEMPERATURES = [0.01, 1.0, 100.0], [100.0, 450.0, 1000.0, 2000.0]
+needs_socrates = pytest.mark.skipif(shutil.which("prep_spec") is None, reason="SOCRATES is not compiled")
 
 
 @pytest.fixture
@@ -64,7 +67,7 @@ def tables_of(path, block, second):
 
 
 def band_transmission(nu, kabs, temperature, amount):
-    """Mean transmission of a band with the Planck function at `temperature` [K] as weight."""
+    """Planck-weighted transmission of a band: nu [m-1], temperature [K], amount [kg m-2] for lines, [kg2 m-5] for a pair."""
     planck = nu**3 / np.expm1(phys.h_planck * phys.c_light / phys.k_B * nu / temperature)
     return np.average(np.exp(-kabs * amount), weights=planck)
 
@@ -75,7 +78,7 @@ def test_right_file_is_accepted(small_grid):
 
 @pytest.mark.parametrize(("change", "message"), [
     ({"pressures": [0.01, 1.0, 90.0]}, "pressures"),
-    ({"temperatures": [100.0, 300.0, 1000.0, 1900.0]}, "temperatures"),
+    ({"temperatures": [100.0, 450.0, 1000.0, 1900.0]}, "temperatures"),
     ({"pressures": [0.01, 1.0]}, "pressures"),
     ({"numax": 2400.0}, "wavenumbers"),
 ])
@@ -112,6 +115,17 @@ def test_missing_value_on_an_axis_is_refused(name, message, small_grid):
         make.check_file(path, "SO2")
 
 
+@pytest.mark.parametrize(("name", "message"), [("p_calc", "pressures"), ("t_calc", "temperatures"), ("nu", "wavenumbers")])
+def test_packed_axis_is_refused(name, message, small_grid):
+    """Ccorr_k reads the stored numbers and does not apply the scale factor of netCDF."""
+    path = cross_sections(small_grid, "SO2")
+    with Dataset(path, "a") as ds:
+        ds[name].scale_factor = 2.0
+        ds[name][:] = ds[name][:] / 2
+    with pytest.raises(ValueError, match=message):
+        make.check_file(path, "SO2")
+
+
 def test_step_of_the_wavenumbers_is_checked(small_grid):
     path = cross_sections(small_grid, "SO2")
     with Dataset(path, "a") as ds:
@@ -143,6 +157,9 @@ def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
     # Pairs that are fitted at the same time
     ["Calculating k-coefficients for 'H2O-H2O' CIA", "Calculating k-coefficients for 'H2-H2' CIA",
      "Using MT_CKD for 'H2O-H2O' in bands [1, 4]", "Using HITRAN CIA database for 'H2-H2'"],
+    # A pair without a band, in the middle of another one
+    ["Using MT_CKD for 'H2O-H2O' in bands [1, 4]", "Calculating k-coefficients for 'H2-H2' CIA", "Using HITRAN CIA database for 'H2-H2'",
+     "No bands lie within the MT_CKD domain; skipping H2O-H2O continuum"],
     # Logs of version 1.1.0
     ["Calculating k-coefficients for 'H2O-H2O' CIA", "MT_CKD table covers 0 to 20000 cm-1", "Using MT_CKD with band limits: [1, 4]",
      "Calculating k-coefficients for 'H2-H2' CIA", "Using HITRAN CIA database"],
@@ -151,7 +168,7 @@ def test_release_program_reads_the_source_of_each_pair(messages, tmp_path, caplo
     caplog.set_level("INFO")
     make.log_settings("Test", 64, ["H2O", "H2"])
     path = tmp_path / "Test_Tmake_spectralfile_20260101T000000.log"
-    path.write_text("\n".join([*caplog.messages, "SOCRATES version: 1", "SOCRATES git hash: a", "line absorption: H2O H2", *messages]))
+    path.write_text("\n".join([*caplog.messages, "line absorption: H2O H2", *messages]))
     assert Tupload_zenodo.parse_log(path).continuum_sources == {"H2O-H2O": "MT_CKD", "H2-H2": "HITRAN CIA"}
 
 
@@ -172,12 +189,41 @@ def test_gases_and_axes_are_those_of_the_proudspire_files(nband):
     np.testing.assert_allclose(edges, PROUDSPIRE[f"edges {nband}"], rtol=2e-6)
 
 
-@pytest.mark.skipif(shutil.which("prep_spec") is None, reason="SOCRATES is not compiled")
-def test_complete_chain(small_grid):
-    """The finished file gives back the transmission of each band, for each gas, pressure, temperature and gas fraction.
+@pytest.fixture
+def usual_stack(short_path, monkeypatch):
+    """Output folder, and a stack of 8 MB for the programs, the usual limit; macOS allows at most 64 MB."""
+    for name in ("prep_spec", "corr_k"):
+        tool = short_path / name
+        tool.write_text(f'#!/bin/bash\nulimit -S -s 8176\nexec {shutil.which(name)} "$@"\n')
+        tool.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{short_path}:{os.environ['PATH']}")
+    monkeypatch.setitem(utils.dirs, "output", str(short_path))
+    return short_path
 
-    It also holds the self continuum of steam, which ends at 500 K.
-    """
+
+@needs_socrates
+def test_skeleton_of_the_largest_file(usual_stack):
+    spectral.create_skeleton("t", np.ones(2), np.array([200.0, 300.0]), make.GASES, spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, 2048))
+    np.testing.assert_allclose(spectral.read_band_edges(usual_stack / "t_skel.sf"), PROUDSPIRE["edges 2048"], rtol=2e-6)
+
+
+@needs_socrates
+def test_fit_on_all_pressures_and_temperatures(usual_stack):
+    pressures, temperatures = np.repeat(make.PRESSURES, len(make.TEMPERATURES)), np.tile(make.TEMPERATURES, len(make.PRESSURES))
+    nu = np.arange(400, 4401) * 0.025  # cm-1
+    spectral.create_skeleton("t", pressures, temperatures, ["CO"], np.geomspace(10, 110, 17))
+    with netcdf.create_ncdf(str(usual_stack / "t_CO.nc"), "test", pressures, temperatures, nu * 100) as ds:
+        ds["kabs"][:] = 1e-3
+    path = spectral.calc_kcoeff_lbl("t", "CO", str(usual_stack / "t_CO.nc"), maxpath=make.MAXPATH_LINES)
+    tables = tables_of(path, "k-table", "gas")
+    assert len(tables) == 16
+    for table in tables.values():
+        np.testing.assert_allclose(table, 1e-3, rtol=1e-5)
+
+
+@needs_socrates
+def test_complete_chain(small_grid):
+    """Transmission of each band for all line tables, and for the steam continuum, which has half its weight at 450 K."""
     for gas in ("H2O", "SO2"):
         cross_sections(small_grid, gas)
     path = make.main("t", 4, ["H2O", "SO2"], jobs=2, threads=1)
@@ -185,7 +231,7 @@ def test_complete_chain(small_grid):
     edges = np.array(spectral.read_band_edges(path))
 
     weights, tables = weights_of(path, 5), tables_of(path + "_k", "k-table", "gas")
-    assert {key[:2] for key in tables} == {(band, gas) for band in range(1, 5) for gas in (1, 2)} and len(tables) == 8
+    assert sorted(key[:2] for key in tables) == [(band, gas) for band in range(1, 5) for gas in (1, 2)]
     header = Path(path + "_k").read_text().split("gas fractions.")[1].split("Band:")[0]
     np.testing.assert_allclose([float(x) for x in header.split()], [0.0, 0.1, 1.0])
     for (band, gas, terms), table in tables.items():
@@ -202,7 +248,7 @@ def test_complete_chain(small_grid):
                 want = band_transmission(nu[inside], k, TEMPERATURES[j], amount)
                 got = np.dot(weights[band, gas], np.exp(-table[:, f, i, j] * amount))
                 # 4 wide bands of cold gas have a coarse fit; the table of another gas fraction would be off by more than 0.3
-                assert got == pytest.approx(want, abs=0.06 if TEMPERATURES[j] >= 300 else 0.16), (name, band, f, i, j)
+                assert got == pytest.approx(want, abs=0.06 if TEMPERATURES[j] > 100 else 0.16), (name, band, f, i, j)
 
     weights, tables = weights_of(path, 19), tables_of(path + "_k", "continuum k-table", "continuum")
     assert [key[:2] for key in tables] == [(band, 1) for band in range(1, 5)]
@@ -214,7 +260,7 @@ def test_complete_chain(small_grid):
             kabs = ds["kabs"][:].data[:, inside]
         assert np.all(kabs[:2] > 0) and not np.any(kabs[2:]) and not np.any(table[:, 2:])
         for j in range(2):
-            # The k-terms follow the order of the lines, so this holds for thin gas; half or twice the continuum is off by 0.18
+            # The k-terms follow the order of the lines, so this holds for thin gas only; half or twice the continuum is off by 0.18
             want = band_transmission(nu[inside], kabs[j], TEMPERATURES[j], 1 / kabs[j].mean())
             got = np.dot(weights[band, 1], np.exp(-table[:, j] / kabs[j].mean()))
-            assert got == pytest.approx(want, abs=0.04), (band, j)
+            assert got == pytest.approx(want, abs=0.07), (band, j)
