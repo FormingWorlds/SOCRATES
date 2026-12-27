@@ -1,4 +1,4 @@
-"""Heat loss of hot columns of one gas: a spectral file with SOCRATES against the same column line by line.
+"""Heat loss of columns of one gas: a spectral file with SOCRATES against the same column line by line.
 
 Run: python -m pytest spectraltools/tests/test_columns.py -m reference_pinned [--validation-plots]
 """
@@ -11,11 +11,12 @@ import matplotlib.pyplot as plt
 import netCDF4
 import numpy as np
 import pytest
-from scipy.constants import R
+from scipy.constants import R, sigma
 
 import src.lines as lines
 import src.spectral as spectral
 import src.utils as utils
+import src.water_continuum as water_continuum
 import src.wings as wings
 from test_validation import cross_section, strength_at
 
@@ -23,6 +24,7 @@ GRAVITY = 9.81  # [m s-2]
 DIFFUSIVITY = 1.66  # mean slant of the thermal radiation, the value of the two-stream equations of SOCRATES
 # pressure [bar] and temperature [K] of the ground, heat capacity [J kg-1 K-1], name of the gas in the files of SOCRATES
 COLUMNS = {"CO": (10, 1200, 1300, "co"), "SO2": (10, 1200, 850, "so2"), "CO2": (10, 1200, 1250, "co2")}
+STEAM_LIMIT = (274, 291)  # [W m-2] of Selsis et al. (2023) and Kopparapu et al. (2013), the lowest and the highest published value
 
 pytestmark = pytest.mark.reference_pinned
 
@@ -35,20 +37,41 @@ def adiabat(name, levels=80):
     return pressure, np.maximum(hot * (pressure / ground) ** exponent, 200)
 
 
+def saturated_steam(ground, levels=60):
+    """Pressure [bar] and temperature [K] of steam on its saturation curve above water at `ground` [K], 200 K at least.
+
+    The curve is that of IAPWS: Wagner and Pruss (1993) over water, Wagner et al. (1994) over ice.
+    """
+    t = np.linspace(180, 640, 4601)
+    x, y = 1 - t / 647.096, t / 273.16
+    water = 220.64 * np.exp(647.096 / t * (-7.85951783 * x + 1.84408259 * x**1.5 - 11.7866497 * x**3 + 22.6807411 * x**3.5
+                                           - 15.9618719 * x**4 + 1.80122502 * x**7.5))
+    ice = 6.11657e-3 * np.exp(-13.928169 * (1 - y**-1.5) + 34.7078238 * (1 - y**-1.25))
+    curve = np.log(np.where(t < 273.16, ice, water))
+    pressure = np.geomspace(1e-6, np.exp(np.interp(ground, t, curve)), levels)
+    return pressure, np.maximum(np.interp(np.log(pressure), curve, t), 200)
+
+
 def planck(nu, temperature):
     """Thermal flux of a black surface in each bin [W m-2]."""
     return np.pi * 1.191042972e-8 * nu**3 / np.expm1(np.minimum(lines.C2 * nu / temperature, 700)) * lines.BIN
 
 
-def line_by_line(name, sums, numax=20000):
-    """Flux at the top of the column in each bin [W m-2], with a source that is linear in the optical depth of a layer."""
-    pressure, temperature = adiabat(name)
+def line_by_line(name, sums, pressure, temperature, numax=20000):
+    """Flux at the top of the column in each bin [W m-2], with a source that is linear in the optical depth of a layer.
+
+    Steam has its self continuum; the other gases have lines only.
+    """
     flux, through = 0, 1
     kg = 0.1 * wings.phys.N_av / wings.GASES[name].molar_mass  # cm2 per molecule -> m2 per kg
     for i in range(len(pressure) - 1):
         middle, mean = np.sqrt(pressure[i] * pressure[i + 1]), (temperature[i] + temperature[i + 1]) / 2
         nu, absorption = cross_section(name, strength_at(sums, mean, numax), middle, mean)
-        depth = np.maximum(DIFFUSIVITY * absorption * kg * (pressure[i + 1] - pressure[i]) * 1e5 / GRAVITY, 1e-12)
+        absorption = absorption * kg
+        if name == "H2O":
+            density = middle * 1e5 * wings.GASES[name].molar_mass * 1e-3 / (R * mean)
+            absorption = absorption + water_continuum.continuum(nu, mean) * density
+        depth = np.maximum(DIFFUSIVITY * absorption * (pressure[i + 1] - pressure[i]) * 1e5 / GRAVITY, 1e-12)
         upper, lower, passed = planck(nu, temperature[i]), planck(nu, temperature[i + 1]), np.exp(-depth)
         slope = np.where(depth < 1e-4, depth / 2, (1 - passed) / depth - passed)
         flux = flux + through * (upper * (1 - passed) + (lower - upper) * slope)
@@ -56,17 +79,22 @@ def line_by_line(name, sums, numax=20000):
     return flux + through * planck(nu, temperature[-1])
 
 
-def with_spectral_file(name, file, folder):
-    """Flux at the top of the column in each band of a spectral file [W m-2], from the program Cl_run_cdf of SOCRATES."""
+def with_spectral_file(name, file, folder, pressure, temperature):
+    """Flux at the top of the column in each band of a spectral file [W m-2], from the program Cl_run_cdf of SOCRATES.
+
+    Steam has its self continuum; the other gases have lines only.
+    """
     import nctools
 
-    for suffix in ("", "_k"):
-        shutil.copyfile(f"{file}{suffix}", folder / f"t.sf{suffix}")
-    planck_block = "\n".join(["t.sf", "a", "6", "n", "T", "100 4000", "1000", "-1", "EOF", ""])
-    subprocess.run(["prep_spec"], input=planck_block, text=True, cwd=folder, capture_output=True, check=True)
+    if not (folder / "t.sf").exists():
+        for suffix in ("", "_k"):
+            shutil.copyfile(f"{file}{suffix}", folder / f"t.sf{suffix}")
+        planck_block = "\n".join(["t.sf", "a", "6", "n", "T", "100 4000", "1000", "-1", "EOF", ""])
+        subprocess.run(["prep_spec"], input=planck_block, text=True, cwd=folder, capture_output=True, check=True)
+    for old in folder.glob("c.*"):
+        old.unlink()
     bands = len(spectral.read_band_edges(folder / "t.sf")) - 1
-    ground, hot, capacity, short = COLUMNS[name]
-    pressure, temperature = adiabat(name)
+    short = "q" if name == "H2O" else COLUMNS[name][3]
     pressure = pressure * 1e5  # Pa
     middle, mean = np.sqrt(pressure[1:] * pressure[:-1]), (temperature[1:] + temperature[:-1]) / 2
     c = str(folder / "c.")
@@ -74,53 +102,66 @@ def with_spectral_file(name, file, folder):
     nctools.ncout3d(c + "tl", 0, 0, pressure, temperature, "tl", units="K")
     nctools.ncout3d(c + "p", 0, 0, middle, middle, "p", units="PA")
     nctools.ncout3d(c + short, 0, 0, middle, np.ones(len(middle)), short, units="kg/kg")
-    nctools.ncout2d(c + "tstar", 0, 0, hot, "tstar", units="K")
+    nctools.ncout2d(c + "tstar", 0, 0, temperature[-1], "tstar", units="K")
     nctools.ncout2d(c + "pstar", 0, 0, pressure[-1], "pstar", units="PA")
     nctools.ncout_surf(c + "surf", 0, 0, 1, 0.0)
     mass = wings.GASES[name].molar_mass * 1e-3
     (folder / "c.nml").write_text(f"&socrates_constants\n planet_radius=6.371e6, mol_weight_air={mass}, grav_acc={GRAVITY}, "
-                                  f"r_gas_dry={R / mass}, cp_air_dry={capacity}\n/\n")
-    command = f"Cl_run_cdf -B c -s t.sf -R 1 {bands} -ch {bands} -I -g 8 0 -C 5 -N c.nml"  # without -u: no pairs
+                                  f"r_gas_dry={R / mass}, cp_air_dry=1000\n/\n")
+    command = f"Cl_run_cdf -B c -s t.sf -R 1 {bands} -ch {bands} -I -g 8 0 -C 5 -N c.nml" + (" -u" if name == "H2O" else "")
     subprocess.run(command.split(), cwd=folder, capture_output=True, check=True, timeout=600)
     with netCDF4.Dataset(folder / "c.uflx") as f:
         f.set_auto_mask(False)
         return f["uflx"][:].reshape(bands, -1)[:, 0]
 
 
-def gases_in(file):
-    """Formulas of the gases of a spectral file, from the list in block 0."""
-    text = file.read_text()
-    absorbers = text[text.index("List of indexing numbers"):re.search(r"Listing of continuum|\*END", text).start()]
-    numbers = re.findall(r"^ +\d+ +(\d+) ", absorbers, re.M)
-    return [name for name in COLUMNS if utils.absorber_id[name] in numbers]
+def in_bands(flux, nu):
+    """Sum of the flux of each bin between the band edges `nu` [cm-1], which fall."""
+    total = np.concatenate([[0], np.cumsum(flux)])
+    return -np.diff(np.interp(nu, np.arange(len(total)) * lines.BIN, total))
 
 
-def test_heat_loss_of_columns(short_path, monkeypatch, validation_plot):
-    """The heat loss through 10 bar of a pure gas above ground at 1200 K agrees with the sum over all lines, band by band.
-
-    The sizes of the differences in all bands add up to less than 5 % of the heat loss, so opposite errors do not cancel.
-    """
+@pytest.fixture
+def spectral_file(monkeypatch):
+    """Path of output/Test.sf, its band edges [cm-1] and the line sums of those of its gases that have them in output/."""
     output = Path(utils.dirs["output"])
     file = output / "Test.sf"
     if shutil.which("prep_spec") is None or not file.exists():
         pytest.skip("needs a compiled SOCRATES and output/Test.sf: see docs/Tutorials/line_opacities.md")
     monkeypatch.syspath_prepend(str(Path(utils.dirs["socrates"], "python")))
+    text = file.read_text()
+    absorbers = text[text.index("List of indexing numbers"):re.search(r"Listing of continuum|\*END", text).start()]
+    numbers = re.findall(r"^ +\d+ +(\d+) ", absorbers, re.M)
+    sums = {name: output / f"{name}_sums.npz" for name in (*COLUMNS, "H2O") if utils.absorber_id[name] in numbers}
+    return file, 0.01 / np.array(spectral.read_band_edges(file)), {name: path for name, path in sums.items() if path.exists()}
+
+
+def read_sums(path):
+    """Temperatures and strengths of a file of line sums, in memory."""
+    with np.load(path) as f:
+        return {"temperatures": f["temperatures"], "strength": f["strength"]}
+
+
+def test_heat_loss_of_columns(short_path, spectral_file, validation_plot):
+    """The heat loss through 10 bar of a pure gas above ground at 1200 K agrees with the sum over all lines, band by band.
+
+    The sizes of the differences in all bands add up to less than 5 % of the heat loss, so opposite errors do not cancel.
+    """
+    file, nu, sums = spectral_file
     tolerance, flux = 0.05, {}
-    for name in (n for n in gases_in(file) if (output / f"{n}_sums.npz").exists()):
+    for name in (n for n in COLUMNS if n in sums):
         folder = short_path / name
         folder.mkdir()
-        with np.load(output / f"{name}_sums.npz") as f:
-            sums = {"temperatures": f["temperatures"], "strength": f["strength"]}
-        table = with_spectral_file(name, file, folder)
-        nu = 0.01 / np.array(spectral.read_band_edges(file))  # falls from band to band
-        exact = np.concatenate([[0], np.cumsum(line_by_line(name, sums))])
-        bands = -np.diff(np.interp(nu, np.arange(len(exact)) * lines.BIN, exact))
-        flux[name] = nu, table, bands, np.sum(np.abs(table - bands)) / np.sum(bands)
-        print(f"{name}: {np.sum(table):.0f} W/m2 with the file, {np.sum(bands):.0f} line by line, differences {flux[name][3]:.4f}")
-    assert flux, "no gas of the file has its line sums in output/"
+        pressure, temperature = adiabat(name)
+        table = with_spectral_file(name, file, folder, pressure, temperature)
+        bands = in_bands(line_by_line(name, read_sums(sums[name]), pressure, temperature), nu)
+        flux[name] = table, bands, np.sum(np.abs(table - bands)) / np.sum(bands)
+        print(f"{name}: {np.sum(table):.0f} W/m2 with the file, {np.sum(bands):.0f} line by line, differences {flux[name][2]:.4f}")
+    if not flux:
+        pytest.skip("needs output/<gas>_sums.npz of CO, SO2 or CO2")
 
     def figure():
-        nu, table, bands, _ = flux["CO"]
+        table, bands, _ = flux["CO"]
         width, fine = -np.diff(nu), np.linspace(1, 6000, 500)
         fig, ax = plt.subplots(figsize=(7, 3.8), layout="constrained")
         ax.stairs((bands / width)[::-1], nu[::-1], baseline=None, label="line by line", lw=1.8)
@@ -133,5 +174,34 @@ def test_heat_loss_of_columns(short_path, monkeypatch, validation_plot):
 
     if "CO" in flux:
         validation_plot(figure, "heat_loss_of_columns")
-    differences = {name: f[3] for name, f in flux.items()}
+    differences = {name: f[2] for name, f in flux.items()}
     assert max(differences.values()) < tolerance, differences
+
+
+def test_limit_of_steam(short_path, spectral_file, validation_plot):
+    """The heat loss of saturated steam above water at 400 K, line by line, lies in the published range of 274 to 291 W/m2.
+
+    The spectral file gives the same heat loss within 2 %, for water from 260 to 600 K.
+    """
+    file, _, sums = spectral_file
+    if "H2O" not in sums:
+        pytest.skip("needs a spectral file with H2O and output/H2O_sums.npz")
+    strength, tolerance = read_sums(sums["H2O"]), 0.02
+    exact = {ground: np.sum(line_by_line("H2O", strength, *saturated_steam(ground), numax=4000)) for ground in (*range(260, 321, 10), 400, 600)}
+    table = {ground: np.sum(with_spectral_file("H2O", file, short_path, *saturated_steam(ground))) for ground in (260, 280, 320, 400, 600)}
+    print({ground: f"{flux:.1f} W/m2 with the file, {exact[ground]:.1f} line by line" for ground, flux in table.items()})
+
+    def figure():
+        fig, ax = plt.subplots(figsize=(7, 3.8), layout="constrained")
+        ax.axhspan(*STEAM_LIMIT, alpha=0.25, label="published limits")
+        ax.plot(list(exact), list(exact.values()), label="line by line")
+        ax.plot(list(table), list(table.values()), "o", label="spectral file")
+        ax.plot(list(exact), sigma * np.array(list(exact)) ** 4.0, ":", label="no steam")
+        ax.set(xlim=(250, 610), ylim=(200, 400), xlabel="temperature of the ground [K]", ylabel="heat loss [W m$^{-2}$]",
+               title="Saturated steam above water")
+        fig.legend(loc="outside lower center", ncols=4)
+        return fig
+
+    validation_plot(figure, "limit_of_steam")
+    assert STEAM_LIMIT[0] < exact[400] < STEAM_LIMIT[1], exact
+    assert all(abs(flux / exact[ground] - 1) < tolerance for ground, flux in table.items()), (table, exact)
