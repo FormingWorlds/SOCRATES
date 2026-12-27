@@ -83,7 +83,7 @@ Readers for HITRAN `.xsc` files and ExoMol `.sigma` files also exist, but are no
 
 ### PyExoCross cross-sections
 
-For the files made in October 2026, the `exocross` cross-sections were computed with [PyExoCross](https://github.com/Beryl-Jingxin/PyExoCross) (Zhang et al. 2024[^cite-zhang2024]), a Python version of ExoCross (Yurchenko et al. 2018[^cite-yurchenko2018]). The calculations were run from a fork, [nichollsh/PyExoCross](https://github.com/nichollsh/PyExoCross), whose script `tools/generate_xsec_inp_config.py` writes an input file for each species from a template. The script changes only the species, data set, quantum-number labels and whether the uncertainty filter is used (on only where the line list gives uncertainties); every other setting comes from the template. The templates in the fork (commit `9c86b5f`) set:
+For the files made in October 2026, the `exocross` cross-sections were computed with [PyExoCross](https://github.com/Beryl-Jingxin/PyExoCross) by Zhang et al. (2024)[^cite-zhang2024], a Python version of ExoCross by Yurchenko et al. (2018)[^cite-yurchenko2018]. The calculations were run from a fork, [nichollsh/PyExoCross](https://github.com/nichollsh/PyExoCross), whose script `tools/generate_xsec_inp_config.py` writes an input file for each species from a template. The script changes only the species, data set, quantum-number labels and whether the uncertainty filter is used (on only where the line list gives uncertainties); every other setting comes from the template. The templates in the fork (commit `9c86b5f`) set:
 
 | Setting | Template value |
 |---------|----------------|

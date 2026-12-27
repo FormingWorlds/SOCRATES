@@ -12,7 +12,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 ## Edges of a CO band at 70 bar
 
-**Why this check exists.** At high pressure the far wings of thousands of lines add up and move the edges of a band. With wings that are cut the band is too narrow, and the gas lets too much heat through. With plain Lorentz wings the band has no edge at all.
+**Why this check exists.** At high pressure the far wings of thousands of lines add up and move the edges of a band. With wings that are cut the band is too narrow, and the gas lets too much heat through. With plain Lorentz wings it is far too wide.
 
 **What it tests.** The transmission is the part of the light that passes through the gas. The test calculates it for 7.1 cm of pure CO at 70 bar, at 297 K and 691 K, from all 609,470 lines of the ExoMol list 4thplus. It then finds the wavenumbers where the transmission is 0.2, 0.4, 0.5, 0.6 and 0.8 on both sides of the band.
 
@@ -23,7 +23,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 ![Transmission of 7.1 cm of CO at 70 bar and at 297 K and 691 K: measured points, the new law and lines cut at 40 cm-1](../assets/validation/co_band_edges.svg#only-light)
 ![Transmission of 7.1 cm of CO at 70 bar and at 297 K and 691 K: measured points, the new law and lines cut at 40 cm-1](../assets/validation/co_band_edges_dark.svg#only-dark)
 
-**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the transmission. The dots are measured. The solid line is the shape of the programs. The dashed line has one width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> for each gas and wings that end at 40 cm<sup>-1</sup>, as in the Proudspire files. A pass means that the solid line runs through the dots within 8 cm<sup>-1</sup>.
+**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the transmission. The dots are measured, and their bars show the error of our reading from the figure. The solid line is the shape of the programs. The dashed line has one width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> for each gas and wings that end at 40 cm<sup>-1</sup>, as in the Proudspire files. A pass means that the solid line has the transmission of each dot at most 8 cm<sup>-1</sup> away from it.
 
 **Known limit.** The two upper dots on the right side at 297 K are not part of the test. The authors had to take off the absorption of CO<sub>2</sub> there, and they name this correction as uncertain; their own calculated curve misses these dots too.
 
@@ -31,7 +31,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
     - Reference: Brodbeck et al. (1994), Fig. 6a and 6b; data in `spectraltools/tests/data/brodbeck1994_fig6.csv`
     - Tolerance: 8 cm<sup>-1</sup> at 18 points. The dashed law misses it, by up to 15 cm<sup>-1</sup>.
     - Test id: `spectraltools/tests/test_validation.py::test_band_edges_of_dense_co`
-    - Command: `python -m pytest spectraltools/tests/test_validation.py -m reference_pinned -k dense_co`
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_band_edges_of_dense_co -m reference_pinned`
 
 ---
 
@@ -39,22 +39,25 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **Why this check exists.** The factor for the far wing of CO<sub>2</sub> was measured between 200 and 750 K. An atmosphere above a magma ocean is hotter. This case tests the law outside the range in which it was fitted.
 
-**What it tests.** The test calculates the transmission of pure CO<sub>2</sub> between 1900 and 6800 cm<sup>-1</sup> from the 3.2 billion lines of the ExoMol list Dozen, for 8 conditions: 5, 10, 20 and 40 bar, at about 775 K and 1275 K. Nothing is adjusted to these spectra.
+**What it tests.** The test calculates the transmission of pure CO<sub>2</sub> from the 3.2 billion lines of the ExoMol list Dozen, for 8 conditions: 5, 10, 20 and 40 bar, at about 775 K (1900 to 6800 cm<sup>-1</sup>) and 1275 K (1900 to 6600 cm<sup>-1</sup>). The shape of the lines is not adjusted to these spectra.
 
-**How we know the right answer.** Dammann et al. (2024)[^cite-dammann2024] measured the 8 spectra and published them as tables. The paper gives a path of 30.28 cm through the gas. The spectra themselves need a tenth of it: the band at 2.0 µm is weak, so its area depends only on the path and on the well-known strength of its lines, and it gives 3.0 to 3.3 cm in all 8 spectra. The test uses 3.028 cm and checks this area. The factor of 10 is our conclusion, not a statement of the authors.
+**How we know the right answer.** Dammann et al. (2024)[^cite-dammann2024] measured the 8 spectra and published them as tables. The paper gives a path of 30.28 cm through the gas, but the spectra themselves need a tenth of it. The band at 2.0 µm shows this: it is weak, so its area depends only on the path and on the well-known strength of its lines, and it gives 3.0 to 3.3 cm in all 8 spectra. The test uses 3.028 cm.
 
 **Why it matters.** CO<sub>2</sub> is the main greenhouse gas of many hot atmospheres. The wings on the blue side of its band at 4.3 µm close a window through which the surface would lose heat.
 
 ![Transmission of 3 cm of CO2 at 40 bar and 776 K near the blue edge of the band at 4.3 micrometres: measured, the new law and lines cut at 40 cm-1](../assets/validation/co2_dense_spectra.svg#only-light)
 ![Transmission of 3 cm of CO2 at 40 bar and 776 K near the blue edge of the band at 4.3 micrometres: measured, the new law and lines cut at 40 cm-1](../assets/validation/co2_dense_spectra_dark.svg#only-dark)
 
-**How to read the plot.** The plot shows the edge of the band at 4.3 µm at 40 bar and 776 K, where the laws differ most. On the left the gas is opaque, on the right it is clear. The dashed line, with wings that end at 40 cm<sup>-1</sup>, becomes clear too early. The solid line follows the measurement.
+**How to read the plot.** The plot shows the edge of the band at 4.3 µm at 40 bar and 776 K, where the laws differ most. On the left the gas is opaque, on the right it is clear. The dashed line, with wings that end at 40 cm<sup>-1</sup>, becomes clear too early. The new law, the second solid line, follows the measurement. A pass means that the mean difference from the measurement is below 0.025 in each of the 8 complete spectra.
+
+**Known limit.** The path of 3.028 cm is our conclusion from the spectra, not a statement of the authors.
 
 ??? info "Test details"
-    - Reference: Dammann et al. (2024), supplement, spectra 15 to 18 and 20 to 23. The test downloads them; their licence (CC BY-NC-ND) does not allow a copy in this repository.
-    - Tolerance: the root mean square difference of the transmission is below 0.025 for each spectrum. The new law gives 0.007 to 0.021. The dashed law gives up to 0.034, so it fails the test.
+    - Reference: Dammann et al. (2024), supplement, spectra 15 to 18 and 20 to 23. The test downloads them, because their licence (CC BY-NC-ND) differs from that of this repository.
+    - Tolerance: the root mean square difference of the transmission is below 0.025 for each spectrum, and the band at 2.0 µm gives the path within 10 %. The new law gives 0.007 to 0.021. The dashed law gives up to 0.034, so it fails the test.
     - Test id: `spectraltools/tests/test_validation.py::test_spectra_of_hot_dense_co2`
-    - Command: `python Tsum_lines.py CO2 output/CO2_sums.npz` in `spectraltools`, once, for the line sums (about 20 minutes with 8 processes); then `python -m pytest spectraltools/tests/test_validation.py -m reference_pinned -k dense_co2`
+    - Command, once, in the folder `spectraltools`: `python Tsum_lines.py CO2 output/CO2_sums.npz --processes 8` (about 20 minutes)
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_spectra_of_hot_dense_co2 -m reference_pinned`
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-dammann2024]: M. Dammann, R. Weber, A. Fateev, S. Clausen, M. Alberti, T. Kolb, M. Mancini, *[Thermal radiation at high-temperature and high-pressure conditions: Validation of HITEMP-2010 for carbon dioxide](https://doi.org/10.1016/j.jqsrt.2024.109121)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 329, 109121, 2024. [SciX](https://scixplorer.org/abs/2024JQSRT.32909121D/abstract).

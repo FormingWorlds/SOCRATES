@@ -20,7 +20,7 @@ The axes are fixed: 18 pressures from 10<sup>-5</sup> to 10<sup>4</sup> bar, 57 
 
 ## Gases
 
-The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, changes with temperature as $(296\,\mathrm{K}/T)^n$. "Wing" names the factor that the Lorentz shape gets at the distance $d$ from the line. The [Explanation](../Explanations/line_opacities.md#the-far-wing) gives the sources of these factors.
+The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, changes with temperature as $(296\,\mathrm{K}/T)^n$. "Wing" names the factor that the Lorentz shape gets at the distance $d$ from the line [cm<sup>-1</sup>].
 
 | Gas | Line list | $\gamma$ [cm<sup>-1</sup> atm<sup>-1</sup>] | $n$ | Wing |
 |---|---|---|---|---|
@@ -42,6 +42,21 @@ The half width $\gamma$ of a line at 1 atm and 296 K, in a gas of its own kind, 
 - H<sub>2</sub>O has a second width of 0.1 cm<sup>-1</sup> atm<sup>-1</sup> for collisions with other gases. The width of O<sub>3</sub> is that in air.
 - The lists come from [ExoMol](https://www.exomol.com), that of O<sub>3</sub> from [HITRAN](https://hitran.org).
 - `LISTS` in `src/lines.py` and `GASES` in `src/wings.py` hold these values, with the source of each width and exponent in a comment.
+
+---
+
+## Far wings
+
+What is the source of each wing factor? Outside the temperatures in this table, a factor keeps its value at the limit. [The far wing](../Explanations/line_opacities.md#the-far-wing) explains what the factors do.
+
+| Gas | Factor | Temperature | Source |
+|---|---|---|---|
+| CO<sub>2</sub> | measured in CO<sub>2</sub> | 200 to 750 K | Chaverot et al. (2025)[^cite-chaverot2025], Tables 1 to 3 |
+| CO | measured in CO | 292 K | Brodbeck et al. (1994)[^cite-brodbeck1994], Table I |
+| CH<sub>4</sub> | measured in CO<sub>2</sub> at room temperature | calculated for 200 to 400 K | Tran et al. (2022)[^cite-tran2022], Eq. 5 |
+| H<sub>2</sub>O above 500 K | $e^{-d/600}$ | | a weak test on spectra of steam at 673 K |
+| O<sub>3</sub> | none: a line ends at 40 cm<sup>-1</sup> | | only for cold, thin gas |
+| other gases | $e^{-d/40}$ | | no measurement; close to CO, CO<sub>2</sub> and CH<sub>4</sub> |
 
 ---
 
@@ -89,6 +104,10 @@ The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same form.
 
 | Program | Reason |
 |---|---|
-| `Tsum_lines.py` | more than 1 % of the lines that ExoMol states are missing; a download is too short after 6 attempts; a line names an unknown level or has a negative coefficient; the sum over the levels and the partition function of the list differ by more than 1 % at the end of the table; parts of an earlier run belong to other temperatures or another partition function |
-| `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not a number; a spectrum loses or gains more than 1 % of the strength of its lines |
-| `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, other axes or other mole fractions; a fit does not converge |
+| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; the sum over the levels and the partition function of the list differ by more than 1 % at the end of the table; parts of an earlier run belong to other temperatures, levels or partition function |
+| `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; a spectrum loses or gains more than 1 % of the strength of its lines |
+| `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, another source, other axes or other mole fractions; a fit does not converge |
+
+[^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
+[^cite-chaverot2025]: G. Chaverot, M. Turbet, H. Tran, J.-M. Hartmann, A. Campargue, D. Mondelain, E. Bolmont, *[SpeCT: A state-of-the-art tool to calculate correlated-k tables and continua of CO2-H2O-N2 gas mixtures](https://doi.org/10.1051/0004-6361/202555762)*, Astronomy & Astrophysics, 702, A137, 2025. [SciX](https://scixplorer.org/abs/2025A%26A...702A.137C/abstract).
+[^cite-tran2022]: H. Tran, J. Vander Auwera, T. Bertin, W. Fakhardji, O. Pirali, J.-M. Hartmann, *[Absorption of methane broadened by carbon dioxide in the 3.3 µm spectral region: From line centers to the far wings](https://doi.org/10.1016/j.icarus.2022.115093)*, Icarus, 384, 115093, 2022. [SciX](https://scixplorer.org/abs/2022Icar..38415093T/abstract).

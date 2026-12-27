@@ -1,8 +1,8 @@
 # From line lists to opacities
 
-How does a list of billions of spectral lines become the opacity of a hot, dense gas?
+How does a list of billions of spectral lines tell us how much heat a hot, dense atmosphere lets through?
 
-Each line has a strength, which depends only on the temperature, and a shape, which depends on pressure and temperature. `spectraltools` therefore sums the strengths of all lines first, on a fine wavenumber grid, and gives the sums their shape afterwards. No line is left out, and no line loses strength when the pressure rises.
+Each line has a strength, which depends only on the temperature, and a shape, which depends on pressure and temperature. Together they say how strongly the gas absorbs light of each wavenumber, its opacity. `spectraltools` first sums the strengths of all lines on a fine wavenumber grid, also of lines with an uncertain position. Then it gives the sums their shape. For all gases but O<sub>3</sub> and cold steam, a line keeps its strength at every pressure.
 
 This page explains the physics of the programs `Tsum_lines.py`, `Tmake_crosssections.py` and `Tmake_spectralfile_lines.py`. [Building spectral files](spectraltools_pipeline.md) describes the pipeline around them.
 
@@ -10,30 +10,39 @@ This page explains the physics of the programs `Tsum_lines.py`, `Tmake_crosssect
 
 ## The strength of a line
 
-A molecule absorbs at the wavenumber $\nu$ [cm$^{-1}$] when it moves from a lower level $l$ to an upper level $u$. The strength of this line is large when many molecules are in the lower level. In cm per molecule it is (Yurchenko et al. 2018[^cite-yurchenko2018])
+How much does one line absorb in total?
+
+A molecule absorbs light when it moves from a lower level $l$ to an upper level $u$. The more molecules are in the lower level, the stronger is the line. Yurchenko et al. (2018)[^cite-yurchenko2018] give the strength in cm per molecule as
 
 $$
-S = \frac{g_u A}{8 \pi c \nu^2 Q(T)}\, e^{-c_2 E_l / T} \left(1 - e^{-c_2 \nu / T}\right),
+S = \frac{g_u A}{8 \pi c \nu^2 Q(T)}\, e^{-c_2 E_l / T} \left(1 - e^{-c_2 \nu / T}\right).
 $$
 
-with the degeneracy $g_u$ of the upper level, the Einstein coefficient $A$ [s$^{-1}$], the energy $E_l$ of the lower level [cm$^{-1}$], the speed of light $c$, and $c_2 = hc/k_\mathrm{B} = 1.4388$ cm K. The partition function $Q(T)$ is the sum of $g\, e^{-c_2 E/T}$ over all levels: it says over how many levels the molecules spread.
+- $\nu$ is the wavenumber of the line [cm$^{-1}$] and $T$ the temperature [K].
+- $g_u$ is the degeneracy of the upper level, the number of states with this energy.
+- $A$ is the Einstein coefficient, the rate at which the upper level emits [s$^{-1}$].
+- $E_l$ is the energy of the lower level [cm$^{-1}$].
+- $c$ is the speed of light [cm s$^{-1}$], and $c_2 = hc/k_\mathrm{B} = 1.4388$ cm K, with the Planck constant $h$ and the Boltzmann constant $k_\mathrm{B}$.
+- $Q(T)$ is the partition function, the sum of $g\, e^{-c_2 E/T}$ over all levels. It says over how many levels the molecules spread.
 
 `Tsum_lines.py` adds the strengths of all lines of an [ExoMol](https://www.exomol.com) list in bins of 0.0125 cm$^{-1}$, at 57 temperatures from 25 to 5000 K. Two choices matter for hot gas:
 
 - **Lines with an uncertain position count.** At high temperature many levels are populated, and most of their lines were calculated, not measured. Their position can be wrong by more than 0.1 cm$^{-1}$, but their strength is needed. At 2000 K they carry 88 % of the strength of SO<sub>2</sub>.
-- **The partition function continues above its table.** Where the table of a list ends, the program sums over the levels of the list. It stops if this sum differs from the last value of the table by more than 1 %.
+- **The partition function continues above its table.** Above the last temperature of the table, the program sums over the levels of the list. It stops if this sum and the table differ by more than 1 % at the last temperature.
 
 ---
 
 ## The shape near the centre
 
-Two effects give a line its width. The motion of the molecules shifts the wavenumber of each one, which makes a Gaussian (the Doppler shape). Collisions disturb the molecules while they absorb, which makes a Lorentz line,
+What makes a line wide?
+
+The motion of the molecules shifts the wavenumber that each one sees. This makes a Gaussian, the Doppler shape. Collisions disturb the molecules while they absorb. This makes a Lorentz line,
 
 $$
 f(d) = \frac{1}{\pi} \frac{y}{d^2 + y^2}, \qquad y = \gamma\, p \left(\frac{296\,\mathrm{K}}{T}\right)^{n},
 $$
 
-with the distance $d$ from the centre and the half width $y$ [cm$^{-1}$]. The width grows with the pressure $p$. Every gas has one coefficient $\gamma$ and one exponent $n$, the mean over its strong lines. They are in the table `GASES` of `src/wings.py`, with their sources.
+with the distance $d$ from the centre and the half width $y$, both in cm$^{-1}$, and the pressure $p$ in atm. The coefficient $\gamma$ is the half width at 1 atm and 296 K [cm$^{-1}$ atm$^{-1}$], and the exponent $n$ says how the width changes with temperature. Each gas has one pair of values, the mean over its strong lines; H<sub>2</sub>O has a second coefficient for collisions with other gases. The [reference page](../Reference/line_opacity_reference.md#gases) lists them.
 
 At 1 bar and 300 K a CO<sub>2</sub> line has a half width of about 0.1 cm$^{-1}$; at 1000 bar it is about 90 cm$^{-1}$, as wide as a whole band of lines in cold gas.
 
@@ -41,34 +50,31 @@ At 1 bar and 300 K a CO<sub>2</sub> line has a half width of about 0.1 cm$^{-1}$
 
 ## The far wing
 
-Far from its centre a real line absorbs less than a Lorentz line. The reason is that a collision lasts for a finite time, which the Lorentz shape ignores. Measurements give the ratio of the two as a factor $\chi(d) \le 1$.
+How much does a line absorb far from its centre?
+
+It absorbs less than a Lorentz line, because a collision lasts for a finite time, which the Lorentz shape ignores. Measurements give the ratio of the two as a factor $\chi(d)$. It is about 1 near the centre and small far away.
 
 If a line is simply multiplied by $\chi$, or cut at a fixed distance, it loses strength. At 10,000 bar almost all of its strength would be gone. The programs put the lost part back near the centre, as Brodbeck et al. (1994)[^cite-brodbeck1994] did for CO:
 
 $$
-F(d) = f(d)\, \chi(d)\, \zeta(d), \qquad \zeta(d) = 1 + A\, \frac{y^2}{d^2 + y^2}.
+F(d) = f(d)\, \chi(d)\, \zeta(d), \qquad \zeta(d) = 1 + a\, \frac{y^2}{d^2 + y^2}.
 $$
 
-The number $A$ follows from the condition that the sum of $F$ is 1. The far wing is then still proportional to the pressure, as it must be for collisions of two molecules.
+The number $a$ follows from the condition that the sum of $F$ is 1. The far wing is then still proportional to the pressure, as it must be for collisions of two molecules.
 
-| Gas | Factor $\chi$ | Source |
-|---|---|---|
-| CO<sub>2</sub> | measured in CO<sub>2</sub>, 200 to 750 K | Chaverot et al. (2025)[^cite-chaverot2025], Tables 1 to 3 |
-| CO | measured in CO, 292 K | Brodbeck et al. (1994), Table I |
-| CH<sub>4</sub> | measured in CO<sub>2</sub>, 200 to 400 K | Tran et al. (2022)[^cite-tran2022], Eq. 5 |
-| H<sub>2</sub>O above 500 K | $e^{-d/600\,\mathrm{cm}^{-1}}$ | weak test on steam at 673 K |
-| O<sub>3</sub> | none: lines end at 40 cm$^{-1}$ | only for cold, thin gas |
-| other gases | $e^{-d/40\,\mathrm{cm}^{-1}}$ | no measurement; close to CO, CO<sub>2</sub> and CH<sub>4</sub> |
+The factor $\chi$ is measured for CO<sub>2</sub>, CO and CH<sub>4</sub>. For most other gases there is no measurement, and the programs take $\chi = e^{-d/L}$ with $L$ = 40 cm$^{-1}$, which lies close to the three measured gases. Hot steam has a longer wing, with $L$ = 600 cm$^{-1}$. A line of O<sub>3</sub> ends at 40 cm$^{-1}$. The [reference page](../Reference/line_opacity_reference.md#far-wings) gives the source of each factor.
 
-Outside the temperatures of a measurement the factor keeps its value at the limit.
+**Where this is checked.** The [edges of a CO band](../Validation/line_opacities.md#edges-of-a-co-band-at-70-bar) and the [spectra of hot CO<sub>2</sub>](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k) compare the wings with measurements.
 
 ---
 
 ## Steam: lines and continuum
 
-Steam also absorbs between its lines. The MT_CKD continuum describes this absorption for cool, moist air. Its definition fixes which part belongs to the lines: each line ends at 25 cm$^{-1}$, without its value at that distance (Mlawer et al. 2023[^cite-mlawer2023]). The table grows with the density without a limit. At 1000 bar and 673 K it would be five times stronger than all lines together.
+Which part of the absorption of steam belongs to its lines, and which part to its continuum?
 
-The programs therefore use two rules:
+Steam also absorbs between its lines. The MT_CKD continuum describes this absorption for cool, moist air. Its definition fixes the part of the lines, as Mlawer et al. (2023)[^cite-mlawer2023] describe: each line ends at 25 cm$^{-1}$, and the value that it has there is taken off everywhere inside. The continuum holds the rest.
+
+The continuum grows with the density without a limit. At 1000 bar and 673 K it would be five times stronger than all lines together. The programs therefore use two rules:
 
 - **Up to 400 K:** lines as MT_CKD defines them, plus the continuum.
 - **From 500 K:** lines with full wings, and no continuum.
@@ -77,31 +83,36 @@ Between 400 and 500 K the weight moves from the first rule to the second in a st
 
 The spectral file holds only the self continuum, from collisions between two water molecules. MT_CKD has a second table for collisions with air, which the file does not use. A line of cold steam in another gas therefore keeps the part of its value at 25 cm$^{-1}$ that comes from collisions with that gas.
 
-The width of a steam line also depends on the other gas. In pure steam it is about four times larger than in H<sub>2</sub> or N<sub>2</sub>. The spectral file therefore holds the lines of H<sub>2</sub>O for three mole fractions, 0, 0.1 and 1. SOCRATES finds the mole fraction of each layer from the masses of all absorbing gases, and interpolates. This changes the transmission of a band by at most 0.015, in a test with 64 bands between 300 and 1500 K at pressures of 0.01 to 100 bar below saturation.
+---
+
+## Steam in a mixture
+
+How do other gases change the lines of steam?
+
+In pure steam a line is about four times wider than in H<sub>2</sub> or N<sub>2</sub>. The spectral file therefore holds the lines of H<sub>2</sub>O for three mole fractions, 0, 0.1 and 1. SOCRATES finds the mole fraction in each layer from the masses of all absorbing gases, and takes a straight line between the three. Compared with lines that are calculated for the mixture itself, the transmission of a band is off by at most 0.015. This holds for 64 bands, 300 to 1500 K, and pressures of 0.01 to 100 bar below saturation.
 
 ---
 
 ## The fit
 
-`Ccorr_k` sorts the opacity in each band and replaces it by a few representative values, the k-terms (see [Spectral files](spectral_files.md)). It chooses them so that the transmission is right up to a largest mass of gas. The programs set this mass to 10$^6$ kg m$^{-2}$, which is the gas above the 100 bar level at a gravity of 10 m s$^{-2}$. The pairs of gases keep 10$^3$.
+How does a spectral file describe a band with thousands of lines?
+
+`Ccorr_k` sorts the opacity in each band and replaces it by a few representative values, the k-terms (see [Spectral files](spectral_files.md)). It chooses them so that the transmission is right up to a largest mass of gas. The programs set this mass to 10$^6$ kg m$^{-2}$, which is the gas above the 100 bar level at a gravity of 10 m s$^{-2}$. For the absorption by pairs of molecules, the largest path is 10$^3$ kg$^2$ m$^{-5}$, the density of one gas [kg m$^{-3}$] times the mass of the other above a unit area [kg m$^{-2}$].
 
 ---
 
 ## Limits
 
-- **Below about 0.1 bar a line is narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
-- **Absorption of cold steam beyond 25 cm$^{-1}$ in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub>** is only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, and there only in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 0.31 of the thermal radiation through with it, and 0.33 without it. With 2 % of steam in the air these numbers are 0.20 and 0.21.
+Where is the result not reliable?
 
+- **Below about 0.1 bar a line is narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
+- **Cold steam in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub> absorbs too little between its lines.** The file has this absorption only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 33 % of the thermal radiation through, and 31 % with the air continuum.
 - **No line list covers the blue and ultraviolet range of H<sub>2</sub>O, CO<sub>2</sub> and SO<sub>2</sub> for gas above about 2000 K.** The gas is too transparent there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
 - **O<sub>3</sub> above 400 K is not reliable.** HITRAN holds the lines of cold gas only.
 - **S<sub>2</sub> has no measured width,** and H<sub>2</sub>S has the exponent of its lines in air.
 - **Line mixing** (collisions that move strength between lines) is only in the measured factors of CO<sub>2</sub>, CO and CH<sub>4</sub>.
 
-**Where this is checked.** [Validation of the line opacities](../Validation/line_opacities.md) compares the shapes with measured spectra.
-
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
-[^cite-chaverot2025]: G. Chaverot, M. Turbet, H. Tran, J.-M. Hartmann, A. Campargue, D. Mondelain, E. Bolmont, *[SpeCT: A state-of-the-art tool to calculate correlated-k tables and continua of CO2-H2O-N2 gas mixtures](https://doi.org/10.1051/0004-6361/202555762)*, Astronomy & Astrophysics, 702, A137, 2025. [SciX](https://scixplorer.org/abs/2025A%26A...702A.137C/abstract).
 [^cite-mlawer2023]: E. J. Mlawer, K. E. Cady-Pereira, J. Mascio, I. E. Gordon, *[The inclusion of the MT_CKD water vapor continuum model in the HITRAN molecular spectroscopic database](https://doi.org/10.1016/j.jqsrt.2023.108645)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 306, 108645, 2023. [SciX](https://scixplorer.org/abs/2023JQSRT.30608645M/abstract).
-[^cite-tran2022]: H. Tran, J. Vander Auwera, T. Bertin, W. Fakhardji, O. Pirali, J.-M. Hartmann, *[Absorption of methane broadened by carbon dioxide in the 3.3 um spectral region: From line centers to the far wings](https://doi.org/10.1016/j.icarus.2022.115093)*, Icarus, 384, 115093, 2022. [SciX](https://scixplorer.org/abs/2022Icar..38415093T/abstract).
 [^cite-yurchenko2018]: S. N. Yurchenko, A. F. Al-Refaie, J. Tennyson, *[EXOCROSS: a general program for generating spectra from molecular line lists](https://doi.org/10.1051/0004-6361/201732531)*, Astronomy & Astrophysics, 614, A131, 2018. [SciX](https://scixplorer.org/abs/2018A%26A...614A.131Y/abstract).
