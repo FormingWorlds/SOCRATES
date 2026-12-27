@@ -1,6 +1,7 @@
 # Tools for writing netcdf files
 
 import logging
+import threading
 import numpy as np
 from netCDF4 import Dataset
 
@@ -8,6 +9,7 @@ import src.utils as utils
 import src.cross as cross
 
 log = logging.getLogger("fwl."+__name__)
+LOCK = threading.Lock()  # The netCDF library allows 1 thread at a time
 
 def create_ncdf(nc_path:str, title:str, p_points:np.ndarray, t_points:np.ndarray, nu_arr:np.ndarray, gas_fractions=None) -> Dataset:
     """Create the netCDF file that Ccorr_k reads, with its p, t, nu grid and without the cross-sections.
@@ -226,3 +228,20 @@ def read_netcdf_nu(fpath:str):
     arr_nu = np.array(ds.variables["nu"][:]) / 100.0   # m-1 to cm-1
     ds.close()
     return arr_nu
+
+def read_gas_fractions(fpath:str):
+    """Read the mole fractions of the gas at which a netCDF file holds cross-sections.
+
+    Parameters
+    ----------
+    fpath : str
+        Path to netCDF file
+
+    Returns
+    -------
+    np.ndarray
+        Mole fractions, or None for a file without this axis
+    """
+
+    with Dataset(fpath, "r", format="NETCDF4") as ds:
+        return np.array(ds.variables["gas_frac"][:]) if "gas_frac" in ds.variables else None

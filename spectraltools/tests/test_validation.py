@@ -36,7 +36,7 @@ def transmission(name, strength, pressure, temperature, column, shapes=None):
         shapes = wings.line_shapes(name, gas, pressure, temperature, 1.0, grid)
     else:
         shapes = [shapes(grid.distance, pressure, temperature)] * (3 if gas.wing == "co2" else 1)
-    transformed = wings.transform(wings.doppler(strength.astype(float), temperature, gas.molar_mass), gas.wing, grid)
+    transformed = wings.transform(strength.astype(float), gas, temperature, grid)
     return grid.nu, np.exp(-wings.widen(transformed, shapes, grid) / lines.BIN * column)
 
 
@@ -149,6 +149,5 @@ def test_spectra_of_hot_dense_co2(dammann, validation_plot):
         return fig
 
     validation_plot(figure, "co2_dense_spectra")
-    print(rms)
     assert max(rms[n, "new"] for n, law in rms if law == "new") < tolerance
     assert max(rms[n, "today"] for n, law in rms if law == "today") > tolerance

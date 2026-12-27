@@ -11,6 +11,7 @@ no line list is stored, and a process holds one block of text and the sums of on
 """
 
 import bz2
+import http.client
 import io
 import logging
 import multiprocessing
@@ -76,6 +77,7 @@ LISTS = {
     "HCN": LineList("HCN", "1H-12C-14N", "Harris"),
 }
 
+O3_NUMBER = 3                            # Number of O3 in HITRAN
 O3_VIBRATIONS = (1103.1, 700.9, 1042.1)  # Fundamental wavenumbers of O3 [cm-1]
 
 # Temperatures of the spectral files [K]
@@ -85,7 +87,7 @@ TEMPERATURES = [25.0, *range(100, 350, 25), *range(350, 1000, 50), *range(1000, 
 def checked_grid(values, name: str) -> np.ndarray:
     """Return increasing, positive, finite numbers as an array; refuse anything else."""
     values = list(values)
-    if not values or any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.number)) for v in values):
+    if not values or any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.integer, np.floating)) for v in values):
         raise ValueError(f"The {name} must be a list of numbers, not {values}")
     grid = np.array(values, dtype=float)
     if not np.all(np.isfinite(grid)) or grid[0] <= 0 or np.any(np.diff(grid) <= 0):
@@ -147,8 +149,9 @@ def partition_function(temperatures: np.ndarray, energy: np.ndarray, degeneracy:
 def text_blocks(url: str):
     """Yield the text of a bz2 file on the server in blocks of complete lines."""
     with open_url(url) as f:
-        unpack, parts, size = bz2.BZ2Decompressor(), [], 0
+        unpack, parts, size, missing = bz2.BZ2Decompressor(), [], 0, int(f.headers.get("Content-Length") or 0)
         while data := f.read(READ_BYTES):
+            missing -= len(data)
             while data:
                 if unpack.eof:  # the ExoMol files consist of many bz2 streams
                     unpack = bz2.BZ2Decompressor()
@@ -161,7 +164,7 @@ def text_blocks(url: str):
                 if end:
                     yield text[:end]
                 parts, size = [text[end:]], len(text) - end
-    if not unpack.eof:
+    if missing > 0 or not unpack.eof:  # the file can stop exactly between 2 streams
         raise OSError(f"{url} ended early")
     if text := b"".join(parts):
         yield text
@@ -180,8 +183,9 @@ class LineSum:
                             dtype={0: np.int32, 1: np.int32, 2: np.float64})
         upper, lower, einstein = (table[i].to_numpy() for i in range(3))
         n_lines, last = len(table), len(self.degeneracy) - 1
-        if max(upper.max(), lower.max()) > last or np.any(self.degeneracy[upper] == 0) or np.any(self.degeneracy[lower] == 0):
-            raise ValueError("A line names a level that the list does not have")
+        if (min(upper.min(), lower.min()) < 0 or max(upper.max(), lower.max()) > last or not einstein.min() >= 0
+                or np.any(self.degeneracy[upper] == 0) or np.any(self.degeneracy[lower] == 0)):
+            raise ValueError("A line has an invalid coefficient, or names a level that the list does not have")
         nu = self.energy[upper] - self.energy[lower]
         keep = (nu > 0) & (nu < N_BINS * BIN)
         if not np.any(keep):
@@ -227,13 +231,13 @@ def _sum_file(job):
         try:
             first, total, n_lines = _line_sum.add_file(url)
             break
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             log.warning("    attempt %d at %s: %s", attempt, url, error)
             if attempt == RETRIES:
                 raise
             time.sleep(RETRY_WAIT * attempt)
     partial = part.with_suffix(".tmp.npz")
-    np.savez(partial, first=first, strength=_line_sum.strength(first, total), n_lines=n_lines, temperatures=_line_sum.temperatures)
+    np.savez(partial, first=first, strength=_line_sum.strength(first, total), n_lines=n_lines, temperatures=_line_sum.temperatures, q=_line_sum.q)
     partial.rename(part)
     return part, n_lines, time.time() - start
 
@@ -250,7 +254,7 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     temperatures : sequence of float
         Temperatures [K], increasing
     out_path : str or Path
-        Result (.npz): `strength` in each bin at each temperature [cm per molecule], `temperatures` [K], `n_lines`
+        Result (.npz): `strength` in each bin at each temperature [cm per molecule], `temperatures` [K], `n_lines`, `gas`
     processes : int
         Files that are read at the same time
 
@@ -258,6 +262,12 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     -------
     Path
         `out_path`
+
+    Raises
+    ------
+    ValueError
+        If the number of lines differs by more than 1 % from the one that ExoMol gives, or if a file of an earlier run
+        belongs to other temperatures or to another partition function
     """
     global _line_sum
     temperatures, out_path = checked_grid(temperatures, "temperatures"), Path(out_path)
@@ -285,41 +295,47 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     total, n_lines = np.zeros((N_BINS, len(temperatures)), np.float32), 0
     for name in names:
         with np.load(parts / (name + ".npz")) as part:
-            if not np.array_equal(part["temperatures"], temperatures):
-                raise ValueError(f"{parts / name} holds other temperatures; use another folder")
-            total[part["first"]:part["first"] + len(part["strength"])] += part["strength"]
+            if not np.array_equal(part["temperatures"], temperatures) or not np.array_equal(part["q"], q):
+                raise ValueError(f"{parts / name} holds other temperatures or another partition function; use another folder")
+            first, strength = part["first"], part["strength"]
+            total[first:first + len(strength)] += strength
             n_lines += int(part["n_lines"])
-    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines)
-    log.info("%s: %d lines in %d files", line_list, n_lines, len(names))
+    with open_url(line_list.url(".def")) as f:
+        expected = int(re.search(rb"(\d+)\s*# Total number of transitions", f.read())[1])
+    log.info("%s: %d lines in %d files, of %d", line_list, n_lines, len(names), expected)
+    if abs(n_lines / expected - 1) > 0.01:  # ExoMol rounds some of these numbers
+        raise ValueError(f"{line_list} gave {n_lines} lines and not {expected}")
+    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=line_list.molecule)
     return out_path
 
 
-def sum_hitran(par_path, q_path, vibrations, temperatures, out_path) -> Path:
-    """Sum the lines of a HITRAN .par file; the form of the result is that of `sum_list`.
+def sum_hitran(par_path, q_path, temperatures, out_path) -> Path:
+    """Sum the lines of O3 in a HITRAN .par file; the form of the result is that of `sum_list`.
 
     The strength at a temperature follows from the strength at 296 K (https://hitran.org/docs/definitions-and-units/, eq. 4).
-    It holds the natural abundance of each isotopologue; all of them use the partition function of the main one.
+    It holds the natural abundance of each isotopologue; all of them use the partition function of the main one. Above
+    the end of the table, this function grows like that of harmonic oscillators and a rigid rotor.
 
     Parameters
     ----------
     par_path : str or Path
         Lines in the format of 160 characters
     q_path : str or Path
-        Temperature [K] and partition function of the main isotopologue, e.g. https://hitran.org/data/Q/q16.txt for O3
-    vibrations : sequence of float
-        Fundamental wavenumbers of the gas [cm-1], for harmonic oscillators and a rigid rotor above the end of the table
+        Temperature [K] and partition function of the main isotopologue, https://hitran.org/data/Q/q16.txt
     temperatures : sequence of float
         Temperatures [K], increasing
     out_path : str or Path
         Result (.npz)
     """
     temperatures = checked_grid(temperatures, "temperatures")
-    nu, reference, energy = np.genfromtxt(par_path, delimiter=[3, 12, 10, 10, 10, 10], usecols=(1, 2, 5), unpack=True, encoding="latin1")
+    molecule, nu, reference, energy = np.genfromtxt(par_path, delimiter=[2, 1, 12, 10, 10, 10, 10], usecols=(0, 2, 3, 6), ndmin=2, encoding="latin1").T
+    if np.any(molecule != O3_NUMBER) or not nu.min() > 0 or nu.max() >= N_BINS * BIN:
+        raise ValueError(f"{par_path} has a line of another gas than O3, or outside 0 to {N_BINS * BIN:.0f} cm-1")
     table = np.loadtxt(q_path)
 
     def partition(t):
         inside = np.minimum(t, table[-1, 0])
-        modes = np.array(vibrations)[:, None]
+        modes = np.array(O3_VIBRATIONS)[:, None]
         growth = np.prod(np.expm1(-C2 * modes / inside) / np.expm1(-C2 * modes / t), axis=0)
         return np.interp(inside, table[:, 0], table[:, 1]) * (t / inside) ** 1.5 * growth
 
@@ -329,6 +345,6 @@ def sum_hitran(par_path, q_path, vibrations, temperatures, out_path) -> Path:
     for j, t in enumerate(temperatures):
         boltzmann = np.exp(-C2 * energy * (1 / t - 1 / T_HITRAN)) * np.expm1(-C2 * nu / t) / np.expm1(-C2 * nu / T_HITRAN)
         total[:, j] = np.bincount(place, reference * boltzmann * q_ratio[j], N_BINS)
-    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=len(nu))
+    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=len(nu), gas="O3")
     log.info("%s: %d lines", par_path, len(nu))
     return Path(out_path)

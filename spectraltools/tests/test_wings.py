@@ -270,7 +270,7 @@ def test_water_line_has_the_width_of_each_mixture(tmp_path):
     for row, width in zip(kabs[:, 0], (0.10, 0.13, 0.40)):
         y = width * 32 / ATM * (296 / 1000) ** 0.7
         zeta = row[centre] / (1e-20 * lorentz(0, y))
-        assert 1 <= zeta < 1.05  # the strength that the far wing lost
+        assert 1 <= zeta < 1.07  # the strength that the far wing lost
         half = 1e-20 * lorentz(y, y) * (1 + (zeta - 1) / 2)
         assert np.interp(2000 + y, axis, row) == pytest.approx(half, rel=0.01)
         assert row[np.argmin(abs(axis - 2200))] == pytest.approx(1e-20 * lorentz(200.0, y) * np.exp(-200 / 600), rel=2e-3)

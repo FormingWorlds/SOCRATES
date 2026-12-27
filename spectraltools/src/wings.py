@@ -9,7 +9,8 @@ puts the lost strength back near the centre, with the number A that makes the su
 proportional to the density, and no line loses strength at any pressure.
 
 Steam below 400 K follows the definition of the MT_CKD continuum: each line ends at 25 cm-1, without the flat part that
-the continuum holds (Mlawer et al. 2023, JQSRT 306, 108645, sect. 2). Above 500 K its lines have full wings and the
+the continuum holds (Mlawer et al. 2023, JQSRT 306, 108645, sect. 2). The spectral file has the self continuum only, so
+the flat part from collisions with other gases stays in the lines. Above 500 K the lines have full wings and the
 continuum is 0; between 400 and 500 K the weight moves from one rule to the other in a straight line.
 """
 
@@ -20,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy import fft
+from scipy.special import ndtr
 
 import src.netcdf as netcdf
 import src.phys as phys
@@ -108,10 +110,10 @@ def chi_co2(distance: np.ndarray, temperature: float, band: int) -> np.ndarray:
 
     B = alpha + beta exp(-gamma T) [cm] is the slope of ln(chi) between the borders s1, s2, s3 [cm-1].
     """
-    s1, s2, s3 = [(3, 30, 150), (3, 50, 220), (3, 120, 300)][band]
-    (a1, b1, g1), (a2, b2, g2), slope3 = [((0.085, 1.962, 0.02), (0.0185, 0, 0), 0.011),
-                                          ((0.055, -0.11, 0.008), (0.021, 0.08, 0.0095), 0.01),
-                                          ((0.034, -0.4, 0.0162), (0.016, 2174.3, 0.057), 0.01)][band]
+    (s1, s2, s3), (a1, b1, g1), (a2, b2, g2), slope3 = [
+        ((3, 30, 150), (0.085, 1.962, 0.02), (0.0185, 0, 0), 0.011),
+        ((3, 50, 220), (0.055, -0.11, 0.008), (0.021, 0.08, 0.0095), 0.01),
+        ((3, 120, 300), (0.034, -0.4, 0.0162), (0.016, 2174.3, 0.057), 0.01)][band]
     t = min(max(temperature, 200.0), 750.0)
     slope1, slope2 = a1 + b1 * np.exp(-g1 * t), a2 + b2 * np.exp(-g2 * t)
     return np.exp(-slope1 * (np.clip(distance, s1, s2) - s1) - slope2 * (np.clip(distance, s2, s3) - s2)
@@ -153,45 +155,47 @@ def line_shapes(name: str, gas: Gas, pressure: float, temperature: float, fracti
     shapes = [restore_strength(line * factor, d, y) for factor in chi]
     if gas.wing == "water" and temperature < WATER_HOT:
         weight = water_weight(temperature)
-        cold = np.where(d <= WATER_CUT, np.maximum(line - lorentz(WATER_CUT, y), 0), 0)
+        self_part = gas.width * fraction / (gas.width * fraction + gas.foreign_width * (1 - fraction))  # of the half width
+        cold = np.where(d <= WATER_CUT, np.maximum(line - self_part * lorentz(WATER_CUT, y), 0), 0)
         shapes = [weight * shapes[0] + (1 - weight) * cold]
     return shapes
 
 
 def doppler(strength: np.ndarray, temperature: float, molar_mass: float) -> np.ndarray:
-    """Spread each bin over a Gaussian of the thermal speed. A piece of 1 % in wavenumber has 1 width, and keeps its strength."""
+    """Spread each bin over a Gaussian of the thermal speed, integrated over the bins. A piece of 1 % in wavenumber has 1 width."""
     n, out, start = len(strength), np.zeros(len(strength)), 0
     speed = np.sqrt(phys.R_gas * temperature / (molar_mass * 1e-3)) / phys.c_light  # standard deviation / wavenumber
     while start < n:
         end = min(n, max(start + 1, int((start + 0.5) * 1.01)))
         sigma = speed * (start + end) / 2  # [bins]
-        if sigma < 1 / 3:
-            out[start:end] += strength[start:end]
-        else:
-            k = int(np.ceil(5 * sigma))
-            weight = np.exp(-0.5 * (np.arange(-k, k + 1) / sigma) ** 2)
-            piece = np.convolve(strength[start:end], weight / weight.sum())
-            low, high = max(0, start - k), min(n, end + k)
-            out[low:high] += piece[low - start + k:high - start + k]
+        k = int(np.ceil(5 * sigma))
+        weight = np.diff(ndtr((np.arange(-k, k + 2) - 0.5) / sigma))
+        piece = np.convolve(strength[start:end], weight / weight.sum())
+        low, high = max(0, start - k), min(n, end + k)
+        out[low:high] += piece[low - start + k:high - start + k]
         start = end
     return out
 
 
-def transform(strength: np.ndarray, wing: str, grid: Grid) -> list:
-    """Fourier transform of the strengths, for CO2 apart for the lines of each band."""
-    if wing != "co2":
-        return [fft.rfft(strength, grid.padded)]
-    band = co2_band(grid.nu)
-    return [fft.rfft(np.where(band == i, strength, 0), grid.padded) for i in range(3)]
+def transform(strength: np.ndarray, gas: Gas, temperature: float, grid: Grid) -> list:
+    """Fourier transform of the lines with their Doppler width, for CO2 apart for the lines of each band."""
+    parts = [strength]
+    if gas.wing == "co2":
+        band = co2_band(grid.nu)
+        parts = [np.where(band == i, strength, 0) for i in range(3)]
+    return [fft.rfft(doppler(part, temperature, gas.molar_mass), grid.padded) for part in parts]
 
 
 def widen(transformed: list, shapes: list, grid: Grid) -> np.ndarray:
-    """Give each line its shape. The part of a wing below 0 cm-1 comes back above it."""
+    """Give each line its shape. The part of a wing below 0 cm-1 comes back above it.
+
+    The most negative value shows the round-off of the Fourier transform; absorption up to twice this size is set to 0.
+    """
     spectrum = fft.irfft(sum(s * fft.rfft(shape) for s, shape in zip(transformed, shapes, strict=True)), grid.padded)
     below = (grid.padded - grid.n) // 2
     out = spectrum[:grid.n].copy()
     out[:below] += spectrum[grid.padded - below:][::-1][:grid.n]
-    return np.maximum(out, 0)
+    return np.where(out > -2 * min(spectrum.min(), 0), out, 0)
 
 
 def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float = 10.0, numax: float = 50000.0,
@@ -213,18 +217,25 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
     threads : int
         Temperatures that are done at the same time
     length : float
-        Other length of the wing [cm-1], for a gas with an exponential wing
+        Other length of the wing [cm-1], for H2O and the gases with the law "exp"
 
     Raises
     ------
     ValueError
-        If a pressure is invalid, or if a spectrum loses or gains more than 1 % of the strength of its lines
+        If a pressure, the length or a strength is invalid, if the sums belong to another gas, or if a spectrum from 0 to
+        52,000 cm-1 loses or gains more than 1 % of the strength of its lines
     """
     pressures, gas = checked_grid(pressures, "pressures"), GASES[name]
     if length is not None:
+        if gas.wing not in ("exp", "water") or not 0 < length < np.inf:
+            raise ValueError(f"{name} cannot have a wing with the length {length} cm-1")
         gas = replace(gas, length=length)
     with np.load(sums_path) as sums:
         strength, temperatures = sums["strength"], sums["temperatures"]
+        if sums["gas"] != name:
+            raise ValueError(f"{sums_path} holds the lines of {sums['gas']}, not of {name}")
+    if not strength.min() >= 0:
+        raise ValueError(f"{sums_path} has an invalid strength")
     grid = Grid(len(strength))
     first, last = round(numin / STEP), round(numax / STEP)
     fractions = GAS_FRACTIONS.get(name, (1.0,))
@@ -232,10 +243,11 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
 
     def spectra(j):
         """Cross-sections at temperature j: fraction, pressure, wavenumber."""
-        t = temperatures[j]
-        lines = doppler(strength[:, j].astype(float), t, gas.molar_mass)
-        transformed = transform(lines, gas.wing, grid)
+        t, lines = temperatures[j], strength[:, j].astype(float)
         out = np.zeros((len(fractions), len(pressures), last - first + 1), np.float32)
+        if not lines.any():  # no level is populated, as for N2 in cold gas
+            return out
+        transformed = transform(lines, gas, t, grid)
         for f, fraction in enumerate(fractions):
             for i, p in enumerate(pressures):
                 shapes = line_shapes(name, gas, p, t, fraction, grid)
@@ -247,20 +259,18 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
                 out[f, i] = wide[2 * first - 1:2 * last + 1].reshape(-1, 2).mean(1) * to_kg
         return out
 
-    n_t = len(temperatures)
-    ds = netcdf.create_ncdf(str(nc_path), f"LBL absorption cross-sections for {name} with all lines",
+    n_t, partial = len(temperatures), Path(nc_path).with_suffix(".part")
+    ds = netcdf.create_ncdf(str(partial), f"LBL absorption cross-sections for {name} with all lines",
                             np.repeat(pressures, n_t), np.tile(temperatures, len(pressures)),
                             np.arange(first, last + 1) * STEP * 100, fractions if len(fractions) > 1 else None)
+    ds.line_shape = str(gas)
     with ds, ThreadPoolExecutor(threads) as pool:
         for start in range(0, n_t, threads):  # as many temperatures in memory as threads
             block = range(start, min(start + threads, n_t))
             for j, kabs in zip(block, pool.map(spectra, block)):
-                points = np.arange(len(pressures)) * n_t + j
-                for f in range(len(fractions)):
-                    for i, point in enumerate(points):
-                        if len(fractions) > 1:
-                            ds["kabs"][f, point] = kabs[f, i]
-                        else:
-                            ds["kabs"][point] = kabs[f, i]
+                if len(fractions) > 1:
+                    ds["kabs"][:, j::n_t] = kabs
+                else:
+                    ds["kabs"][j::n_t] = kabs[0]
                 log.info("    %s at %g K done", name, temperatures[j])
-    return Path(nc_path)
+    return partial.replace(nc_path)

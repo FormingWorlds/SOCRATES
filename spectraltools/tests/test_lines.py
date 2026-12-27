@@ -181,7 +181,7 @@ def test_broken_connection_is_tried_again(error, small_list, served, tmp_path, m
 
 @pytest.mark.parametrize(("upper", "lower", "einstein"), [(41, 1, 1.0), (-1, 1, 1.0), (2, 0, 1.0), (2, 1, -1.0), (2, 1, np.nan)])
 def test_invalid_line_is_refused(upper, lower, einstein, served, tmp_path):
-    served["X__L__a.trans.bz2"] = bz2.compress(transition_text([upper], [lower], [einstein]).encode())
+    served["X__L__a.trans.bz2"] = bz2.compress(transition_text([upper], [lower], [einstein]).lower().encode())
     with pytest.raises(ValueError, match="level"):
         lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 

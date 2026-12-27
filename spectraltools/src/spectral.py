@@ -659,7 +659,9 @@ def calc_kcoeff_lbl(alias:str, formula:str, nc_xsc_path:str, dry:bool=False, max
     logging_path = os.path.join(utils.dirs["output"],"%s_%s.log"%    (alias,formula)); utils.rmsafe(logging_path)
 
     # Check wavelength range for this volatile
-    nc_nu = netcdf.read_netcdf_nu(nc_xsc_path)
+    with netcdf.LOCK:
+        nc_nu = netcdf.read_netcdf_nu(nc_xsc_path)
+        gas_fractions = netcdf.read_gas_fractions(nc_xsc_path)
     vol_wlmin = utils.wn2wl(nc_nu[-1]) * 1.0e-9 # convert nm to m
     vol_wlmax = utils.wn2wl(nc_nu[0])  * 1.0e-9 # convert nm to m
 
@@ -699,12 +701,11 @@ def calc_kcoeff_lbl(alias:str, formula:str, nc_xsc_path:str, dry:bool=False, max
     f.write(" +p")                      # Planckian Weighting
     f.write(" -lk")                     # A look-up table will be used for the pressure/temperature scaling
     f.write(" -k")                      # Adjust for continuua
-    with Dataset(nc_xsc_path, "r") as ds:
-        if "gas_frac" in ds.variables:  # Mole fractions of the gas at which its lines are tabulated
-            gf_path = os.path.join(utils.dirs["output"], "%s_%s_gf.dat"%(alias,formula))
-            with open(gf_path, "w") as hdl:
-                hdl.write("*BEGIN_DATA\n" + "".join("%.6f\n"%x for x in ds.variables["gas_frac"][:]) + "*END\n")
-            f.write(" -sb %s"%gf_path)
+    if gas_fractions is not None:       # Mole fractions of the gas at which its lines are tabulated
+        gf_path = os.path.join(utils.dirs["output"], "%s_%s_gf.dat"%(alias,formula))
+        with open(gf_path, "w") as hdl:
+            hdl.write("*BEGIN_DATA\n" + "".join("%.8e\n"%x for x in gas_fractions) + "*END\n")
+        f.write(" -sb %s"%gf_path)
     f.write(" -o %s"%kcoeff_path)       # Output file, holding the correlated-k terms for each pressure/temperature
     f.write(" -m %s"%monitor_path)      # (Output) Pathname of monitoring file.
     f.write(" -L %s"%nc_xsc_path)       # (Input) Pathname of input netCDF file containing the absorption coefficients for each pressure/temperature pair
@@ -789,9 +790,8 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
             raise Exception("Invalid MT_CKD_VERSION: '%s'"%MT_CKD_VERSION)
         mt_ckd_296    = os.path.join( utils.dirs["socrates"], "data", "continua", MT_CKD_FILES[MT_CKD_VERSION][0])
         mt_ckd_260    = os.path.join( utils.dirs["socrates"], "data", "continua", MT_CKD_FILES[MT_CKD_VERSION][1])
-        check_files.extend([lbl_map_path, mt_ckd_260, mt_ckd_296])
-        if continuum_path is not None:
-            check_files.append(continuum_path)
+        check_files.append(lbl_map_path)
+        check_files.extend([mt_ckd_260, mt_ckd_296] if continuum_path is None else [continuum_path])
     else:
         db_cia = os.path.join(utils.dirs["cia"], pair_str+".cia")
         check_files.extend([db_cia])
@@ -823,9 +823,12 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
         # Limit band range for MT_CKD case.
         #    Bands outside this range get no H2O-H2O continuum, but are still
         #    included in the spectral file for line absorption and other gases.
-        range_296 = read_ckd_range(mt_ckd_296)
-        range_260 = read_ckd_range(mt_ckd_260)
-        ckd_nurange = [ max(range_296[0], range_260[0]), min(range_296[1], range_260[1]) ]  # [cm-1]
+        if continuum_path is None:
+            range_296 = read_ckd_range(mt_ckd_296)
+            range_260 = read_ckd_range(mt_ckd_260)
+            ckd_nurange = [ max(range_296[0], range_260[0]), min(range_296[1], range_260[1]) ]  # [cm-1]
+        else:
+            ckd_nurange = netcdf.read_netcdf_nu(continuum_path)[[0, -1]]
         ckd_bands = []  # list of allowed bands
         ckd_wlrange = [ 1.0/(ckd_nurange[1]*100.0) , 0.01 ]  # Domain for MT_CKD, in metres
         for i in range(0,nband):
