@@ -158,6 +158,13 @@ def test_short_file_is_refused(name, served, tmp_path, monkeypatch):
         lines.sum_list(LIST, TEMPERATURES, tmp_path / "x.npz")
 
 
+def test_more_lines_than_the_rounded_number_of_exomol(served, tmp_path):
+    """ExoMol gives 1.3e9 lines for the list ExoAmes of SO2, whose files hold 1.402e9."""
+    want = summed(tmp_path / "exact.npz")
+    served["X__L.def"] = b"X  # name\n250   # Total number of transitions\n"
+    np.testing.assert_array_equal(summed(tmp_path / "rounded.npz"), want)
+
+
 def test_missing_file_in_the_listing_is_noticed(served, tmp_path):
     served[""] = b'<a href="/db/M/X/L/X__L__a.trans.bz2">a</a>'
     with pytest.raises(ValueError, match="lines"):
