@@ -213,13 +213,14 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the heat loss for each cm<sup>-1</sup>, as the mean of a band. The solid line is the calculation with all lines, the dashed line the one with the spectral file. The dotted curve is the heat that the ground radiates. Where the lines follow this curve, the gas is clear; where they fall to 0, it is opaque. For a file of 2048 bands, a pass means that the differences of all bands, each taken as a positive number, add up to less than 5 % of the heat loss. For a file with fewer bands the test only reports this sum.
 
-A file of 64 bands with all 14 gases gives these sums:
+A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O is the same calculation for steam with its continuum; the test does not repeat it.
 
 | Gas | random overlap with resorting | equivalent extinction |
 |---|---|---|
 | CO | 1.5 % | 2.3 % |
 | SO<sub>2</sub> | 5.7 % | 4.9 % |
 | CO<sub>2</sub> | 4.9 % | 5.8 % |
+| H<sub>2</sub>O | 5.9 % | 5.9 % |
 
 **Known limit.** Most of these differences come from the step that mixes the gases, also when only one gas is present. SOCRATES multiplies the k-terms of all gases in the file and sorts the products into as many groups as water vapour has k-terms. With 20 groups the sums are 0.7 % (CO), 1.9 % (SO<sub>2</sub>) and 2.5 % (CO<sub>2</sub>). The case does not show the error for a real mixture.
 
