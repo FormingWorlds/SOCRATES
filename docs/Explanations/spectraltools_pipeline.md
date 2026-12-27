@@ -233,6 +233,8 @@ Both files are then searched for NaN values. If there is one, the build stops wi
 
 `Ccorr_k` weights the absorption in each k-term with the Planck function at the temperature of the table. Its factor exp(−hcν/kT) becomes too small for double precision above 12 309 cm⁻¹ at 25 K, and above 49 236 cm⁻¹ at 100 K. There `Ccorr_k` divides the weights by the value at the lowest wavenumber of the band. Only ratios of the weights enter the mean, so this changes no result. The spectral files published in 2026 were made without this step: at 25 K, in all bands above about 12 400 cm⁻¹, they hold the values of 100 K.
 
+At each pressure and temperature `Ccorr_k` sorts the wavenumbers of a band by their absorption and splits them into the k-terms. The number of wavenumbers in each term and the weight of the term are fixed. They come from the middle one of the temperatures in `<alias>_pt_lbl.dat`, 1400 K for the files published in 2026, so a list with another middle gives other k-terms.
+
 ---
 
 ## Checksums and packaging

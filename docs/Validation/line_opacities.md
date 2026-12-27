@@ -232,6 +232,33 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
     - Before the test: steps 1, 4 and 5 of the [tutorial](../Tutorials/line_opacities.md), which make `output/Test.sf`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
 
+---
+
+## Limit of the heat loss of steam
+
+**Why this check exists.** Below 400 K a spectral file takes the absorption of steam from two sources: the lines, each cut at 25 cm<sup>-1</sup>, and the continuum of MT_CKD, which stands for all that lies outside of the cut. A gap between the two, or a part that counts twice, changes the heat loss of every planet with water.
+
+**What it tests.** An atmosphere of steam lies above water. At each height the steam is saturated, so its temperature follows the boiling curve of water. The test calculates the heat loss for water from 260 to 600 K, with a spectral file and with the sum over all lines.
+
+**How we know the right answer.** When the water is warmer than about 300 K, its heat no longer gets through the steam. The heat loss then comes from the same high layers for each temperature of the water and stays constant. Published calculations give this limit: 282 W/m<sup>2</sup> (Goldblatt et al. 2013) and 291 W/m<sup>2</sup> (Kopparapu et al. 2013).
+
+**Why it matters.** A planet that absorbs more sunlight than this limit heats up until its oceans are gone (runaway greenhouse).
+
+![Heat loss of saturated steam against the temperature of the water: line by line, with the spectral file, the published limits, and a black ground without steam](../assets/validation/limit_of_steam.svg#only-light)
+![Heat loss of saturated steam against the temperature of the water: line by line, with the spectral file, the published limits, and a black ground without steam](../assets/validation/limit_of_steam_dark.svg#only-dark)
+
+**How to read the plot.** The horizontal axis is the temperature of the ground, here water, and the vertical axis the heat loss. The dotted curve is the heat that the water radiates. The solid line is the sum over all lines, the dots are the results with the spectral file, and the band holds the published limits. A pass means that the solid line lies in the band at 400 K, and that each dot lies within 2 % of the line.
+
+**Known limit.** The two published values differ by 3 %. The limit depends on the version of the continuum and on the mean over the angle of the light: with the older MT_CKD 3.2 the same column loses 7 to 8 W/m<sup>2</sup> less. This program uses MT_CKD 4.3 and gives 290 W/m<sup>2</sup>, close to the upper end of the band.
+
+??? info "Test details"
+    - Reference: Goldblatt et al. (2013)[^cite-goldblatt2013], Kopparapu et al. (2013)[^cite-kopparapu2013]; the same column line by line
+    - Tolerance: 282 to 291 W/m<sup>2</sup> for the calculation line by line at 400 K (result 289.8); 0.02 for the file against this calculation at 260, 280, 320, 400 and 600 K. A file of 64 bands with 14 gases gives 243.1, 279.1, 287.7, 287.7 and 287.5 W/m<sup>2</sup>, at most 0.7 % below the calculation. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) lies 1.5 to 2.1 % above the calculation and fails.
+    - Calculation: saturation curve of IAPWS, at least 200 K; no sun, no scattering, no clouds; 0 to 4000 cm<sup>-1</sup>
+    - Test id: `spectraltools/tests/test_columns.py::test_limit_of_steam`
+    - Before the test: `output/H2O_sums.npz` and `output/Test.sf`, a spectral file with H<sub>2</sub>O
+    - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
+
 [^cite-chubb2021]: K. L. Chubb, M. Rocchetto, S. N. Yurchenko, M. Min, I. Waldmann, J. K. Barstow, P. Mollière, A. F. Al-Refaie, M. W. Phillips, J. Tennyson, *[The ExoMolOP database: Cross sections and k-tables for molecules of interest in high-temperature exoplanet atmospheres](https://doi.org/10.1051/0004-6361/202038350)*, Astronomy & Astrophysics, 646, A21, 2021. [SciX](https://scixplorer.org/abs/2021A%26A...646A..21C/abstract).
 [^cite-hargreaves2020]: R. J. Hargreaves, I. E. Gordon, M. Rey, A. V. Nikitin, V. G. Tyuterev, R. V. Kochanov, L. S. Rothman, *[An accurate, extensive, and practical line list of methane for the HITEMP database](https://doi.org/10.3847/1538-4365/ab7a1a)*, The Astrophysical Journal Supplement Series, 247, 55, 2020. Tables 1 and 2. [SciX](https://scixplorer.org/abs/2020ApJS..247...55H/abstract).
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
@@ -240,3 +267,5 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
 [^cite-hartmann1993]: J. M. Hartmann, M. Y. Perrin, Q. Ma, R. H. Tipping, *[The infrared continuum of pure water vapor: Calculations and high-temperature measurements](https://doi.org/10.1016/0022-4073(93)90010-F)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 49, 675-691, 1993. [SciX](https://scixplorer.org/abs/1993JQSRT..49..675H/abstract).
 [^cite-jin2003]: Y. Jin, S. Ikawa, *[Near-infrared spectroscopic study of water at high temperatures and pressures](https://doi.org/10.1063/1.1628667)*, The Journal of Chemical Physics, 119, 12432-12438, 2003. [SciX](https://scixplorer.org/abs/2003JChPh.11912432J/abstract).
 [^cite-mlawer2023]: E. J. Mlawer, K. E. Cady-Pereira, J. Mascio, I. E. Gordon, *[The inclusion of the MT_CKD water vapor continuum model in the HITRAN molecular spectroscopic database](https://doi.org/10.1016/j.jqsrt.2023.108645)*, Journal of Quantitative Spectroscopy and Radiative Transfer, 306, 108645, 2023. [SciX](https://scixplorer.org/abs/2023JQSRT.30608645M/abstract).
+[^cite-goldblatt2013]: C. Goldblatt, T. D. Robinson, K. J. Zahnle, D. Crisp, *[Low simulated radiation limit for runaway greenhouse climates](https://doi.org/10.1038/ngeo1892)*, Nature Geoscience, 6, 661-667, 2013. [SciX](https://scixplorer.org/abs/2013NatGe...6..661G/abstract).
+[^cite-kopparapu2013]: R. K. Kopparapu, R. Ramirez, J. F. Kasting, V. Eymet, T. D. Robinson, S. Mahadevan, R. C. Terrien, S. Domagal-Goldman, V. Meadows, R. Deshpande, *[Habitable zones around main-sequence stars: new estimates](https://doi.org/10.1088/0004-637X/765/2/131)*, The Astrophysical Journal, 765, 131, 2013. [SciX](https://scixplorer.org/abs/2013ApJ...765..131K/abstract).
