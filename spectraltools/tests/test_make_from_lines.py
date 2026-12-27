@@ -141,7 +141,7 @@ def test_step_of_the_wavenumbers_is_checked(small_grid):
 
 def test_gas_that_is_named_twice_is_refused(small_grid):
     with pytest.raises(ValueError, match="twice"):
-        make.main("t", 4, ["CO2", "CO2"], jobs=1, threads=1)
+        make.main("t", 4, ["CO2", "CO2"], jobs=1)
 
 
 def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
@@ -179,7 +179,7 @@ def test_release_program_reads_the_source_of_each_pair(messages, tmp_path, caplo
 
 def test_missing_file_is_named(small_grid):
     with pytest.raises(FileNotFoundError, match="t_CO2.nc"):
-        make.main("t", 4, ["CO2"], jobs=1, threads=1)
+        make.main("t", 4, ["CO2"], jobs=1)
 
 
 @pytest.mark.parametrize("nband", [32, 64, 128, 256, 2048])
@@ -232,7 +232,7 @@ def test_complete_chain(small_grid):
         cross_sections(small_grid, gas)
     for name in ("H2O_lbl", "SO2_lbl", "H2O-H2O_cia"):  # of an earlier run
         (small_grid / f"t_{name}.sf_k.nc").write_text("old")
-    path = make.main("t", 4, ["H2O", "SO2"], jobs=2, threads=1)
+    path = make.main("t", 4, ["H2O", "SO2"], jobs=2)
     assert "NaN" not in Path(path + "_k").read_text()
     edges = np.array(spectral.read_band_edges(path))
 

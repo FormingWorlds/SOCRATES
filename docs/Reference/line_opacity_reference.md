@@ -12,7 +12,7 @@ Run the programs in the folder `spectraltools/`, after `. ./set_rad_env`. Each o
 |---|---|---|
 | `Tsum_lines.py` | gas; result (`.npz`) | `--processes`: files of the list that are read at the same time (default 4). `--hitran <par> <q>`: line file and partition function of O<sub>3</sub>, needed for O<sub>3</sub> only |
 | `Tmake_crosssections.py` | gas; line sums (`.npz`); result (`output/<alias>_<gas>.nc`) | `--threads`: temperatures that are done at the same time (default 4). `--length`: another length of the wing [cm<sup>-1</sup>], for H<sub>2</sub>O and the gases with $e^{-d/40}$ |
-| `Tmake_spectralfile_lines.py` | alias; number of bands | `--gases`: gases, the most important one first (default: the 14 gases below). `--jobs`: fits at the same time (default 4). `--threads`: threads of each fit (default 4) |
+| `Tmake_spectralfile_lines.py` | alias; number of bands | `--gases`: gases, the most important one first (default: the 14 gases below). `--jobs`: fits at the same time (default 4); each one uses 1 CPU |
 
 The axes are fixed: 18 pressures from 10<sup>-5</sup> to 10<sup>4</sup> bar, 57 temperatures from 25 to 5000 K, and wavenumbers from 10 to 50,000 cm<sup>-1</sup> in steps of 0.025 cm<sup>-1</sup>. They are the axes of the [Proudspire](proteus_spectral_file_reference.md#proudspire) files.
 

@@ -71,7 +71,7 @@ def log_settings(alias:str, nband:int, gases:list):
     log.info("    drops:    %s", "H2O" in gases)
 
 
-def main(alias:str, nband:int, gases:list, jobs:int, threads:int) -> str:
+def main(alias:str, nband:int, gases:list, jobs:int) -> str:
     """Fit the k-coefficients of all gases and pairs of gases, and assemble the spectral file.
 
     Parameters
@@ -82,8 +82,8 @@ def main(alias:str, nband:int, gases:list, jobs:int, threads:int) -> str:
         Number of bands
     gases : list
         Gases, the most important one first
-    jobs, threads : int
-        Fits at the same time, and threads of each
+    jobs : int
+        Fits at the same time; each one uses 1 CPU
 
     Returns
     -------
@@ -99,7 +99,7 @@ def main(alias:str, nband:int, gases:list, jobs:int, threads:int) -> str:
             raise FileNotFoundError(path)
         check_file(path, gas)
 
-    spectral.CCORRK_NPROC = threads
+    spectral.CCORRK_NPROC = 1  # Ccorr_k has threads for line lists only, not for tables
     edges = spectral.best_bands(wavenumbers(), BAND_METHOD, nband, alias=alias+"_")
     spectral.create_skeleton(alias, np.repeat(PRESSURES, len(TEMPERATURES)), np.tile(TEMPERATURES, len(PRESSURES)), gases, edges)
     continuum = None
@@ -125,10 +125,9 @@ if __name__ == "__main__":
     parser.add_argument("alias", help="Name of the file; the input is output/<alias>_<gas>.nc")
     parser.add_argument("nband", type=int, help="Number of bands")
     parser.add_argument("--gases", nargs="+", default=list(GASES), choices=GASES, help="Gases, the most important one first")
-    parser.add_argument("--jobs", type=int, default=4, help="Fits at the same time")
-    parser.add_argument("--threads", type=int, default=4, help="Threads of each fit")
+    parser.add_argument("--jobs", type=int, default=4, help="Fits at the same time; each one uses 1 CPU")
     args = parser.parse_args()
     logfile = utils.setup_logger("Tmake_spectralfile")  # The release programs look for this name
     utils.checkenv()
-    main(args.alias, args.nband, args.gases, args.jobs, args.threads)
+    main(args.alias, args.nband, args.gases, args.jobs)
     utils.move_log_to_output(logfile, alias=args.alias)
