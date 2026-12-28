@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:description>test: spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines; command: pytest spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines --validation-plots; summary: {"v": 1, "axes": [{"scales": ["log", "linear"], "categories": [null, null], "lines": [[10, -5.0, 4.0, -0.4999999999999999, 1.833333333333333, 0.9990560644389962, 0.9999581992719916, 0.9997682135962701, -0.0001425224868469079], [100, -1.0, 4.0, 1.5, 0.8501683501683504, 0.0365829263271668, 0.9998893367564056, 0.7464958548823187, -0.17475683196185876], [6, -1.0, 4.0, 1.5, 1.1666666666666667, 0.03658862983120425, 0.9998893540447887, 0.7078569609422627, -0.23048387857263553], [100, -1.0, 4.0, 1.5, 0.8501683501683504, 0.11456007689919247, 0.9999650052093808, 0.8390977731771516, -0.12252998274129195], [6, -1.0, 4.0, 1.5, 1.1666666666666667, 0.11442334507024413, 0.9999215150260371, 0.7923828779192152, -0.18066649488369538]], "collections": [], "values": [], "value_scales": [], "patches": [], "images": [], "image_scales": [], "extents": []}]}</dc:description>
+    <dc:description>test: spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines; command: pytest spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines --validation-plots; summary: {"v": 1, "axes": [{"scales": ["log", "linear"], "categories": [null, null], "lines": [[10, -5.0, 4.0, -0.4999999999999999, 1.833333333333333, 0.9988182247313465, 0.9999581992719916, 0.9996474565557433, -0.00015426290737762243], [100, -1.0, 4.0, 1.5, 0.8501683501683504, 0.0365829263271668, 0.9998893367564056, 0.7464958548823187, -0.17475683196185876], [6, -1.0, 4.0, 1.5, 1.1666666666666667, 0.03658862983120425, 0.9998893540447887, 0.7078569609422627, -0.23048387857263553], [100, -1.0, 4.0, 1.5, 0.8501683501683504, 0.11456007689919247, 0.9999650052093808, 0.8390977731771516, -0.12252998274129195], [6, -1.0, 4.0, 1.5, 1.1666666666666667, 0.11442334507024413, 0.9999215150260371, 0.7923828779192152, -0.18066649488369538]], "collections": [], "values": [], "value_scales": [], "patches": [], "images": [], "image_scales": [], "extents": []}]}</dc:description>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -1290,9 +1290,9 @@ z
     </g>
    </g>
    <g id="line2d_68">
-    <path d="M -1 26.821182 
-L 78.391221 26.796233 
-L 162.138018 26.797404 
+    <path d="M -1 26.821842 
+L 78.391221 26.808927 
+L 162.138018 26.987827 
 L 245.884816 26.804242 
 L 329.631613 26.834244 
 L 413.378411 26.889624 
