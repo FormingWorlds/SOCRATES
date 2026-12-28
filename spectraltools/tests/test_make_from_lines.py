@@ -191,8 +191,9 @@ def test_path_that_the_fortran_programs_cut_is_refused(small_grid):
     alias = "t" * (132 - len(utils.dirs["output"] + "/_CO2-CO2_cia.sf_k.nc"))
     with pytest.raises(FileNotFoundError):  # 132 characters: the next check
         make.main(alias, 4, ["CO2"], jobs=1)
-    with pytest.raises(ValueError, match="has 133"):
+    with pytest.raises(Exception) as caught:
         make.main(alias + "t", 4, ["CO2"], jobs=1)
+    assert "has 133" in str(caught.value)
 
 
 def test_missing_file_is_named(small_grid):

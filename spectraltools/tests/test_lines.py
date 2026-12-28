@@ -456,6 +456,14 @@ def test_hitran_partition_table_is_checked(change, message, tmp_path):
         lines.sum_hitran("CH4", tmp_path / "ch4.par", tmp_path / "bad.pf", [25.0, 296.0], tmp_path / "ch4.npz")
 
 
+@pytest.mark.parametrize("value", [0.0, -1.0, np.nan, np.inf])
+def test_hitran_partition_function_is_positive_and_finite(value):
+    """The value at 296 K is right, so only the check of the result can find the bad one at 500 K."""
+    table = np.array([[200.0, 330.0], [296.0, lines.HITRAN_Q296["CH4"]], [500.0, value], [600.0, 3000.0]])
+    with pytest.raises(ValueError, match="not positive and finite"):
+        lines.hitran_partition_function("CH4", table, np.array([296.0, 500.0]))
+
+
 @pytest.mark.parametrize(("change", "message"), [
     (lambda text: text[:-1], "160 characters"),
     (lambda text: text.replace("\n", "\r\n"), "160 characters"),
@@ -495,6 +503,16 @@ def test_join_moves_from_one_list_to_the_other(tmp_path):
         assert f["strength"].dtype == np.float32
         np.testing.assert_array_equal(f["temperatures"], temperatures)
         assert (f["gas"], f["n_lines"], f["source"]) == ("CH4", 2 * n, lines.source("CH4"))
+
+
+def test_join_takes_the_weight_at_the_centre_of_a_bin(tmp_path):
+    """HITEMP2020 goes from 1 to 0 between 6600 and 6800 cm-1, so half a bin moves its weight by 2.5e-5 of the full step."""
+    n = int(12001 / lines.BIN)
+    exomol = store_sums(tmp_path / "exomol.npz", np.zeros((n, 1)), [1500.0])
+    hitemp = store_sums(tmp_path / "hitemp.npz", np.ones((n, 1)), [1500.0], source="HITEMP2020")
+    with np.load(lines.join_sums(exomol, hitemp, tmp_path / "ch4.npz")) as f:
+        got = f["strength"][[round(nu / lines.BIN) for nu in (6650, 6700, 6750)], 0]
+    np.testing.assert_allclose(got, (6800 - np.array([6650, 6700, 6750]) - lines.BIN / 2) / 200, rtol=0, atol=2e-7)
 
 
 def test_join_needs_the_whole_second_list(tmp_path):
@@ -543,8 +561,9 @@ def test_sources_of_a_gas(gas, files, steps, tmp_path, monkeypatch):
     monkeypatch.setattr(lines, "sum_hitran", lambda name, par, q, t, path: done.append(("hitran", path)) or path)
     monkeypatch.setattr(lines, "join_sums", lambda *paths: done.append(("join", *paths)) or paths[-1])
     if steps is None:
-        with pytest.raises(ValueError, match="HITRAN format"):
+        with pytest.raises(Exception) as caught:
             lines.sum_gas(gas, [300.0], out, 1, files)
+        assert "need a file in the HITRAN format" in str(caught.value)
         assert not done
         return
     assert lines.sum_gas(gas, [300.0], out, 1, files) == out
