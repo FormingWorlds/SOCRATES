@@ -17,7 +17,7 @@ import src.utils as utils
 import src.wings as wings
 import Tmake_spectralfile_lines as make
 import Tupload_zenodo
-from src.lines import BIN
+from src.lines import BIN, source
 
 PROUDSPIRE = json.loads((Path(__file__).parent / "data" / "proudspire_axes.json").read_text())
 PRESSURES, TEMPERATURES = [0.01, 1.0, 100.0], [25.0, 100.0, 450.0, 1000.0, 2000.0]
@@ -34,13 +34,13 @@ def small_grid(short_path, monkeypatch):
     return short_path
 
 
-def cross_sections(folder, gas, pressures=PRESSURES, temperatures=TEMPERATURES, numax=2500.0):
+def cross_sections(folder, gas, pressures=PRESSURES, temperatures=TEMPERATURES, numax=2500.0, lists=None):
     """Cross-sections of 300 random lines, in the place where the program looks for them."""
     rng = np.random.default_rng(len(gas))
     strength = np.zeros((int(3000 / BIN), len(temperatures)), np.float32)
     place = rng.integers(int(15 / BIN), int(2900 / BIN), 300)
     strength[place] = (10 ** rng.uniform(-23, -20, 300))[:, None] * np.linspace(2, 1, len(temperatures))
-    np.savez(folder / f"{gas}.npz", strength=strength, temperatures=temperatures, n_lines=300, gas=gas)
+    np.savez(folder / f"{gas}.npz", strength=strength, temperatures=temperatures, n_lines=300, gas=gas, source=lists or source(gas))
     return wings.write_cross_sections(gas, folder / f"{gas}.npz", folder / f"t_{gas}.nc", pressures, 10.0, numax, threads=2)
 
 
@@ -100,6 +100,14 @@ def test_file_of_another_gas_or_source_is_refused(small_grid):
         ds.title = "LBL absorption cross-sections for SO2 from dace"  # as written by netcdf.py
     with pytest.raises(ValueError, match="dace"):
         make.check_file(path, "SO2")
+
+
+@pytest.mark.parametrize("lists", ["ExoMol-MM", "HITEMP2020"])
+def test_methane_needs_both_lists(lists, small_grid):
+    """The sums of 1 list lie next to the joined ones, under a similar name."""
+    make.check_file(cross_sections(small_grid, "CH4"), "CH4")
+    with pytest.raises(ValueError, match=f"{lists}.*ExoMol-MM\\+HITEMP2020"):
+        make.check_file(cross_sections(small_grid, "CH4", lists=lists), "CH4")
 
 
 @pytest.mark.parametrize("fractions", [None, (0.0, 0.5, 1.0), (1.0, 0.1, 0.0), (0.0, 1.0), (0.0, 0.1000004, 1.0)])

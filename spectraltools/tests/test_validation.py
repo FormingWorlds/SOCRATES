@@ -113,6 +113,12 @@ def strength_in_table(name, strength, pressures, temperature, shapes=None):
     return np.transpose(result)
 
 
+def needs(files):
+    """Skip a test and name its missing line sums, so that it never passes with a part of the gases."""
+    if missing := sorted(path.name for path in files if not path.exists()):
+        pytest.skip(f"needs in the folder output: {', '.join(missing)}; for example python Tsum_lines.py CO output/CO_sums.npz")
+
+
 def part_of_a_cut_line(pressure, temperature, end=40):
     """Part of the strength of a Lorentz line inside a distance [cm-1], for the half width of the Proudspire files."""
     return 2 / np.pi * np.arctan(end / (0.07 * pressure * (296 / temperature) ** 0.5))
@@ -124,11 +130,10 @@ def test_table_keeps_the_strength_of_the_lines(validation_plot):
     Steam at 300 K counts up to 0.01 bar, as it condenses at 0.035 bar. O3 counts up to 1 bar, as its lines end at 40 cm-1.
     """
     files = {name: Path(utils.dirs["output"], f"{name}_sums.npz") for name in wings.GASES}
-    if not files["CO"].exists():
-        pytest.skip("needs output/CO_sums.npz: python Tsum_lines.py CO output/CO_sums.npz; other gases in the same way")
+    needs(files.values())
     pressures, temperatures, tolerance = np.logspace(-5, 4, 10), (300.0, 1000.0, 2000.0, 3000.0), 0.01
     cut, spread = {}, []
-    for name, path in ((n, p) for n, p in files.items() if p.exists()):
+    for name, path in files.items():
         with np.load(path) as sums:
             strength = sums["strength"][:, np.searchsorted(sums["temperatures"], temperatures)].T.astype(float)
         for t, s in zip(temperatures, strength):
@@ -166,20 +171,18 @@ def test_tables_of_another_program(validation_plot):
     table = np.loadtxt(path, delimiter=",", skiprows=3, dtype=str)
     edges, tolerance = np.geomspace(200, 33000, 41), {1000.0: 0.04, 2000.0: 0.02, 3000.0: 0.02}
     cells, widths, means = np.round(edges / lines.BIN).astype(int), np.diff(edges), {}
+    # ExoMolOP uses the list MM alone for CH4
+    files = {name: Path(utils.dirs["output"], f"{name}_sums{'_MM' if name == 'CH4' else ''}.npz") for name in table[:, 0]}
+    needs(files.values())
     for name, t, *other in table:
-        lists = "_MM" if name == "CH4" else ""  # ExoMolOP uses this list alone
-        sums_path, t = Path(utils.dirs["output"], f"{name}_sums{lists}.npz"), float(t)
-        if not sums_path.exists():
-            continue
-        with np.load(sums_path) as sums:
+        t = float(t)
+        with np.load(files[name]) as sums:
             strength = sums["strength"][:, np.searchsorted(sums["temperatures"], t)].astype(float)
         nu, absorption = cross_section(name, strength, 1.0, t)
         means[name, t] = ours, other = np.add.reduceat(absorption, cells)[:-1] * lines.BIN / widths, np.array(other, float)
         assert (ours @ widths) / (other @ widths) == pytest.approx(1, abs=tolerance[t]), f"{name} at {t:.0f} K"
         strong = other * widths > 1e-3 * (other @ widths)
         assert np.median(ours[strong] / other[strong]) == pytest.approx(1, abs=0.01), f"{name} at {t:.0f} K"
-    if not {("SO2", 2000.0), ("OCS", 2000.0)} <= set(means):
-        pytest.skip("needs output/<gas>_sums.npz of SO2 and OCS: python Tsum_lines.py SO2 output/SO2_sums.npz")
 
     def figure():
         fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), sharey=True, layout="constrained")

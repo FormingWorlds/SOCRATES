@@ -11,9 +11,8 @@ from scipy.constants import N_A, c, k
 from scipy.stats import norm
 
 import src.netcdf as netcdf
-import src.lines
 import src.wings as wings
-from src.lines import BIN, LISTS
+from src.lines import BIN, LISTS, source
 
 ATM = 1.01325  # bar
 GRID = wings.Grid(int(12000 / BIN), reach=12000.0)
@@ -226,7 +225,7 @@ def sums(tmp_path):
 
 def store(folder, gas, strength, temperatures):
     """Write line sums and return the path."""
-    np.savez(folder / f"{gas}.npz", strength=strength, temperatures=temperatures, n_lines=60, gas=gas)
+    np.savez(folder / f"{gas}.npz", strength=strength, temperatures=temperatures, n_lines=60, gas=gas, source=source(gas))
     return folder / f"{gas}.npz"
 
 
@@ -406,5 +405,5 @@ def test_table_of_the_reference_page():
     page = (Path(__file__).parents[2] / "docs/Reference/line_opacity_reference.md").read_text()
     rows = {row[0]: row[1:] for row in re.findall(r"^\| (\S+) \| ([^|]+) \| (\S+) \| (\S+) \|", re.sub("</?sub>", "", page), re.M)}
     for name, gas in wings.GASES.items():
-        line_list = src.lines.source(name).removeprefix("ExoMol-").replace("+", ", ")
+        line_list = source(name).removeprefix("ExoMol-").replace("+", ", ")
         assert rows[name] == (line_list, f"{gas.width:g}", f"{gas.exponent:.2f}")

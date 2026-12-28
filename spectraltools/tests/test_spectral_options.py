@@ -117,15 +117,16 @@ def test_continuum_file_must_exist(output):
         spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=str(output / "missing.nc"))
 
 
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "**********"])  # Fortran writes stars where a number is too long
 @pytest.mark.parametrize("ending", ["", "_k"])
-def test_value_that_is_not_a_number_stops_the_build(ending, output, monkeypatch):
+def test_value_that_is_not_a_number_stops_the_build(ending, bad, output, monkeypatch):
     """The message names the table, and no checksum is left that would pass the file as complete."""
     text = "*BLOCK: k-table\nLookup table:    1 pressures,    2 temperatures.\n 1.0E+04 1.0E+02 2.0E+02\n\n"
     text += "Band:    1, gas:    1, k-terms:    1\n 1.0E+00 2.0E+00\nBand:    2, gas:    1, k-terms:    1\n          NaN 1.0E+00\n          NaN          NaN\n*END\n"
 
     def prep_spec(*args, **kwargs):
         for x in ("", "_k"):
-            (output / f"a.sf{x}").write_text(text if x == ending else text.replace("NaN", "0.0"))
+            (output / f"a.sf{x}").write_text(text.replace("NaN", bad if x == ending else "0.0"))
         return spectral.subprocess.CompletedProcess(args, 0)
 
     monkeypatch.setattr(spectral.subprocess, "run", prep_spec)

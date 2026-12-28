@@ -407,8 +407,8 @@ def test_hitran_partition_function_is_checked(temperature, value, tmp_path):
 
 
 def methane_partition_file(path, last=5000):
-    """Partition function in the form of a .pf file of ExoMol; the values are those of a made-up gas."""
-    path.write_text("".join(f"{t:7.1f} {t**1.5 * np.exp(t / 900):20.4f}\n" for t in range(1, last + 1)))
+    """Partition function in the form of a .pf file of ExoMol, with a made-up law that has the value of CH4 at 296 K."""
+    path.write_text("".join(f"{t:7.1f} {590.5 * (t / 296)**1.5 * np.exp((t - 296) / 900):20.4f}\n" for t in range(1, last + 1)))
     return path
 
 
@@ -443,6 +443,20 @@ def test_hitran_methane_needs_a_long_partition_table(tmp_path):
 
 
 @pytest.mark.parametrize(("change", "message"), [
+    (lambda table: table[199:], "starts at 200 K"),
+    (lambda table: table[::-1], "does not increase"),
+    (lambda table: table * [1, 6], "not that of CH4"),   # O3 has 3484 at 296 K, CH4 590
+])
+def test_hitran_partition_table_is_checked(change, message, tmp_path):
+    """The value between 2 rows is interpolated, so a table that starts too late or runs backwards gives a wrong strength."""
+    (tmp_path / "ch4.par").write_text(hitran_record(1, 1300.0, 1e-20, 100.0, molecule=6))
+    table = np.loadtxt(methane_partition_file(tmp_path / "q.pf"))
+    np.savetxt(tmp_path / "bad.pf", change(table))
+    with pytest.raises(ValueError, match=message):
+        lines.sum_hitran("CH4", tmp_path / "ch4.par", tmp_path / "bad.pf", [25.0, 296.0], tmp_path / "ch4.npz")
+
+
+@pytest.mark.parametrize(("change", "message"), [
     (lambda text: text[:-1], "160 characters"),
     (lambda text: text.replace("\n", "\r\n"), "160 characters"),
     (lambda text: text[:161] + " " + text[161:-1], "160 characters"),
@@ -463,8 +477,8 @@ def test_hitran_download_that_ended_early(tmp_path):
         lines.sum_hitran("CH4", tmp_path / "ch4.par.bz2", methane_partition_file(tmp_path / "q.pf"), [296.0], tmp_path / "ch4.npz")
 
 
-def store_sums(path, strength, temperatures, gas="CH4"):
-    np.savez(path, strength=np.float32(strength), temperatures=temperatures, n_lines=len(strength), gas=gas)
+def store_sums(path, strength, temperatures, gas="CH4", source="ExoMol-MM"):
+    np.savez(path, strength=np.float32(strength), temperatures=temperatures, n_lines=len(strength), gas=gas, source=source)
     return path
 
 
@@ -473,22 +487,33 @@ def test_join_moves_from_one_list_to_the_other(tmp_path):
     temperatures = np.array([300.0, 1200.0, 1300.0, 1400.0, 1500.0, 5000.0])
     n = int(13000 / lines.BIN)
     cold = store_sums(tmp_path / "cold.npz", np.full((n, 6), 1.0), temperatures)
-    hot = store_sums(tmp_path / "hot.npz", np.full((n, 6), 4.0), temperatures)
+    hot = store_sums(tmp_path / "hot.npz", np.full((n, 6), 4.0), temperatures, source="HITEMP2020")
     with np.load(lines.join_sums(cold, hot, cold)) as f:  # the result can replace the first file
         got = f["strength"][[int(nu / lines.BIN) for nu in (100, 6599, 6700, 6801, 11999, 12001)]]
         want = [[1, 1, 2, 3, 4, 4], [1, 1, 2, 3, 4, 4], [1, 1, 1.5, 2, 2.5, 2.5], [1] * 6, [1] * 6, [4] * 6]
         np.testing.assert_allclose(got, want, rtol=1e-4)
         assert f["strength"].dtype == np.float32
         np.testing.assert_array_equal(f["temperatures"], temperatures)
-        assert (f["gas"], f["n_lines"]) == ("CH4", 2 * n)
+        assert (f["gas"], f["n_lines"], f["source"]) == ("CH4", 2 * n, lines.source("CH4"))
+
+
+def test_join_needs_the_whole_second_list(tmp_path):
+    """Above 12,000 cm-1 only HITEMP2020 has lines; the CH4 file of HITRAN itself ends at 11,502 cm-1."""
+    strength = np.ones((int(13000 / lines.BIN), 1))
+    cold = store_sums(tmp_path / "cold.npz", strength, [300.0])
+    strength[int(11502 / lines.BIN):] = 0
+    hot = store_sums(tmp_path / "hot.npz", strength, [300.0], source="HITEMP2020")
+    with pytest.raises(ValueError, match="no line above 12000 cm-1"):
+        lines.join_sums(cold, hot, tmp_path / "ch4.npz")
 
 
 def test_join_keeps_the_exact_strength_of_a_single_list(tmp_path):
     """Next to a strong line of the other list, a weak strength must not change by round-off."""
-    exomol = store_sums(tmp_path / "exomol.npz", np.full((3, 2), 1e-18), [300.0, 1500.0])
-    hitemp = store_sums(tmp_path / "hitemp.npz", np.full((3, 2), 3e-36), [300.0, 1500.0])
+    n = int(12001 / lines.BIN)
+    exomol = store_sums(tmp_path / "exomol.npz", np.full((n, 2), 1e-18), [300.0, 1500.0])
+    hitemp = store_sums(tmp_path / "hitemp.npz", np.full((n, 2), 3e-36), [300.0, 1500.0])
     with np.load(lines.join_sums(exomol, hitemp, tmp_path / "ch4.npz")) as f:
-        np.testing.assert_array_equal(f["strength"], np.float32([[1e-18, 3e-36]] * 3))
+        np.testing.assert_array_equal(f["strength"][:3], np.float32([[1e-18, 3e-36]] * 3))
 
 
 @given(st.floats(1.0, 6000.0), st.floats(1.0, 6000.0), st.floats(0.0, 11999.0))
@@ -526,4 +551,4 @@ def test_sources_of_a_gas(gas, files, steps, tmp_path, monkeypatch):
     assert [step for step, *_ in done] == steps
     if gas == "CH4":
         (_, cold), (_, hot), joined = done
-        assert cold != hot and joined == ("join", cold, hot, out)
+        assert (cold.name, hot.name) == ("x_MM.npz", "x_HITEMP2020.npz") and joined == ("join", cold, hot, out)
