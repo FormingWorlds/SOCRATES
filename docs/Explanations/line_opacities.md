@@ -141,7 +141,7 @@ At 1000 K the main bands of both lists agree within 10 %. At 2000 K MM has 79 % 
 
 Between the borders the weight moves from one list to the other in a straight line. Both lists use the partition function of MM, so only the lines change.
 
-Two planets show what MM alone would do. AGNI calculates the outgoing heat of each with a file of both lists and with a file of MM alone. The temperatures are the same for both files. The gases also scatter light, except CO, which AGNI treats as a gas without scattering:
+Two planets show what MM alone would do. AGNI calculates the outgoing heat of each with a file of both lists and with a file of MM alone. The temperatures are the same for both files. The gas also scatters light, but AGNI has no scattering by CO:
 
 | Planet | Outgoing heat with MM alone, against both lists |
 |---|---|

@@ -189,10 +189,7 @@ def read_sums(path):
 
 @pytest.fixture
 def plot_with_file(request, spectral_file):
-    """The fixture validation_plot for a file like that of the committed plots, else a function that makes no plot.
-
-    It asks for validation_plot only then, because validation_plot fails a test that makes no plot.
-    """
+    """Validation_plot for a file like that of the committed plots, else no plot: validation_plot fails a test without one."""
     file, nu, _ = spectral_file
     if size(file, nu) != FILE_OF_PLOTS:
         return lambda figure, name: None
@@ -343,7 +340,7 @@ def air_errors(short_path, spectral_file, air_sums):
         errors[overlap] = [float(a / b - 1) for a, b in zip(table, exact, strict=True)]
         print(f"{title}: {table[0]:.2f} and {table[1]:.2f} W/m2, {exact[0]:.2f} and {exact[1]:.2f} line by line, "
               f"errors {errors[overlap][0]:+.4f} and {errors[overlap][1]:+.4f}")
-    assert np.all(np.isfinite(list(errors.values()))), errors
+    assert np.isfinite(list(errors.values())).all(), errors
     return errors
 
 

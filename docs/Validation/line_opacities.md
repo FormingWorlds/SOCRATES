@@ -228,9 +228,9 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
 
 ??? info "Test details"
     - Reference: the same column line by line, with the strengths of the ExoMol lists and the line shapes of the programs
-    - Tolerance: 0.05 of the heat loss for the sum of the differences in all bands, for random overlap with resorting and at least 2048 bands. The file of the tutorial, with CO alone, gives 0.0035. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) gives 0.052 for CO, 0.14 for CO<sub>2</sub> and 1.54 for SO<sub>2</sub>.
+    - Tolerance: 0.05 of the heat loss for the sum of the differences in all bands, for random overlap with resorting and at least 2048 bands. A file of 2048 bands with all 14 gases gives 0.0044 for CO, 0.0079 for SO<sub>2</sub> and 0.0203 for CO<sub>2</sub>. The file of the tutorial, with CO alone, gives 0.0035. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) gives 0.052 for CO, 0.14 for CO<sub>2</sub> and 1.54 for SO<sub>2</sub>.
     - Calculation: dry adiabat, at least 200 K; no sun, no scattering; 0 to 20,000 cm<sup>-1</sup>
-    - Plot: a file with 64 bands and all 14 gases, made with these programs. The test makes and compares the plot only for a file with these two numbers.
+    - Plot: a file with 64 bands and all 14 gases, made with these programs. For other numbers of bands or gases the test makes and compares no plot.
     - Test id: `spectraltools/tests/test_columns.py::test_heat_loss_of_columns`
     - Before the test: steps 1, 4 and 5 of the [tutorial](../Tutorials/line_opacities.md), which make `output/Test.sf`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
@@ -258,7 +258,7 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
     - Reference: Goldblatt et al. (2013), Kopparapu et al. (2013); the same column line by line
     - Tolerance: 282 to 291 W/m<sup>2</sup> for the calculation line by line at 400 K (result 289.8); 0.02 for the file against this calculation at 260, 280, 320, 400 and 600 K. A file of 64 bands with 14 gases gives 243.1, 279.1, 287.7, 287.7 and 287.5 W/m<sup>2</sup>, at most 0.7 % below the calculation. The Proudspire file of 64 bands of [Zenodo record 23838157](https://zenodo.org/records/23838157) lies 1.5 to 2.1 % above the calculation and fails.
     - Calculation: saturation curve of IAPWS, at least 200 K; no sun, no scattering, no clouds; 0 to 4000 cm<sup>-1</sup>
-    - Plot: a file with 64 bands and all 14 gases, made with these programs. The test makes and compares the plot only for a file with these two numbers.
+    - Plot: a file with 64 bands and all 14 gases, made with these programs. For other numbers of bands or gases the test makes and compares no plot.
     - Test id: `spectraltools/tests/test_columns.py::test_limit_of_steam`
     - Before the test: `output/H2O_sums.npz` and `output/Test.sf`, a spectral file with H<sub>2</sub>O
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
@@ -287,28 +287,29 @@ A file of 64 bands with all 14 gases gives these sums. The row of H<sub>2</sub>O
 | the same without N<sub>2</sub>O and the continuum of steam in air | 272.1 | 399.6 |
 | spectral file with 64 bands | 270.8 | 401.4 |
 
-**Known limit: 32 bands are too few for thin air.** For the pressures and temperatures of the Earth's atmosphere, use a file with 64 bands or more. The file with 32 bands lets 1.6 % too little heat out at the top when SOCRATES mixes the gases with resorting. With equivalent extinction, the default of AGNI and PROTEUS, it is 2.2 %. Both values miss the limit of 1 % of this case. The files with 64, 128 and 256 bands stay below it:
+**Known limit: 32 bands are too few for thin air.** For the pressures and temperatures of the Earth's atmosphere, use a file with 64 bands or more. The file with 32 bands lets 1.6 % too little heat out at the top when SOCRATES mixes the gases with resorting. With equivalent extinction, the default of AGNI and PROTEUS, it is 2.2 %. Both values miss the limit of 1 % of this case. The files with more bands stay below it:
 
-| Spectral file | Error of the heat out at the top, resorting | The same, equivalent extinction | Sum of the differences of all bands, resorting |
+| Spectral file | Error at the top, resorting | Error at the top, equivalent extinction | Sum of the differences of all bands at the top, resorting |
 |---|---|---|---|
 | 32 bands | -1.6 % | -2.2 % | 2.0 % |
 | 64 bands | -0.5 % | -1.0 % | 0.9 % |
 | 128 bands | -0.5 % | -0.8 % | 0.9 % |
 | 256 bands | -0.4 % | -0.9 % | 0.9 % |
+| 2048 bands | -0.6 % | -0.9 % | 1.3 % |
 | Proudspire, 32 bands | -0.3 % | -0.2 % | 2.7 % |
 
-The last column takes each difference as a positive number, so errors of opposite sign do not cancel. It shows why the Proudspire file with 32 bands only looks better: its total is right because its errors cancel, but band by band it is further from the lines than the new file.
+The last column takes the difference of each band as a positive number, so errors of opposite sign in two bands do not cancel. Inside a band they still do, so compare this column only between files with the same bands. It shows why the Proudspire file with 32 bands only looks better: its total is right because its errors cancel, but band by band it is further from the lines than the new file.
 
-Nearly half of the missing heat, 2.0 of 4.4 W/m<sup>2</sup>, belongs to the band from 623 to 748 cm<sup>-1</sup>, which holds the middle of the CO<sub>2</sub> band and its edge. A wide band like this one holds both opaque and clear wavenumbers. The cause is only partly known. The weight of each wavenumber in a k-term follows from the heat radiation at 1400 K, not from that at the temperature of the air. The same weights in the sum over all lines change the heat out at the top by only -0.3 %.
+Nearly half of the missing heat, 2.0 of 4.4 W/m<sup>2</sup>, belongs to the band from 623 to 748 cm<sup>-1</sup>, which holds the middle of the CO<sub>2</sub> band and its edge. A wide band like this one holds both opaque and clear wavenumbers. The cause is only partly known. The width of each k-term follows from the heat radiation at 1400 K, not from that at the temperature of the air. But this has a small effect: the sum over all lines, with the radiation of 1400 K as its shape inside each band, gives only 0.3 % less heat out.
 
 **Known limit: gases that are not in the files.** The spectral files have no N<sub>2</sub>O and no continuum of steam in air. So the test compares a file with the lines of the third row, not with CKDMIP. The two missing parts lower the heat out at the top by 5.4 W/m<sup>2</sup> in this column. CKDMIP uses the older continuum MT_CKD 3.2 and also has the absorption by pairs of O<sub>2</sub> and N<sub>2</sub>; this calculation uses MT_CKD 4.3 and leaves the pairs out.
 
 ??? info "Test details"
     - Reference: Hogan & Matricardi (2020), data set `evaluation1`, scenario `present`, column 25; without CFC-11 and CFC-12, by the published differences. Data in `spectraltools/tests/data/ckdmip_thin_air.json`
     - Tolerance, lines against CKDMIP: 0.01 for both fluxes (results -0.7 % and -0.8 %). Lines as in the Proudspire files (0.07 cm<sup>-1</sup> bar<sup>-1</sup>, cut at 25 or 40 cm<sup>-1</sup>) give +1.0 % and -1.4 % and fail.
-    - Tolerance, file against lines: 0.01 for both fluxes. With 64 bands the errors at the top and at the ground are -0.48 % and +0.45 % with resorting, -0.98 % and +0.42 % with equivalent extinction. For a file with 32 bands this limit is a strict expected failure: the test fails if the file meets it. The Proudspire file with 32 bands meets it and fails.
+    - Tolerance, file against lines: 0.01 for both fluxes. With 64 bands the errors at the top and at the ground are -0.48 % and +0.45 % with resorting, -0.98 % and +0.42 % with equivalent extinction. For a file with 32 bands the test expects an error above the limit (strict expected failure), so the Proudspire file with 32 bands, which stays below it, fails.
     - Tolerance, error of 32 bands: 0.0002 for each error of the file with all 14 gases, -1.61 % and +0.94 % with resorting, -2.18 % and +0.90 % with equivalent extinction.
-    - Calculation: 54 layers and 1 mean angle of the light, as in the reference; 0 to 3260 cm<sup>-1</sup>. The comparison of a file with the lines takes the whole bands of the file in this range: up to 3227 cm<sup>-1</sup> with 32 bands, 3075 with 64, 3144 with 128 and 3219 with 256. The part of N<sub>2</sub>O comes from the lines of HITRAN2016 and stands in the data file.
+    - Calculation: 54 layers and 1 mean angle of the light, as in the reference; 0 to 3260 cm<sup>-1</sup>. The comparison of a file with the lines takes the whole bands of the file in this range: up to 3227 cm<sup>-1</sup> with 32 bands, 3075 with 64, 3144 with 128, 3219 with 256 and 3251 with 2048. The part of N<sub>2</sub>O comes from the lines of HITRAN2016 and stands in the data file.
     - Test ids, in `spectraltools/tests/test_columns.py`: `test_fluxes_of_thin_air` (lines against CKDMIP), `test_thin_air_with_the_spectral_file` (file against lines), `test_error_of_32_bands_in_thin_air`
     - Before the test: `output/<gas>_sums.npz` of the 4 gases and `output/Test.sf`, a spectral file with these gases
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_columns.py -m reference_pinned`
