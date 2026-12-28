@@ -103,7 +103,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 ![Transmission of 7.1 cm of CO at 70 bar and at 297 K and 691 K: measured points, the new law and lines cut at 40 cm-1](../assets/validation/co_band_edges.svg#only-light)
 ![Transmission of 7.1 cm of CO at 70 bar and at 297 K and 691 K: measured points, the new law and lines cut at 40 cm-1](../assets/validation/co_band_edges_dark.svg#only-dark)
 
-**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the transmission. The dots are measured, and their bars show the error of our reading from the figure. The solid line is the shape of the programs. The dashed line has a width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> and wings that end at 40 cm<sup>-1</sup>, as for CO in the Proudspire files. A pass means that the solid line reaches the transmission of each tested dot less than 8 cm<sup>-1</sup> away from it.
+**How to read the plot.** The horizontal axis is the wavenumber, the vertical axis the transmission. The dots are measured, and their bars show the error of our reading from the figure. The solid line is the shape of the programs. The dashed line has a width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup>, the default value of the Proudspire build, and wings that end at 40 cm<sup>-1</sup>. A pass means that the solid line reaches the transmission of each tested dot less than 8 cm<sup>-1</sup> away from it.
 
 **Known limit.** The two upper dots on the right side at 297 K are not part of the test. The authors had to take off the absorption of CO<sub>2</sub> there, and they name this correction as uncertain; their own calculated curve misses these dots too.
 
@@ -269,7 +269,7 @@ Files with all 14 gases give these sums. The row of H<sub>2</sub>O is the same c
 
 This section compares two calculations. It is not a test of the repository, and neither side is a measurement.
 
-[DACE](https://dace.unige.ch/opacityDatabase/) is a public database of cross-sections, made with the program HELIOS-K (Grimm et al. 2021[^cite-grimm2021]). For H<sub>2</sub>O it uses the same line list as these programs, POKAZATEL. We calculated the heat loss of six columns of pure steam line by line, once with the cross-sections of DACE and once with the shape of these programs. The column cools upwards along a dry adiabat to 200 K, above black ground:
+[DACE](https://dace.unige.ch/opacityDatabase/) is a public database of cross-sections, made with the program HELIOS-K (Grimm et al. 2021[^cite-grimm2021]). For H<sub>2</sub>O it uses the same line list as these programs, POKAZATEL. We calculated the heat loss of six columns of pure steam line by line, once with the cross-sections of DACE and once with the shape of these programs. The ground is black. The temperature falls with height along a dry adiabat, but never below the boiling curve of water or 200 K:
 
 | Ground | Pressure at the ground | Heat loss with DACE [W/m<sup>2</sup>] | These programs / DACE | These programs with the width of DACE / DACE |
 |---|---|---|---|---|
@@ -280,13 +280,13 @@ This section compares two calculations. It is not a test of the repository, and 
 | 3500 K | 1 bar | 535,070 | 0.98 | 1.00 |
 | 3500 K | 100 bar | 43,335 | 0.89 | 0.99 |
 
-**The cause is the width of the lines.** At 1200 K and 1 bar the half width is 0.15 cm<sup>-1</sup> here and 0.035 cm<sup>-1</sup> in DACE. Wider lines fill the clear gaps between them, so less heat gets out. The last column of the table changes only this width. Five of the six columns then agree with DACE within 5 %; the column of 1500 K and 100 bar goes from 6 % below DACE to 9 % above. Two other differences matter less. In the columns of 1500 K and 1 bar and of 2500 K and 100 bar, wings that end at 100 cm<sup>-1</sup>, as in DACE, change the ratio from 0.72 and 0.73 to 0.73 and 0.75. Without the self continuum the ratio is 0.73 and 0.77. The columns with DACE take their continuum from a spectral file.
+**The cause is the width of the lines.** At 1200 K and 1 bar the half width is 0.15 cm<sup>-1</sup> here and 0.035 cm<sup>-1</sup> in DACE. Wider lines fill the clear gaps between them, so less heat gets out. The last column of the table changes only this width. Five of the six columns then agree with DACE to about 5 %; the column of 1500 K and 100 bar goes from 6 % below DACE to 9 % above. Two other differences matter less. In the columns of 1500 K and 1 bar and of 2500 K and 100 bar, wings that end at 100 cm<sup>-1</sup>, as in DACE, change the ratio from 0.72 and 0.73 to 0.73 and 0.75. Without the self continuum the ratio is 0.73 and 0.77. The columns with DACE take their continuum from a spectral file.
 
 **What supports the wide lines.** In pure steam, water molecules collide with each other, and such collisions make a line about five times wider than collisions with air:
 
 - **Size.** The mean over the lines of HITRAN2016, weighted with their strength at 296 K, is 0.44 cm<sup>-1</sup> atm<sup>-1</sup> in steam and 0.08 in air. The programs use 0.40.
-- **Change with temperature.** Schroeder et al. (2018)[^cite-schroeder2018] measured lines of pure steam from 296 to 1305 K, at pressures up to 0.02 bar. The mean exponent of 254 lines is 0.702. The programs use 0.70.
-- **The narrow lines are a default.** DACE has 0.07 cm<sup>-1</sup> bar<sup>-1</sup> with the exponent 0.5. These are the default values in the [ExoMol file of POKAZATEL](https://www.exomol.com/db/H2O/1H2-16O/POKAZATEL/1H2-16O__POKAZATEL.def), not values for steam.
+- **Change with temperature.** Schroeder et al. (2018)[^cite-schroeder2018] measured lines of pure steam from 6801 to 7188 cm<sup>-1</sup>, at 296 to 1305 K and up to 0.02 bar. The mean exponent of 254 lines is 0.702. The programs use 0.70.
+- **The narrow lines are a default.** The absorption of DACE between the lines fits a width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> with the exponent 0.5. These are the default values in the [ExoMol file of POKAZATEL](https://www.exomol.com/db/H2O/1H2-16O/POKAZATEL/1H2-16O__POKAZATEL.def), not values for steam.
 
 **What is uncertain.** Above 1305 K the exponent is extrapolated. In hot gas the strong lines also start from higher levels, and these lines are narrower: with the strengths at 1500 K, the mean over the HITRAN2016 lines is 0.27 cm<sup>-1</sup> atm<sup>-1</sup>, but this list misses many lines of hot steam. With such a mean for each temperature, the column of 1500 K and 1 bar loses 3 % more heat, and the column of 2500 K and 100 bar 1.5 %.
 
@@ -335,7 +335,7 @@ Nearly half of the missing heat, 2.0 of 4.4 W/m<sup>2</sup>, belongs to the band
 
 ??? info "Test details"
     - Reference: Hogan & Matricardi (2020), data set `evaluation1`, scenario `present`, column 25; without CFC-11 and CFC-12, by the published differences. Data in `spectraltools/tests/data/ckdmip_thin_air.json`
-    - Tolerance, lines against CKDMIP: 0.01 for both fluxes (results -0.7 % and -0.8 %). A common width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> for every gas, with lines that end at 25 (H<sub>2</sub>O) or 40 cm<sup>-1</sup>, gives +1.05 % and -1.39 % and fails. This simple law belongs to the test; the Proudspire files do not treat each gas in this way.
+    - Tolerance, lines against CKDMIP: 0.01 for both fluxes (results -0.7 % and -0.8 %). A common width of 0.07 cm<sup>-1</sup> bar<sup>-1</sup> for every gas, with lines that end at 25 (H<sub>2</sub>O) or 40 cm<sup>-1</sup>, gives +1.05 % and -1.39 % and fails. This was a separate run, not a part of the test, and the Proudspire files do not treat each gas in this way.
     - Tolerance, file against lines: 0.01 for both fluxes. With 64 bands the errors at the top and at the ground are -0.48 % and +0.45 % with resorting, -0.98 % and +0.42 % with equivalent extinction. For a file with 32 bands the test expects an error above the limit (strict expected failure), so the Proudspire file with 32 bands, which stays below it, fails.
     - Tolerance, error of 32 bands: 0.0002 for each error of the file with all 14 gases, -1.61 % and +0.94 % with resorting, -2.18 % and +0.90 % with equivalent extinction.
     - Calculation: 54 layers and 1 mean angle of the light, as in the reference; 0 to 3260 cm<sup>-1</sup>. The comparison of a file with the lines takes the whole bands of the file in this range: up to 3227 cm<sup>-1</sup> with 32 bands, 3075 with 64, 3144 with 128, 3219 with 256 and 3251.5 with 2048. The part of N<sub>2</sub>O comes from the lines of HITRAN2016 and stands in the data file.
