@@ -189,7 +189,7 @@ def read_sums(path):
 
 @pytest.fixture
 def plot_with_file(request, spectral_file):
-    """Validation_plot for a file like that of the committed plots, else no plot: validation_plot fails a test without one."""
+    """Request validation_plot only for files that match FILE_OF_PLOTS, because it fails a test that makes no plot."""
     file, nu, _ = spectral_file
     if size(file, nu) != FILE_OF_PLOTS:
         return lambda figure, name: None
