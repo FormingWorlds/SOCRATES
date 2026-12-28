@@ -141,14 +141,14 @@ At 1000 K the main bands of both lists agree within 10 %. At 2000 K MM has 79 % 
 
 Between the borders the weight moves from one list to the other in a straight line. Both lists use the partition function of MM, so only the lines change.
 
-Two planets show what MM alone would do. AGNI calculates the outgoing heat of each with a file of both lists and with a file of MM alone. The temperatures are the same for both files:
+Two planets show what MM alone would do. AGNI calculates the outgoing heat of each with a file of both lists and with a file of MM alone. The temperatures are the same for both files. The gases also scatter light, except CO, which AGNI treats as a gas without scattering:
 
 | Planet | Outgoing heat with MM alone, against both lists |
 |---|---|
-| 0.8 % CH<sub>4</sub> in CO, 59,000 bar, ground near 1900 K | +3.8 % |
+| 0.8 % CH<sub>4</sub> in CO, 59,000 bar, ground near 1900 K | +0.8 % |
 | 0.2 % CH<sub>4</sub> in CO, steam and CO<sub>2</sub>, 86,000 bar, ground near 2900 K | +0.2 % |
 
-In a real planet the temperatures then change until the same net heat passes through each layer. The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. For the first planet, AGNI finds a net heat loss of 59 W m$^{-2}$ with both lists and 68 W m$^{-2}$ with MM alone, above ground of the same temperature. With MM alone this planet cools too fast.
+In a real planet the temperatures then change until the same net heat passes through each layer. The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. For the first planet, AGNI finds a net heat loss of 22 W m$^{-2}$ with both lists and 28 W m$^{-2}$ with MM alone, above ground of the same temperature. With MM alone this planet cools too fast.
 
 **Where this is checked.** [The two lists of methane](../Validation/line_opacities.md#the-two-lists-of-methane) compares them.
 
