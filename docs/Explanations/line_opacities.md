@@ -143,12 +143,12 @@ Between the borders the weight moves from one list to the other in a straight li
 
 Two planets show what MM alone would do. AGNI calculates the outgoing heat of each with a file of both lists and with a file of MM alone. The temperatures are the same for both files:
 
-| Planet | Both lists | MM alone |
-|---|---|---|
-| 0.8 % CH<sub>4</sub> in CO, 58,900 bar, ground at 1858 K | 6339 W m$^{-2}$ | 6579 W m$^{-2}$ (+3.8 %) |
-| 0.2 % CH<sub>4</sub> in CO, steam and CO<sub>2</sub>, 85,500 bar, ground at 2895 K | 234.1 kW m$^{-2}$ | 234.5 kW m$^{-2}$ (+0.2 %) |
+| Planet | Outgoing heat with MM alone, against both lists |
+|---|---|
+| 0.8 % CH<sub>4</sub> in CO, 59,000 bar, ground near 1900 K | +3.8 % |
+| 0.2 % CH<sub>4</sub> in CO, steam and CO<sub>2</sub>, 86,000 bar, ground near 2900 K | +0.2 % |
 
-In a real planet the temperatures then change until the same net heat passes through each layer. The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. For the first planet, AGNI finds a net heat loss of 59 W m$^{-2}$ with both lists and 68 W m$^{-2}$ with MM alone (+14 %), above ground of the same temperature. With MM alone this planet cools too fast.
+In a real planet the temperatures then change until the same net heat passes through each layer. The net heat loss is the outgoing heat minus the absorbed starlight, and it sets how fast the planet cools. For the first planet, AGNI finds a net heat loss of 59 W m$^{-2}$ with both lists and 68 W m$^{-2}$ with MM alone, above ground of the same temperature. With MM alone this planet cools too fast.
 
 **Where this is checked.** [The two lists of methane](../Validation/line_opacities.md#the-two-lists-of-methane) compares them.
 
@@ -166,7 +166,7 @@ Where is the result not reliable?
 - **Other absorbers of visible light are missing:** sodium, potassium, SiO, free electrons, and pairs of CO molecules. Above 100 bar of hot gas they can decide how much heat a magma ocean loses, so the file probably gives too much heat loss there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
 - **O<sub>3</sub> above 400 K is not reliable.** HITRAN holds the lines of cold gas only.
-- **Each gas except H<sub>2</sub>O has one width.** A line is wider when the molecules collide with their own kind: 4 times for SO<sub>2</sub>, 5 times for NH<sub>3</sub> and 9 times for HCN, compared with air. The file has the width in air for O<sub>3</sub>, NH<sub>3</sub> and HCN, and that of the pure gas for the others. So a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS in cold gas absorbs too much: at 500 K it acts like up to 1.7 times more gas. An atmosphere made of NH<sub>3</sub> or HCN absorbs too little.
+- **Each gas except H<sub>2</sub>O has one width.** A line is wider when the molecules collide with their own kind: 4 times for SO<sub>2</sub>, 5 times for NH<sub>3</sub> and 9 times for HCN, compared with air. The file has the width in air for O<sub>3</sub>, NH<sub>3</sub> and HCN, and that of the pure gas for the others. So a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS in cold gas absorbs too much: at 500 K it acts like up to 1.7 times more gas. An atmosphere made of NH<sub>3</sub> or HCN absorbs too little. So does a trace of NH<sub>3</sub> in steam, whose lines are there 3.6 times wider than in air ([Tan et al. 2019](https://doi.org/10.1029/2019JD030929)): with 0.1 % NH<sub>3</sub> in 10 bar of steam above ground at 1500 K, the outgoing heat is at most 8 % too large.
 - **S<sub>2</sub> has no measured width,** and H<sub>2</sub>S has the exponent of its lines in air.
 - **Line mixing** (collisions that move strength between lines) is only in the measured factors of CO<sub>2</sub>, CO and CH<sub>4</sub>.
 
