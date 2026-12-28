@@ -1013,7 +1013,7 @@ def _parse_fortran_float(tok:str) -> float:
         return float(re.sub(r"(?<=[0-9.])([+-][0-9]+)$", r"E\1", tok))
 
 def check_numbers(path:str):
-    """Raise ValueError if a spectral file holds a value that is not a number.
+    """Raise ValueError if a spectral file holds NaN, an infinite value, or the stars of a number that is too long for its field.
 
     Parameters
     ----------
@@ -1025,8 +1025,8 @@ def check_numbers(path:str):
         for line in hdl:
             if line.lstrip().startswith(("*BLOCK", "Band")):
                 place = " ".join(line.split())
-            if "NaN" in line:
-                bad[place] = bad.get(place, 0) + line.count("NaN")
+            if wrong := re.findall(r"NaN|Infinity|\*\*+", line):
+                bad[place] = bad.get(place, 0) + len(wrong)
     if bad:
         raise ValueError("%s: %d values are not numbers, in %s" % (path, sum(bad.values()), "; ".join("%s (%d)" % x for x in bad.items())))
 

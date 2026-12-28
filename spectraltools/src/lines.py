@@ -80,6 +80,7 @@ LISTS = {
 
 HITRAN_LISTS = {"O3": "HITRAN", "CH4": "HITEMP2020"}  # Lists in the format of HITRAN; CH4 has both kinds
 HITRAN_NUMBERS = {"O3": 3, "CH4": 6}
+HITRAN_Q296 = {"O3": 3480, "CH4": 590}  # Partition function of the main isotopologue at 296 K
 HITRAN_RECORD = np.dtype({"names": ["molecule", "nu", "strength", "energy", "end"], "formats": ["S2", "S12", "S10", "S10", "S1"],
                           "offsets": [0, 3, 15, 45, 160], "itemsize": 161})
 HITRAN_RECORDS = 500_000                 # Lines that are parsed at once
@@ -284,7 +285,7 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     temperatures : sequence of float
         Temperatures [K], increasing
     out_path : str or Path
-        Result (.npz): `strength` in each bin at each temperature [cm per molecule], `temperatures` [K], `n_lines`, `gas`
+        Result (.npz): `strength` in each bin at each temperature [cm per molecule], `temperatures` [K], `n_lines`, `gas`, `source`
     processes : int
         Files that are read at the same time
 
@@ -339,7 +340,7 @@ def sum_list(line_list: LineList, temperatures, out_path, processes: int = 1) ->
     log.info("%s: %d lines in %d files, of %d", line_list, n_lines, len(names), expected)
     if not expected <= n_lines <= 1.1 * expected:  # ExoMol rounds some of these numbers down, that of SO2 by 7 %
         raise ValueError(f"{line_list} gave {n_lines} of {expected} lines")
-    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=line_list.molecule)
+    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=line_list.molecule, source=f"ExoMol-{line_list.name}")
     return out_path
 
 
@@ -358,9 +359,16 @@ def hitran_partition_function(gas: str, table: np.ndarray, temperatures: np.ndar
     Raises
     ------
     ValueError
-        If a value is not positive and finite, or if the table of another gas than O3 ends below the highest temperature
+        If the table belongs to another gas, does not increase in temperature, or does not cover the temperatures (that of O3
+        can end below the highest one), or if a value is not positive and finite
     """
-    last = table[-1, 0]
+    first, last = table[0, 0], table[-1, 0]
+    if np.any(np.diff(table[:, 0]) <= 0):
+        raise ValueError(f"The temperature in the partition function of {gas} does not increase")
+    if temperatures.min() < first:
+        raise ValueError(f"The partition function of {gas} starts at {first:g} K")
+    if not abs(np.interp(T_HITRAN, table[:, 0], table[:, 1]) / HITRAN_Q296[gas] - 1) < 0.05:
+        raise ValueError(f"The partition function is not that of {gas}, which has the value {HITRAN_Q296[gas]} at {T_HITRAN:g} K")
     if gas != "O3" and temperatures.max() > last:
         raise ValueError(f"The partition function of {gas} ends at {last:g} K")
     inside = np.minimum(temperatures, last)
@@ -415,7 +423,7 @@ def sum_hitran(gas: str, par_path, q_path, temperatures, out_path) -> Path:
         n_lines += len(block)
     if n_lines == 0:
         raise ValueError(f"{par_path} has no line")
-    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=gas)
+    np.savez(out_path, strength=total, temperatures=temperatures, n_lines=n_lines, gas=gas, source=HITRAN_LISTS[gas])
     log.info("%s: %d lines", par_path, n_lines)
     return Path(out_path)
 
@@ -432,17 +440,25 @@ def hitemp_weight(temperature: float, nu: np.ndarray) -> np.ndarray:
 
 
 def join_sums(exomol_path, hitemp_path, out_path) -> Path:
-    """Join the sums of the 2 lists of CH4 with `hitemp_weight`; all files have the form of `sum_list`."""
+    """Join the sums of the 2 lists of CH4 with `hitemp_weight`; all files have the form of `sum_list`.
+
+    Raises
+    ------
+    ValueError
+        If the files hold other gases or temperatures, or if the second one has no line where it is the only list
+    """
     with np.load(exomol_path) as exomol, np.load(hitemp_path) as hitemp:
         if exomol["gas"] != hitemp["gas"] or not np.array_equal(exomol["temperatures"], hitemp["temperatures"]):
             raise ValueError(f"{exomol_path} and {hitemp_path} hold another gas or other temperatures")
         gas, temperatures, n_lines = str(exomol["gas"]), exomol["temperatures"], int(exomol["n_lines"] + hitemp["n_lines"])
-        strength, other = exomol["strength"], hitemp["strength"]
+        strength, other, lists = exomol["strength"], hitemp["strength"], f"{exomol['source']}+{hitemp['source']}"
     nu = (np.arange(len(strength)) + 0.5) * BIN
+    if not other[nu >= MM_END].any():
+        raise ValueError(f"{hitemp_path} has no line above {MM_END:.0f} cm-1, so it is not the whole list")
     for j, t in enumerate(temperatures):
         weight = hitemp_weight(t, nu)
         strength[:, j] = (1 - weight) * strength[:, j] + weight * other[:, j]
-    np.savez(out_path, strength=strength, temperatures=temperatures, n_lines=n_lines, gas=gas)
+    np.savez(out_path, strength=strength, temperatures=temperatures, n_lines=n_lines, gas=gas, source=lists)
     return Path(out_path)
 
 

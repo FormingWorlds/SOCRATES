@@ -238,7 +238,7 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
             raise ValueError(f"{name} cannot have a wing with the length {length} cm-1")
         gas = replace(gas, length=length)
     with np.load(sums_path) as sums:
-        strength, temperatures = sums["strength"], sums["temperatures"]
+        strength, temperatures, lists = sums["strength"], sums["temperatures"], str(sums["source"])
         if sums["gas"] != name:
             raise ValueError(f"{sums_path} holds the lines of {sums['gas']}, not of {name}")
     if not (strength.min() >= 0 and strength.max() < np.inf):
@@ -272,7 +272,7 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
     ds = netcdf.create_ncdf(str(partial), title(name),
                             np.repeat(pressures, n_t), np.tile(temperatures, len(pressures)),
                             np.arange(first, last + 1) * STEP * 100, fractions if len(fractions) > 1 else None)
-    ds.line_shape = str(gas)
+    ds.line_shape, ds.lists = str(gas), lists
     with ds, ThreadPoolExecutor(threads) as pool:
         for start in range(0, n_t, threads):  # as many temperatures in memory as threads
             block = range(start, min(start + threads, n_t))

@@ -387,7 +387,7 @@ def test_hitran_file_is_checked(records, message, tmp_path):
         return hitran_record(1, nu, strength, energy, molecule)
 
     (tmp_path / "o3.par").write_text("".join(record(*row) for row in records))
-    (tmp_path / "q.txt").write_text("".join(f"{t} {t**1.5}\n" for t in range(1, 1001)))
+    (tmp_path / "q.txt").write_text("".join(f"{t} {3480 * (t / 296)**1.5}\n" for t in range(1, 1001)))
     args = "O3", tmp_path / "o3.par", tmp_path / "q.txt", [296.0], tmp_path / "o3.npz"
     if message is None:
         with np.load(lines.sum_hitran(*args)) as f:

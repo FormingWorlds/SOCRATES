@@ -30,7 +30,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 ??? info "Test details"
     - Reference: the sum of the strengths in the line lists, and the integral of the Lorentz shape
     - Tolerance: 0.01 of the strength at each pressure, and in each band a change of at most 0.01 of the total strength up to 1 bar. At higher pressure the wings move strength between the bands.
-    - Calculation: 0 to 52,000 cm<sup>-1</sup>; each gas with a file `output/<gas>_sums.npz`, at least CO
+    - Calculation: 0 to 52,000 cm<sup>-1</sup>; all 14 gases, each with a file `output/<gas>_sums.npz`
     - Test id: `spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines`
     - Command, for each gas, in the folder `spectraltools`: `python Tsum_lines.py CO output/CO_sums.npz`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_table_keeps_the_strength_of_the_lines -m reference_pinned`
@@ -57,7 +57,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 ??? info "Test details"
     - Reference: ExoMolOP tables of [ExoMol](https://www.exomol.com/data/data-types/opacity) with a resolution of 15,000; band means in `spectraltools/tests/data/exomolop_band_means.csv`
     - Tolerance: 0.02 (2000 and 3000 K) and 0.04 (1000 K) for the sum over all bands; 0.01 for the median over the bands that hold more than 0.001 of the strength. The largest difference is 0.035 (CO<sub>2</sub>, 1000 K); SO<sub>2</sub>, OCS, H<sub>2</sub>S and NH<sub>3</sub> agree within 0.003.
-    - Calculation: the shape for the pure gas; each gas with a file `output/<gas>_sums.npz`, at least SO<sub>2</sub> and OCS. The list of CH<sub>4</sub> has 50 billion lines, and its sum takes 27 core hours; the other lists take minutes to hours.
+    - Calculation: the shape for the pure gas; all 8 gases, each with a file `output/<gas>_sums.npz`, for CH<sub>4</sub> `output/CH4_sums_MM.npz`. The list of CH<sub>4</sub> has 50 billion lines, and its sum takes 27 core hours; the other lists take minutes to hours.
     - Test id: `spectraltools/tests/test_validation.py::test_tables_of_another_program`
     - Command, for each gas, in the folder `spectraltools`: `python Tsum_lines.py SO2 output/SO2_sums.npz --processes 8`
     - Command, in the folder of SOCRATES: `python -m pytest spectraltools/tests/test_validation.py::test_tables_of_another_program -m reference_pinned`
@@ -79,7 +79,7 @@ Each case says why it exists, what it tests, how we know the right answer, and h
 
 **How to read the plot.** The upper panel shows the strength per cm<sup>-1</sup> in the weak range between two bands at 1300 K. The lower panel shows the strength of HITEMP2020 divided by that of MM. A value above 1 means that MM misses lines. A pass means that the dotted line, 1000 K, lies within 0.1 of 1 in the main bands, and that the solid line, 2000 K, lies mostly above 1.3 below 6600 cm<sup>-1</sup> and mostly below 0.9 above it.
 
-**Known limit.** HITEMP2020 uses another partition function, TIPS-2017. With that one the test gives the published sums within 0.1 % from 800 to 2000 K. With the partition function of MM, which the programs use, the sum is 3.6 % higher at 2000 K. The published sums also leave out the 1.1 % of the strength that belongs to the rarer isotopologues.
+**Known limit.** HITEMP2020 uses another partition function, TIPS-2017. A separate calculation with that one, for the main isotopologue alone as in the paper, gives the published sums within 0.1 % from 800 to 2000 K. With the partition function of MM, which the programs use, that sum is 3.6 % higher at 2000 K. The test counts all isotopologues, which adds 1.1 %.
 
 ??? info "Test details"
     - Reference: Hargreaves et al. (2020), Table 2, up to the wavenumber limits of their Table 1; data in `spectraltools/tests/data/hargreaves2020_table2.csv`

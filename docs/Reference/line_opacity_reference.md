@@ -70,8 +70,9 @@ What is the source of each wing factor? Outside the temperatures in this table, 
 | `temperatures` | 57 | K | temperatures |
 | `n_lines` | scalar | | number of lines in the files of the list |
 | `gas` | scalar | | formula of the gas |
+| `source` | scalar | | names of the lists, for example `ExoMol-MM+HITEMP2020` |
 
-The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds one file for each file of an ExoMol list. A second run after a stop uses them again.
+The file has 0.95 GB. While the program runs, the folder `<name>_parts`, for CH<sub>4</sub> `<name>_MM_parts`, holds one file for each file of an ExoMol list. A second run after a stop uses them again.
 
 ---
 
@@ -87,7 +88,7 @@ The file has 0.95 GB. While the program runs, the folder `<name>_parts` holds on
 | `gas_frac` | `gas_frac` | | mole fraction of the gas; only for H<sub>2</sub>O (0, 0.1 and 1) |
 | `kabs` | (`gas_frac`,) `pt_pair`, `nu` | m<sup>2</sup> kg<sup>-1</sup> | absorption per mass of the gas |
 
-The attribute `title` names the gas, and `line_shape` holds the width, the exponent and the wing that made the file. A file has about 8 GB, that of H<sub>2</sub>O 25 GB. Keep the files on a local disk: for each band, `Ccorr_k` reads the 1026 pairs of pressure and temperature one by one. On a network disk that needs 0.03 s for a read, this takes half a minute for each band of a gas, and 3 times as long for H<sub>2</sub>O.
+The attribute `title` names the gas, `lists` the line lists, and `line_shape` holds the width, the exponent and the wing that made the file. A file has about 8 GB, that of H<sub>2</sub>O 25 GB. Keep the files on a local disk: for each band, `Ccorr_k` reads the 1026 pairs of pressure and temperature one by one. On a network disk that needs 0.03 s for a read, this takes half a minute for each band of a gas, and 3 times as long for H<sub>2</sub>O.
 
 The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same variables without `gas_frac`. It holds 1 pressure, 1 bar, as the values do not depend on it, and the 56 temperatures from 100 K. Its `kabs` is per mass density of H<sub>2</sub>O squared, in m<sup>5</sup> kg<sup>-2</sup>. It is 0 from 500 K, and above 20,000 cm<sup>-1</sup>, where the table of MT_CKD ends.
 
@@ -108,9 +109,9 @@ The tables of all pairs of gases start at 100 K when the file has H<sub>2</sub>O
 
 | Program | Reason |
 |---|---|
-| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; an energy or a partition function is not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function; `--hitran` is missing for O<sub>3</sub> or CH<sub>4</sub>, or given for another gas; a line of the HITRAN file does not have 160 characters, or belongs to another gas |
+| `Tsum_lines.py` | the server lists fewer files, or the files hold fewer lines, than ExoMol states; the files hold more than 1.1 times that number of lines; a download is too short after 6 attempts; a line names an unknown level, or has a coefficient or strength that is negative or not finite; an energy or a partition function is not finite; a temperature lies above the table of the partition function, and the sum over the levels differs from the end of this table by more than 1 %; parts of an earlier run belong to other temperatures, levels or partition function; `--hitran` is missing for O<sub>3</sub> or CH<sub>4</sub>, or given for another gas; a line of the HITRAN file does not have 160 characters, or belongs to another gas; HITEMP2020 has no line above 12,000 cm<sup>-1</sup>; the partition function given with `--hitran` belongs to another gas, does not increase in temperature, starts above 25 K, or ends below 5000 K (CH<sub>4</sub>) |
 | `Tmake_crosssections.py` | the line sums belong to another gas; a strength is negative or not finite; the absorption is too large for a 32-bit number; between 0 and 52,000 cm<sup>-1</sup>, a spectrum has more than 1 % less or more strength than the shapes of its lines give. The parts of the lines of O<sub>3</sub> and cold steam that are cut on purpose do not count |
-| `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, another source, other axes or other mole fractions; a fit does not converge |
+| `Tmake_spectralfile_lines.py` | a cross-section file is missing, or belongs to another gas, other line lists, other axes or other mole fractions; a fit does not converge |
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-chaverot2025]: G. Chaverot, M. Turbet, H. Tran, J.-M. Hartmann, A. Campargue, D. Mondelain, E. Bolmont, *[SpeCT: A state-of-the-art tool to calculate correlated-k tables and continua of CO2-H2O-N2 gas mixtures](https://doi.org/10.1051/0004-6361/202555762)*, Astronomy & Astrophysics, 702, A137, 2025. [SciX](https://scixplorer.org/abs/2025A%26A...702A.137C/abstract).

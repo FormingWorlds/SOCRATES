@@ -31,12 +31,14 @@ def wavenumbers() -> np.ndarray:
 
 
 def check_file(path, gas:str):
-    """Refuse a netCDF file of another gas, on another grid, or with other gas fractions."""
+    """Refuse a netCDF file of another gas, from other line lists, on another grid, or with other gas fractions."""
     nu = wavenumbers()
     with Dataset(path) as ds:
         ds.set_auto_maskandscale(False)  # the stored numbers, which Ccorr_k reads
         if ds.title != title(gas):
             raise ValueError(f"{path} holds '{ds.title}', not '{title(gas)}'")
+        if (lists := getattr(ds, "lists", "an unknown list")) != source(gas):
+            raise ValueError(f"The lines of {path} come from {lists}, not from {source(gas)}")
         log.info("    %s, %s", ds.title, getattr(ds, "line_shape", "unknown line shape"))
         for name, want in [("p_calc", np.repeat(PRESSURES, len(TEMPERATURES)) * 1e5), ("t_calc", np.tile(TEMPERATURES, len(PRESSURES)))]:
             got = ds[name][:]

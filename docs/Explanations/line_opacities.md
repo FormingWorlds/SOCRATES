@@ -64,7 +64,7 @@ $$
 
 The number $a$ follows from the condition that the sum of $F$ is 1. The far wing is then still proportional to the pressure, as it must be for collisions of two molecules.
 
-The factor $\chi$ is measured for CO<sub>2</sub>, CO and CH<sub>4</sub>. For most other gases there is no measurement, and the programs take $\chi = e^{-d/L}$ with $L$ = 40 cm$^{-1}$, which lies close to the three measured gases. Hot steam has a longer wing: $L$ = 600 cm$^{-1}$ gives the measured absorption between its bands from 575 to 875 K. A line of O<sub>3</sub> ends at 40 cm$^{-1}$. The [reference page](../Reference/line_opacity_reference.md#far-wings) gives the source of each factor.
+The factor $\chi$ is measured for CO<sub>2</sub>, CO and CH<sub>4</sub>. For most other gases there is no measurement, and the programs take $\chi = e^{-d/L}$ with $L$ = 40 cm$^{-1}$, which lies close to the three measured gases. Hot steam has a longer wing: $L$ = 600 cm$^{-1}$ is typically a factor of 1.5 from the measured absorption beside its bands from 575 to 875 K, and up to 3.2 times too strong close to the band at 1600 cm$^{-1}$. A line of O<sub>3</sub> ends at 40 cm$^{-1}$. The [reference page](../Reference/line_opacity_reference.md#far-wings) gives the source of each factor.
 
 **Where this is checked.** The [strength of each gas](../Validation/line_opacities.md#strength-of-each-gas-at-all-pressures) is the sum of its lines. The [edges of a CO band](../Validation/line_opacities.md#edges-of-a-co-band-at-70-bar), the [spectra of hot CO<sub>2</sub>](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k), the [far wings of steam](../Validation/line_opacities.md#far-wings-of-steam-at-575-to-875-k) and a [band of dense steam](../Validation/line_opacities.md#steam-at-673-k-and-70-to-400-bar) compare the wings with measurements.
 
@@ -81,7 +81,7 @@ The continuum grows with the density without a limit. At 1000 bar and 673 K it w
 - **Up to 400 K:** lines as MT_CKD defines them, plus the continuum.
 - **From 500 K:** lines with full wings, and no continuum.
 
-At 450 K each rule has half the weight, and SOCRATES interpolates between the temperatures of the file. Nothing is counted twice, as the [limit of the heat loss of steam](../Validation/line_opacities.md#limit-of-the-heat-loss-of-steam) shows.
+At 450 K each rule has half the weight, and SOCRATES interpolates between the temperatures of the file. The [limit of the heat loss of steam](../Validation/line_opacities.md#limit-of-the-heat-loss-of-steam) stays in its published range, so no large part is counted twice.
 
 The spectral file holds only the self continuum, from collisions between two water molecules. MT_CKD has a second table for collisions with air, which the file does not use. A line of cold steam in another gas therefore keeps the part of its value at 25 cm$^{-1}$ that comes from collisions with that gas.
 
@@ -109,7 +109,7 @@ How does a spectral file describe a band with thousands of lines?
 
 Does the line list hold all lines of a hot gas?
 
-A list holds only the lines that start from levels below a chosen energy, and the molecules of hot gas also fill the levels above it. For the gases in this table, the strength of all lines per molecule stays nearly constant with temperature when no line is missing, so its fall shows the loss.
+A list holds only the lines that start from levels below a chosen energy, and the molecules of hot gas also fill the levels above it. For the gases in this table, the strength of all lines per molecule stays constant within about 10 % when no line is missing, so a larger fall shows the loss. The heat losses in this section come from separate runs, not from the tests of the repository.
 
 Strength of all lines per molecule, divided by its value at 300 K:
 
@@ -132,7 +132,7 @@ A mixture can feel the missing lines more, when a little CH<sub>4</sub> closes t
 - **MM** (Yurchenko et al. 2024)[^cite-yurchenko2024] has 50 billion lines up to 12,000 cm$^{-1}$, but it misses lines of hot gas.
 - **HITEMP2020** (Hargreaves et al. 2020)[^cite-hargreaves2020] has 32 million lines up to 13,400 cm$^{-1}$. It packs the many weak lines of hot gas from Rey et al. (2017)[^cite-rey2017] into fewer, stronger ones. At 1900 and 2000 K its authors call it complete up to 6600 cm$^{-1}$ only.
 
-Up to 1000 K the main bands of both lists agree within 10 %. At 2000 K MM has 79 % of the strength of HITEMP2020. The clear windows between the bands lose more than the average: between 3375 and 3704 cm$^{-1}$ MM has 15 %. The programs take each list where it has more lines:
+At 1000 K the main bands of both lists agree within 10 %. At 2000 K MM has 79 % of the strength of HITEMP2020. The clear windows between the bands lose more than the average: between 3375 and 3704 cm$^{-1}$ MM has 15 %. The programs take each list where it has more lines:
 
 | Temperature | below 6600 cm$^{-1}$ | 6800 to 12,000 cm$^{-1}$ | above 12,000 cm$^{-1}$ |
 |---|---|---|---|
@@ -162,7 +162,7 @@ Where is the result not reliable?
 - **Cold steam in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub> absorbs too little between its lines.** The file has this absorption only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 33 % of the thermal radiation through, and 31 % with the air continuum.
 - **Most line lists miss lines in hot gas,** as the section above shows. CH<sub>4</sub> misses them above about 2000 K, and between 1000 and 1200 K the clearest windows of MM have up to a quarter less strength than those of HITEMP2020.
 - **No line list covers the blue and ultraviolet range of H<sub>2</sub>O, CO<sub>2</sub> and SO<sub>2</sub> for gas above about 2000 K.** The gas is too transparent there. The lines of CH<sub>4</sub> end at 13,400 cm$^{-1}$. Above hot ground this light counts: 100 bar of CH<sub>4</sub> above ground at 2000 K lose 21 kW m$^{-2}$, and 11 of them are light above 13,400 cm$^{-1}$.
-- **Between two pressures of the file SOCRATES takes too much absorption.** In a clear window the absorption grows in proportion to the pressure, but SOCRATES draws a straight line in the logarithm of the pressure. The pressures of the file are a factor of about 3 apart, so the value is up to 18 % too large. A dry column of 10 bar of steam above ground at 1200 K loses 6 % too little heat, about half of it by this. Each spectral file has this error.
+- **Between two pressures of the file SOCRATES takes too much absorption.** In a clear window the absorption grows in proportion to the pressure, but SOCRATES draws a straight line in the logarithm of the pressure. The pressures of the file are a factor of about 3 apart, so the value is up to 18 % too large. Between the first two, 10<sup>-5</sup> and 10<sup>-4</sup> bar, it is up to 86 %, but gas this thin lets the light of such windows through. A dry column of 10 bar of steam above ground at 1200 K loses 6 % too little heat, about half of it by this. Each spectral file has this error.
 - **Other absorbers of visible light are missing:** sodium, potassium, SiO, free electrons, and pairs of CO molecules. Above 100 bar of hot gas they can decide how much heat a magma ocean loses, so the file probably gives too much heat loss there.
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
 - **O<sub>3</sub> above 400 K is not reliable.** HITRAN holds the lines of cold gas only.
