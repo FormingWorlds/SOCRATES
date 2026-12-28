@@ -1,6 +1,8 @@
 """Command lines of the 3 programs, and the netCDF file from the cross-sections of a database."""
 import logging
+import re
 import runpy
+import shlex
 import sys
 from pathlib import Path
 
@@ -69,6 +71,27 @@ def test_unknown_gas_is_refused_by_the_command(run, capsys):
     with pytest.raises(SystemExit):
         run("Tsum_lines.py", "Xe", "x.npz")
     assert "invalid choice: 'Xe'" in capsys.readouterr().err
+
+
+def documented_commands():
+    """Each command of the 3 programs in the README and in the pages of the documentation."""
+    pages = [TOOLS / "README.md", *sorted((TOOLS.parent / "docs").rglob("*.md"))]
+    pattern = r"python (T(?:sum_lines|make_crosssections|make_spectralfile_lines)\.py [^`\n]+)"
+    return sorted({command for page in pages for command in re.findall(pattern, page.read_text())})
+
+
+@pytest.mark.parametrize("command", documented_commands())
+def test_documented_command_is_accepted(command, run, monkeypatch, short_path):
+    monkeypatch.setitem(utils.dirs, "output", str(short_path))
+    monkeypatch.setattr(utils, "checkenv", lambda: True)
+    monkeypatch.setattr(lines, "sum_gas", lambda *call: None)
+    monkeypatch.setattr(wings, "write_cross_sections", lambda *call, **named: None)
+    try:
+        run(*shlex.split(command))
+    except FileNotFoundError as error:  # the options are read, and the spectral file has no input here
+        assert "Tmake_spectralfile_lines" in command and ".nc" in str(error)
+    except SystemExit:
+        pytest.fail(f"The program refuses: {command}")
 
 
 class DatabaseFile:
