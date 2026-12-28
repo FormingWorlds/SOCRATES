@@ -43,10 +43,10 @@ Three programs make a spectral file from the line lists, without cross-sections 
 ```bash
 python Tsum_lines.py CO output/CO_sums.npz --processes 4
 python Tmake_crosssections.py CO output/CO_sums.npz output/Test_CO.nc --threads 4
-python Tmake_spectralfile_lines.py Test 64 --gases CO --jobs 1 --threads 4
+python Tmake_spectralfile_lines.py Test 64 --gases CO --jobs 1
 ```
 
-1. `Tsum_lines.py` reads the list from the ExoMol server as a stream and stores the strength of all lines in each bin of 0.0125 cm⁻¹, for each temperature. No list is kept on disk. A run that stopped continues with the files that are not done yet. ExoMol has no list of O3: `--hitran <file.par> <q16.txt>` names a line file of [HITRAN](https://hitran.org/lbl/) and the [partition function](https://hitran.org/data/Q/q16.txt) of <sup>16</sup>O<sub>3</sub>.
+1. `Tsum_lines.py` reads the list from the ExoMol server as a stream and stores the strength of all lines in each bin of 0.0125 cm⁻¹, for each temperature. No list is kept on disk. A run that stopped continues with the files that are not done yet. ExoMol has no list of O3: `--hitran <file.par> <q16.txt>` names a line file of [HITRAN](https://hitran.org/lbl/) and the [partition function](https://hitran.org/data/Q/q16.txt) of <sup>16</sup>O<sub>3</sub>. CH4 needs `--hitran` too, with the lines of HITEMP2020 and the partition function of its ExoMol list.
 2. `Tmake_crosssections.py` gives the lines of each gas one pressure width (the table `GASES` in `src/wings.py`), a Doppler width, and a far wing from measurements. A line keeps its full strength at every pressure; the program stops if a spectrum between 0 and 52,000 cm⁻¹ loses more than 1 %. Only the lines of O3 and of cold steam are cut on purpose. The netCDF file of a gas has about 8 GB, and that of H2O, with three mole fractions, 25 GB.
 3. `Tmake_spectralfile_lines.py` fits the k-coefficients of all gases and pairs of gases. It needs the collision-induced absorption of `Tdownload_cia.py` for the pairs, and it refuses a netCDF file of another gas or grid.
 
