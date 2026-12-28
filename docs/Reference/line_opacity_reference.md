@@ -101,7 +101,7 @@ The self continuum of H<sub>2</sub>O, `<alias>_continuum.nc`, has the same varia
 `Tmake_spectralfile_lines.py` writes `<alias>.sf` and `<alias>.sf_k`, their checksums, and a log with all settings and the line shape of each gas. The format is that of the other [PROTEUS spectral files](proteus_spectral_file_reference.md), with two additions:
 
 - The k-table of H<sub>2</sub>O has an axis for the mole fraction.
-- The k-terms fit columns of up to 10<sup>6</sup> kg m<sup>-2</sup> of a gas, the mass above a pressure of 100 bar at 10 m s<sup>-2</sup>.
+- The k-terms fit columns of up to 10<sup>6</sup> kg m<sup>-2</sup> of a gas, the mass above a pressure of 100 bar at 10 m s<sup>-2</sup>. A file of 64 bands with all 14 gases has 3,449 k-terms for its gases, the Proudspire file 2,535.
 
 The tables of all pairs of gases start at 100 K when the file has H<sub>2</sub>O. SOCRATES takes the value of 100 K for a colder layer.
 

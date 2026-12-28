@@ -32,6 +32,14 @@ sub MakeDependsf90 {
          /^\s*include\s+["\']([^"\']+)["\']/i && push(@incs, $1);
          /^\s*use\s+([^\s,!]+)/i && push(@modules, &toLower($1));
          }
+      # The modules that an included file uses must exist too
+      foreach $inc (@incs) {
+         open(INC, $inc) || next;
+         while (<INC>) {
+            /^\s*use\s+([^\s,!]+)/i && push(@modules, &toLower($1));
+            }
+         close(INC);
+         }
       ($objfile = $file) =~ s/\.f.*$/.o/;
       print MAKEFILE "$objfile: $file ";
       if (@incs || @modules) {

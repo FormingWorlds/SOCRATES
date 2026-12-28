@@ -44,7 +44,7 @@ def mass_ratios(mole_fractions, molar_masses, dry_of=None):
 @pytest.mark.parametrize("dry", [False, True])
 @pytest.mark.parametrize("other", ["H2", "N2", "CO2", "SO2"])
 def test_steam_in_another_gas(program, other, dry):
-    """10 % of steam in H2 is 10 % of the molecules, not the 62 % that follow from Earth air as the other gas."""
+    """10 % of steam in H2 is 10 % of the molecules, not the 61.5 % that follow from Earth air as the other gas."""
     fractions = [0.001, 0.1, 0.5, 0.99]
     masses = [GASES["H2O"][1], GASES[other][1]]
     rows = [mass_ratios([x, 1 - x], masses, 0 if dry else None) for x in fractions]

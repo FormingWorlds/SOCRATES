@@ -27,7 +27,7 @@ $$
 
 `Tsum_lines.py` adds the strengths of all lines of an [ExoMol](https://www.exomol.com) list in bins of 0.0125 cm$^{-1}$, at 57 temperatures from 25 to 5000 K. Two choices matter for hot gas:
 
-- **Lines with an uncertain position count.** At high temperature many levels are populated, and most of their lines were calculated, not measured. Their position can be wrong by more than 0.1 cm$^{-1}$, but their strength is needed. At 2000 K they carry 88 % of the strength of SO<sub>2</sub>.
+- **Lines with an uncertain position count.** At high temperature many levels are populated, and most of their lines were calculated, not measured. The position of such a line is uncertain, but its strength is needed. At 2000 K, transitions for which either energy level has a reported uncertainty above 0.1 cm$^{-1}$ carry 88 % of the strength of SO<sub>2</sub>.
 - **The partition function continues above its table.** Above the last temperature of the table, the program sums over the levels of the list. It stops if this sum and the table differ by more than 1 % at the last temperature.
 
 **Where this is checked.** The [tables of ExoMolOP](../Validation/line_opacities.md#eight-gases-against-the-exomolop-tables) come from the same lists and another program.
@@ -167,6 +167,9 @@ Where is the result not reliable?
 - **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
 - **O<sub>3</sub> above 400 K is not reliable.** HITRAN holds the lines of cold gas only.
 - **Each gas except H<sub>2</sub>O has one width.** A line is wider when the molecules collide with their own kind: 4 times for SO<sub>2</sub>, 5 times for NH<sub>3</sub> and 9 times for HCN, compared with air. The file has the width in air for O<sub>3</sub>, NH<sub>3</sub> and HCN, and that of the pure gas for the others. So a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS in cold gas absorbs too much: at 500 K it acts like up to 1.7 times more gas. An atmosphere made of NH<sub>3</sub> or HCN absorbs too little. So does a trace of NH<sub>3</sub> in steam, whose lines are there 3.6 times wider than in air[^cite-tan2019]: with 0.1 % NH<sub>3</sub> in 10 bar of steam above ground at 1500 K, the outgoing heat is at most 8 % too large.
+- **The centre of a broad line is too high.** The programs keep the area of a line by raising its centre, and no measured profile tests this at high pressure: at 1000 bar the centre of an SO<sub>2</sub> line is 6.7 times higher than that of a Lorentz line at 1000 K, and 16 times at 300 K.
+- **One isotopologue stands for the whole gas.** All molecules count as the most common isotopologue, so with the isotopes of the Earth its lines are too strong by 1.4 % for CO, 1.6 % for CO<sub>2</sub> and 5.7 % for SO<sub>2</sub>, and the lines of the rare isotopologues are missing.
+- **The width of steam above 1305 K is extrapolated.** It matters: with the narrow lines of the DACE database, columns of steam above ground at 1500 to 3500 K lose 3 to 45 % more heat, see [hot steam against DACE](../Validation/line_opacities.md#hot-steam-against-dace).
 - **S<sub>2</sub> has no measured width,** and H<sub>2</sub>S has the exponent of its lines in air.
 - **Line mixing** (collisions that move strength between lines) is only in the measured factors of CO<sub>2</sub>, CO and CH<sub>4</sub>.
 
