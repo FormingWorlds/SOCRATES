@@ -2,6 +2,7 @@
 
 Run: python -m pytest spectraltools/tests/test_columns.py -m reference_pinned [--validation-plots]
 """
+import functools
 import json
 import re
 import shutil
@@ -28,6 +29,10 @@ COLUMNS = {"CO": (10, 1200, 1300, "co"), "SO2": (10, 1200, 850, "so2"), "CO2": (
 OVERLAPS = {"8 0": "random overlap with resorting", "5": "equivalent extinction"}  # how SOCRATES mixes the gases of a file
 COLUMN_LIMIT, LIMIT_BANDS = 0.05, 2048  # largest difference of the heat loss, for files with this number of bands or more
 AIR = {"H2O": "q", "CO2": "co2", "O3": "o3", "CH4": "ch4"}  # absorbers of the column of air, and their names in the files of SOCRATES
+AIR_LIMIT = 0.01  # largest difference of a flux of the column of air
+# Error of the file with 32 bands and 14 gases of these programs in the column of air: heat out at the top, heat from the air to the ground
+AIR_ERROR_32_BANDS = {"8 0": (-0.0161, 0.0094), "5": (-0.0218, 0.0090)}
+FILE_OF_PLOTS = 64, 14  # bands and gases of the spectral file that the committed plots show
 STEAM_LIMIT = (282, 291)  # [W m-2] of Goldblatt et al. (2013, doi:10.1038/ngeo1892) and Kopparapu et al. (2013)
 
 pytestmark = pytest.mark.reference_pinned
@@ -150,6 +155,13 @@ def in_bands(flux, nu):
     return -np.diff(np.interp(nu, np.arange(len(total)) * lines.BIN, total))
 
 
+def absorber_numbers(file):
+    """Identifier in SOCRATES of each gas in a spectral file."""
+    text = file.read_text()
+    absorbers = text[text.index("List of indexing numbers"):re.search(r"Listing of continuum|\*END", text).start()]
+    return re.findall(r"^ +\d+ +(\d+) ", absorbers, re.M)
+
+
 @pytest.fixture
 def spectral_file(monkeypatch):
     """Path of output/Test.sf, its band edges [cm-1] and the line sums of those of its gases that have them in output/."""
@@ -158,9 +170,7 @@ def spectral_file(monkeypatch):
     if shutil.which("prep_spec") is None or not file.exists():
         pytest.skip("needs a compiled SOCRATES and output/Test.sf: see docs/Tutorials/line_opacities.md")
     monkeypatch.syspath_prepend(str(Path(utils.dirs["socrates"], "python")))
-    text = file.read_text()
-    absorbers = text[text.index("List of indexing numbers"):re.search(r"Listing of continuum|\*END", text).start()]
-    numbers = re.findall(r"^ +\d+ +(\d+) ", absorbers, re.M)
+    numbers = absorber_numbers(file)
     sums = {name: output / f"{name}_sums.npz" for name in {**COLUMNS, **AIR} if utils.absorber_id[name] in numbers}
     return file, 0.01 / np.array(spectral.read_band_edges(file)), {name: path for name, path in sums.items() if path.exists()}
 
@@ -171,7 +181,17 @@ def read_sums(path):
         return {"temperatures": f["temperatures"], "strength": f["strength"]}
 
 
-def test_heat_loss_of_columns(short_path, spectral_file, validation_plot):
+@pytest.fixture
+def plot_with_file(spectral_file, validation_plot):
+    """The fixture validation_plot for a plot with results of the spectral file.
+
+    The committed plots show the file of FILE_OF_PLOTS. With another file no plot is made or compared.
+    """
+    file, nu, _ = spectral_file
+    return validation_plot if (len(nu) - 1, len(absorber_numbers(file))) == FILE_OF_PLOTS else lambda figure, name: None
+
+
+def test_heat_loss_of_columns(short_path, spectral_file, plot_with_file):
     """The heat loss through 10 bar of a pure gas above ground at 1200 K agrees with the sum over all lines, band by band.
 
     The sizes of the differences in all bands add up, so opposite errors do not cancel. The limit holds for a file of 2048
@@ -205,14 +225,14 @@ def test_heat_loss_of_columns(short_path, spectral_file, validation_plot):
         return fig
 
     if ("CO", "8 0") in flux:
-        validation_plot(figure, "heat_loss_of_columns")
+        plot_with_file(figure, "heat_loss_of_columns")
     if len(nu) - 1 < LIMIT_BANDS:
         pytest.skip(f"the limit is for {LIMIT_BANDS} bands, this file has {len(nu) - 1}: " + "; ".join(report))
     differences = {name: f[2] for (name, overlap), f in flux.items() if overlap == "8 0"}
     assert max(differences.values()) < COLUMN_LIMIT, differences
 
 
-def test_limit_of_steam(short_path, spectral_file, validation_plot):
+def test_limit_of_steam(short_path, spectral_file, plot_with_file):
     """The heat loss of saturated steam above water at 400 K, line by line, lies in the published range of 282 to 291 W/m2.
 
     The spectral file gives the same heat loss within 2 %, for water from 260 to 600 K.
@@ -236,7 +256,7 @@ def test_limit_of_steam(short_path, spectral_file, validation_plot):
         fig.legend(loc="outside lower center", ncols=4)
         return fig
 
-    validation_plot(figure, "limit_of_steam")
+    plot_with_file(figure, "limit_of_steam")
     assert STEAM_LIMIT[0] < exact[400] < STEAM_LIMIT[1], exact
     assert all(abs(flux / exact[ground] - 1) < tolerance for ground, flux in table.items()), (table, exact)
 
@@ -264,29 +284,66 @@ def thin_air(column, sums):
         yield depth[:n] * molecules[i], in_air[:n] * (1 - steam) * steam * molecules[i]
 
 
-def test_fluxes_of_thin_air(short_path, spectral_file, validation_plot):
-    """The thermal fluxes of a column of tropical air, line by line, agree with CKDMIP (Hogan and Matricardi 2020) within 1 %.
-
-    The fluxes with the spectral file agree within 1 % with those of the lines. Both then lack N2O and the continuum of steam in
-    air, which no file has.
-    """
-    file, nu, sums = spectral_file
-    if not set(AIR) <= set(sums):
-        pytest.skip("needs a spectral file with H2O, CO2, O3 and CH4, and output/<gas>_sums.npz of these gases")
+def air_column():
+    """Column 25 of CKDMIP: its state, and its published fluxes in bands."""
     column = json.loads((DATA / "ckdmip_thin_air.json").read_text())
-    column = {key: value if isinstance(value, str) else np.array(value) for key, value in column.items()}
-    level_t, edges, tolerance = column["temperature_levels"], column["band_edges"], 0.01
-    layers = list(thin_air(column, {name: read_sums(sums[name]) for name in AIR}))
+    return {key: value if isinstance(value, str) else np.array(value) for key, value in column.items()}
+
+
+@functools.cache
+def air_line_by_line(*paths):
+    """Heat out at the top and heat from the air to the ground in each bin [W m-2], from the files of line sums of AIR.
+
+    Returns this pair of fluxes with the continuum of steam in air, and without it.
+    """
+    column = air_column()
+    layers = list(thin_air(column, dict(zip(AIR, map(read_sums, paths), strict=True))))
+    level_t = column["temperature_levels"]
     ground = planck((np.arange(len(layers[0][0])) + 0.5) * lines.BIN, level_t[-1])
 
     def fluxes(depths):
-        """Flux that leaves at the top, and flux from the air to the ground [W m-2]."""
         up, through = flux_out(depths, level_t)
         return up + through * ground, flux_out(depths[::-1], level_t[::-1])[0]
 
+    return fluxes([a + b for a, b in layers]), fluxes([a for a, _ in layers])
+
+
+@pytest.fixture
+def air_sums(spectral_file):
+    """Files of line sums of the gases in AIR, in this order."""
+    sums = spectral_file[2]
+    if not set(AIR) <= set(sums):
+        pytest.skip("needs a spectral file with H2O, CO2, O3 and CH4, and output/<gas>_sums.npz of these gases")
+    return [sums[name] for name in AIR]
+
+
+@pytest.fixture
+def air_errors(short_path, spectral_file, air_sums):
+    """Relative error of the two fluxes of a spectral file for each of OVERLAPS, against the lines of the same gases."""
+    file, nu, _ = spectral_file
+    column = air_column()
+    inside = nu[:-1] <= column["band_edges"][-1]
+    exact = [np.sum(in_bands(flux, nu)[inside]) for flux in air_line_by_line(*air_sums)[1]]
+    mass = 28.97 * (1 - column["H2O"]) + wings.GASES["H2O"].molar_mass * column["H2O"]
+    gases = {short: column[name] * wings.GASES[name].molar_mass / mass for name, short in AIR.items()}
+    levels, layers = (column["pressure_levels"], column["temperature_levels"]), (column["pressure"], column["temperature"])
+    errors = {}
+    for overlap, title in OVERLAPS.items():
+        up, down = with_socrates(file, short_path, levels, layers, gases, 28.97, f"-g {overlap} -u", gravity=9.80665)
+        table = np.sum(up[inside, 0]), np.sum(down[inside, -1])
+        errors[overlap] = [float(a / b - 1) for a, b in zip(table, exact, strict=True)]
+        print(f"{title}: {table[0]:.2f} and {table[1]:.2f} W/m2, {exact[0]:.2f} and {exact[1]:.2f} line by line, "
+              f"errors {errors[overlap][0]:+.4f} and {errors[overlap][1]:+.4f}")
+    return errors
+
+
+def test_fluxes_of_thin_air(air_sums, validation_plot):
+    """The thermal fluxes of a column of tropical air, line by line, agree with CKDMIP (Hogan and Matricardi 2020) within 1 %."""
+    column = air_column()
+    level_t, edges = column["temperature_levels"], column["band_edges"]
     published = column["up_at_top"], column["down_at_ground"]
     n2o = column["n2o_up_at_top"], column["n2o_down_at_ground"]
-    exact = [in_bands(f, edges[::-1])[::-1] + part for f, part in zip(fluxes([a + b for a, b in layers]), n2o, strict=True)]
+    exact = [in_bands(f, edges[::-1])[::-1] + part for f, part in zip(air_line_by_line(*air_sums)[0], n2o, strict=True)]
 
     def figure():
         fig, axes = plt.subplots(1, 2, figsize=(7, 3.8), layout="constrained", sharey=True)
@@ -300,14 +357,25 @@ def test_fluxes_of_thin_air(short_path, spectral_file, validation_plot):
         return fig
 
     validation_plot(figure, "fluxes_of_thin_air")
-    mass = 28.97 * (1 - column["H2O"]) + wings.GASES["H2O"].molar_mass * column["H2O"]
-    gases = {short: column[name] * wings.GASES[name].molar_mass / mass for name, short in AIR.items()}
-    up, down = with_socrates(file, short_path, (column["pressure_levels"], level_t), (column["pressure"], column["temperature"]),
-                             gases, 28.97, gravity=9.80665)
-    inside = nu[:-1] <= edges[-1]
-    table = np.sum(up[inside, 0]), np.sum(down[inside, -1])
-    own = [np.sum(in_bands(f, nu)[inside]) for f in fluxes([a for a, _ in layers])]
-    result = {"CKDMIP": [np.sum(f) for f in published], "line by line": [np.sum(f) for f in exact], "lines of the file": own, "file": table}
+    result = {"CKDMIP": [np.sum(f) for f in published], "line by line": [np.sum(f) for f in exact]}
     print({name: [f"{x:.2f}" for x in pair] for name, pair in result.items()})
-    assert np.allclose(result["line by line"], result["CKDMIP"], rtol=tolerance, atol=0), result
-    assert np.allclose(table, own, rtol=tolerance, atol=0), result
+    assert np.allclose(result["line by line"], result["CKDMIP"], rtol=AIR_LIMIT, atol=0), result
+
+
+def test_thin_air_with_the_spectral_file(request, spectral_file, air_errors):
+    """The fluxes with the spectral file agree within 1 % with those of the lines, for both of OVERLAPS.
+
+    Both lack N2O and the continuum of steam in air, which no file has. A file of 32 bands must miss the limit.
+    """
+    if len(spectral_file[1]) - 1 == 32:
+        reason = "32 bands are too wide for thin air: see the page Validation/line_opacities"
+        request.node.add_marker(pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason))
+    assert np.abs(list(air_errors.values())).max() < AIR_LIMIT, air_errors
+
+
+def test_error_of_32_bands_in_thin_air(spectral_file, air_errors):
+    """The error of a file with 32 bands and the lines of these programs has the sign and size that the validation page states."""
+    if len(spectral_file[1]) - 1 != 32:
+        pytest.skip("for a file with 32 bands")
+    for overlap, expected in AIR_ERROR_32_BANDS.items():
+        assert air_errors[overlap] == pytest.approx(expected, abs=5e-4), air_errors
