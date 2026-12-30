@@ -7,19 +7,21 @@ temperature for CH4 and CO2, and the band for CO2. The factor
     zeta = 1 + A y^2 / (d^2 + y^2)
 
 restores unit area on the padded grid (Brodbeck et al. 1994, Eqs. 3 and 4). Here d is the
-distance from the centre and y the half width, both in cm-1. The sum sets A for each combination of y and chi.
+distance from the centre and y the half width, both in cm-1. The sum sets A for
+each combination of y and chi.
 Cut lines of O3 and the cold part of the steam profile do not have this normalisation.
 
 At fixed temperature the absorption per molecule in the far wing is nearly proportional to
 density while the line is narrow. For SO2 at 1000 K and d = 100 cm-1, absorption per bar
-differs by less than 1% from the dilute limit up to 100 bar. It reaches 1.57 times the dilute value at
-1000 bar and 0.27 times at 10000 bar. Absorption per molecule increases by a factor of 27
+differs by less than 1% from the dilute limit up to 100 bar. It reaches 1.57 times that
+value at 1000 bar and 0.27 times at 10000 bar. Absorption per molecule increases by a factor of 27
 from 100 to 10000 bar. The pressure range depends on the gas, d and temperature.
 
 Steam at or below 400 K follows the MT_CKD convention for self absorption (Mlawer et al.
-2023, JQSRT 306, 108645, Sect. 2). The line ends at 25 cm-1. The profile subtracts the part of its value
-at this distance that comes from collisions with other water molecules. The self continuum
-includes this part. The part from other gases stays because the file has no air continuum.
+2023, JQSRT 306, 108645, Sect. 2). The line ends at 25 cm-1. At all smaller distances,
+subtract the contribution of water-water collisions evaluated at 25 cm-1. The self
+continuum includes this part. The contribution from collisions with other gases stays
+in the line because the file has no air continuum.
 At and above 500 K the lines have full wings and the continuum is zero. The weights vary
 linearly with temperature between 400 and 500 K.
 """
@@ -56,7 +58,7 @@ class Gas:
     molar_mass: float
     width: float                 # in its own gas; of a trace gas in air
     exponent: float
-    wing: str = "exp"            # exp: exp(-d / length); co2, co, ch4: measured factors; water; cut: ends at 40 cm-1
+    wing: str = "exp"            # exp: exp(-d / length); co2, co, ch4: fitted factors; water; cut: ends at 40 cm-1
     length: float = 40.0         # [cm-1]
     foreign_width: float = None  # in other gases, where the table has an axis for the gas fraction
 

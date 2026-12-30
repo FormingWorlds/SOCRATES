@@ -54,7 +54,7 @@ At 1 bar and 300 K a CO<sub>2</sub> line has a half width of about 0.1 cm$^{-1}$
 
 How much does a line absorb far from its centre?
 
-It absorbs less than a Lorentz line, because a collision lasts for a finite time, which the Lorentz shape ignores. The factor $\chi$ gives the ratio to a Lorentz line. It is about 1 near the centre and small far away.
+It absorbs less than a Lorentz line, because a collision lasts for a finite time, which the Lorentz shape ignores. Before the programs put back the lost strength, $\chi$ is the ratio of the wing to a Lorentz wing. It is about 1 near the centre and small far away.
 
 If a line is simply multiplied by $\chi$, or cut at a fixed distance, it loses strength. At 10,000 bar almost all of its strength would be gone. The programs put the lost part back near the centre, as Brodbeck et al. (1994)[^cite-brodbeck1994] did for CO:
 
@@ -62,9 +62,15 @@ $$
 F(d) = f(d)\, \chi(d)\, \zeta(d), \qquad \zeta(d) = 1 + a\, \frac{y^2}{d^2 + y^2}.
 $$
 
-For each width $y$ and wing factor $\chi$ the programs choose $a$ so the full line sums to 1. At fixed temperature the absorption per molecule in the far wing grows nearly in proportion to pressure while $y$ is small compared with $d$ and the distance over which $\chi$ decays. [Broad lines](#far-wings-and-line-centres) depart from this rule.
+For each width $y$ and wing factor $\chi$ the programs choose $a$ so the full line sums to 1. At fixed temperature the absorption per molecule in the far wing grows nearly in proportion to pressure for narrow lines. This requires $y$ to be small compared with both $d$ and the decay length of $\chi$. [Broad lines](#far-wings-and-line-centres) depart from this rule.
 
-The programs use fits to measurements for CO<sub>2</sub> and CO, and to line mixing calculations for CH<sub>4</sub>. For most other gases they use $\chi = e^{-d/L}$ with $L$ = 40 cm$^{-1}$. Hot steam has a longer wing: $L$ = 600 cm$^{-1}$ is typically a factor of 1.5 from the measured absorption beside its bands from 575 to 875 K, and up to 3.2 times too strong close to the band at 1600 cm$^{-1}$. A line of O<sub>3</sub> ends at 40 cm$^{-1}$. The [reference page](../Reference/line_opacity_reference.md#far-wings) gives the source of each factor.
+The [wing factors](../Reference/line_opacity_reference.md#far-wings) depend on the gas.
+
+- CO<sub>2</sub> and CO use fits to measurements.
+- For CH<sub>4</sub> in CO<sub>2</sub> the fit uses calculations of line mixing, the transfer of strength between lines by collisions. Measurements test those calculations.
+- Most other gases have no fit to measurements. The programs assume $\chi = e^{-d/L}$ with $L$ = 40 cm$^{-1}$.
+- Hot steam has $L$ = 600 cm$^{-1}$. The wing is typically within a factor of 1.5 of the measured absorption beside its bands from 575 to 875 K. It is up to 3.2 times too strong near 1600 cm$^{-1}$.
+- A line of O<sub>3</sub> ends at 40 cm$^{-1}$.
 
 **Where this is checked.** The [strength of each gas](../Validation/line_opacities.md#strength-of-each-gas-at-all-pressures) is the sum of its lines. The [edges of a CO band](../Validation/line_opacities.md#edges-of-a-co-band-at-70-bar), the [spectra of hot CO<sub>2</sub>](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k), the [far wings of steam](../Validation/line_opacities.md#far-wings-of-steam-at-575-to-875-k) and a [band of dense steam](../Validation/line_opacities.md#steam-at-673-k-and-70-to-400-bar) compare the wings with measurements.
 
@@ -158,30 +164,44 @@ In a real planet the temperatures then change until the same net heat passes thr
 
 Where is the result not reliable?
 
+The file extrapolates line shapes above 1000 bar and the width of steam lines above 1305 K. The tests below cover specific gases and pressure ranges.
+
 ### Far wings and line centres
 
-- **The programs use a symmetric wing factor for CO<sub>2</sub>.** They omit the quantum correction and the ratio of radiation terms in Eq. 11 of Chaverot et al. (2025)[^cite-chaverot2025]. These factors weaken the wing at smaller wavenumbers and strengthen it at larger ones. Applied after $\zeta$, they slightly increase the root mean square error in transmission in all 8 [hot gas spectra](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k). The error over all points rises from 0.01667 to 0.01703. Without strength restoration it rises from 0.01756 to 0.01791. These spectra do not test gas below 770 K.
+- **The CO<sub>2</sub> wing factor is symmetric.** Eq. 11 of Chaverot et al. (2025)[^cite-chaverot2025] includes a quantum correction and a ratio of radiation terms. The programs omit both factors, which weaken the wing below the line centre and strengthen it above.
 
-    In 3 fixed atmospheres rich in CO<sub>2</sub>, the factors lower the outgoing thermal flux by at most 0.025 %. The surface pressures span 26,500 to 105,800 bar and the surface temperatures 2671 to 3472 K. The calculation omits scattering. Almost no light reaches the surface, which reflects 10 % of it. Both shapes give the same total absorption of starlight to numerical precision.
+    Applied after $\zeta$, the factors slightly increase the root mean square error in transmission in all 8 [hot gas spectra](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k). Over all points the error rises from 0.01667 to 0.01703. Without $\zeta$ it rises from 0.01756 to 0.01791. These spectra favour the symmetric factor. They do not test gas below 770 K.
 
-- **Broad lines depart from linear growth.** At 1000 K and 100 cm$^{-1}$ from an SO<sub>2</sub> line centre, absorption per bar stays within 1 % of its dilute value up to 100 bar. It reaches 1.57 times that value at 1000 bar and falls to 0.27 times at 10,000 bar. From 100 to 10,000 bar absorption per molecule increases by a factor of 27.
-- **The centre of a broad line is not tested.** The programs keep the area of a line by raising its centre, and no measured profile checks this at high pressure: at 1000 bar the centre of an SO<sub>2</sub> line is 6.7 times higher than that of a Lorentz line at 1000 K, and 16 times at 300 K.
-- **Line mixing** (collisions that move strength between lines) is only in the wing factors of CO<sub>2</sub>, CO and CH<sub>4</sub>.
+    In 3 fixed atmospheres rich in CO<sub>2</sub>, the factors lower the outgoing thermal flux by at most 0.025 %. Surface pressures span 26,500 to 105,800 bar and surface temperatures 2671 to 3472 K, far outside the measurements. Without scattering, only the surface reflects light (10 %). So little reaches it that both laws give the same total absorption of starlight to numerical precision.
+
+- **The approximation for a narrow line fails at high pressure.** At 1000 K and 100 cm$^{-1}$ from an SO<sub>2</sub> line centre, absorption per bar stays within 1 % of its dilute value up to 100 bar. At 1000 bar the half width is 145 cm$^{-1}$ and absorption per bar reaches 1.57 times its dilute value. It falls to 0.27 times at 10,000 bar. A pressure increase by a factor of 100 from 100 bar raises absorption per molecule by a factor of 27.
+- **The tests here do not cover the centre of a broad line.** The programs restore strength near the centre. At 1000 bar the peak of an SO<sub>2</sub> line is 6.7 times the Lorentz peak at 1000 K and 16 times at 300 K.
+- **Line mixing** is only in the wing factors of CO<sub>2</sub>, CO and CH<sub>4</sub>.
 
 ### Line widths
 
-- **Each gas except H<sub>2</sub>O has one width.** A line is wider when the molecules collide with their own kind: 4 times for SO<sub>2</sub>, 5 times for NH<sub>3</sub> and 9 times for HCN, compared with air. The file has the width in air for O<sub>3</sub>, NH<sub>3</sub> and HCN, and that of the pure gas for the others. So a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS in cold gas absorbs too much: at 500 K it acts like up to 1.7 times more gas. An atmosphere made of NH<sub>3</sub> or HCN absorbs too little. Tan et al. (2019)[^cite-tan2019] give widths for NH<sub>3</sub> in steam. For widths 3.6 times those in air and 0.1 % NH<sub>3</sub> in 10 bar of steam above ground at 1500 K, the outgoing heat is at most 8 % too large.
+- **Each gas except H<sub>2</sub>O has one width.** A line is wider when the molecules collide with their own kind: 4 times for SO<sub>2</sub>, 5 times for NH<sub>3</sub> and 9 times for HCN, compared with air. The file has the width in air for O<sub>3</sub>, NH<sub>3</sub> and HCN, and that of the pure gas for the others. So a trace of SO<sub>2</sub>, H<sub>2</sub>S or OCS in cold gas absorbs too much: at 500 K it acts like up to 1.7 times more gas. An atmosphere made of NH<sub>3</sub> or HCN absorbs too little.
+
+    NH<sub>3</sub> in steam also absorbs too little with the width in air. In this example the lines are 3.6 times wider in steam than in air. Tan et al. (2019)[^cite-tan2019] give widths for individual lines. With 0.1 % NH<sub>3</sub> in 10 bar of steam above ground at 1500 K, the air width gives up to 8 % too much outgoing heat.
+
 - **The width of steam above 1305 K is extrapolated.** It matters: with the narrow width of the DACE database, columns of steam above ground at 1500 to 3500 K lose 3 to 45 % more heat, see [hot steam against DACE](../Validation/line_opacities.md#hot-steam-against-dace).
 - **S<sub>2</sub> has no measured width,** and H<sub>2</sub>S has the exponent of its lines in air.
 
-### Steam and pairs of molecules
+### Steam
 
-- **Steam absorption dips at 450 K.** The [cold and hot rules](#steam-lines-and-continuum) have equal weight here. In the table for pure steam the mean absorption per unit mass from 2327 to 2554 cm$^{-1}$ includes lines and continuum. At 10 bar it falls 33 % below the average at 400 and 500 K. At 100 bar the deficit is 36 %. These entries describe a hypothetical gas and exclude condensation.
-- **Most collision data end at or below 800 K.** This holds for 13 of the 14 HITRAN pairs in the 64-band file. H<sub>2</sub>-H<sub>2</sub> reaches 3000 K. The separate H<sub>2</sub>-He data reach 9900 K. For hotter gas the program normally repeats the last coefficient at each wavenumber.
-- **The program can select the wrong temperatures in a fit** when records of a pair cover different wavenumber ranges. It can miss a valid record or use one outside its range. Using all valid records changes fits in 13 of 64 bands for CO<sub>2</sub>-CO<sub>2</sub>, N<sub>2</sub>-N<sub>2</sub>, O<sub>2</sub>-N<sub>2</sub> or O<sub>2</sub>-O<sub>2</sub>. In band 51 at 1500 K the stored N<sub>2</sub>-N<sub>2</sub> coefficient is 43 % below the fit with all valid records.
-
-    In the 7 planet columns that I tested, these fits change the outgoing thermal flux by at most 0.05 %. Total absorbed starlight changes by at most 0.10 %. For pure CO<sub>2</sub> at 100 bar and a surface temperature of 1000 K, the outgoing thermal flux rises by 2.0 %.
+- **The steam table has a dip at 450 K.** The [two rules](#steam-lines-and-continuum) have equal weight here. From 2327 to 2554 cm$^{-1}$ the mean absorption per unit mass includes lines and continuum. The deficit relative to the average at 400 and 500 K is 33 % at 10 bar and 36 % at 100 bar. These entries exclude condensation. They do not predict the absorption of a column where the steam condenses.
 - **Cold steam in H<sub>2</sub>, N<sub>2</sub> or CO<sub>2</sub> absorbs too little between its lines.** The file has this absorption only in the pairs N<sub>2</sub>-H<sub>2</sub>O and CO<sub>2</sub>-H<sub>2</sub>O, in small ranges. The air continuum of MT_CKD shows the size of the missing part: 30 kg m$^{-2}$ of steam in dry air at 300 K and 1 bar let 33 % of the thermal radiation through, and 31 % with the air continuum.
+
+### Pairs of molecules
+
+A collision between two molecules can absorb light. A record gives the absorption of a pair at one temperature over a range of wavenumbers.
+
+- **Most collision data end at or below 800 K.** This holds for 13 of the 14 base pairs from HITRAN. The HITRAN H<sub>2</sub>-H<sub>2</sub> data reach 3000 K. In the 64-band file an H<sub>2</sub>-H<sub>2</sub> extension above 10,000 cm$^{-1}$ reaches 7000 K. The file also includes H<sub>2</sub>-He data to 9900 K. At higher temperatures `Ccorr_k` normally repeats the last value at each wavenumber.
+- **`Ccorr_k` can select the wrong temperatures** when records cover different wavenumber ranges. A fit with all valid records changes 13 of 64 bands for CO<sub>2</sub>-CO<sub>2</sub>, N<sub>2</sub>-N<sub>2</sub>, O<sub>2</sub>-N<sub>2</sub> or O<sub>2</sub>-O<sub>2</sub>. In band 51 (437 to 479 cm$^{-1}$) at 1500 K the stored N<sub>2</sub>-N<sub>2</sub> coefficient is 43 % below the fit with all valid records. The total flux depends on all absorbers in all bands.
+
+    In the 7 planet columns that I tested, replacing the stored fits changes the outgoing thermal flux by at most 0.05 % and total absorbed starlight by at most 0.10 %. Surface pressures range from 2015 to 169,669 bar and surface temperatures from 2016 to 3943 K. Temperatures and gas abundances stay fixed. The calculation includes gas scattering and a grey surface of albedo 0.1. It omits clouds.
+
+    The largest rise in outgoing thermal flux in 13 pure CO<sub>2</sub> tests is 2.0 %, at 100 bar and a surface temperature of 1000 K.
 
 ### Missing lines and absorbers
 
@@ -193,9 +213,11 @@ Where is the result not reliable?
 
 ### Pressure and wavenumber grids
 
-- **Above 1000 bar there is no measurement.** The law is extrapolated, and above 10,000 bar SOCRATES holds the last value.
+- **Above 10,000 bar SOCRATES holds the last value** in the pressure grid.
 - **Below about 0.1 bar a line can be narrower than the grid.** The points of the cross-sections are 0.025 cm$^{-1}$ apart. Only the thermal motion keeps a line of hot, light gas wider at large wavenumbers, for CO of 2000 K above about 8000 cm$^{-1}$. The strength of a line is right, but a strong line absorbs in a range that is too wide: up to 1.8 times at 0.01 bar and up to 5 times at 0.001 bar for single lines of CO, CO<sub>2</sub> and H<sub>2</sub>O. This matters for the heating and cooling of the highest layers.
 - **Between two pressures of the file SOCRATES takes too much absorption.** In a clear window the absorption grows in proportion to the pressure, but SOCRATES draws a straight line in the logarithm of the pressure. The pressures of the file are a factor of about 3 apart, so the value is up to 18 % too large. Between the first two, 10<sup>-5</sup> and 10<sup>-4</sup> bar, it is up to 86 %, but gas this thin lets the light of such windows through. A dry column of 10 bar of steam above ground at 1200 K loses 6 % too little heat, about half of it by this. Each spectral file has this error.
+
+**Where this is checked.** The [hot spectra](../Validation/line_opacities.md#co2-at-5-to-40-bar-and-770-to-1280-k) test the symmetric wing factor. Separate calculations compare the two line shapes and the two choices of collision records.
 
 [^cite-brodbeck1994]: C. Brodbeck, J. P. Bouanich, Nguyen Van-Thanh, J. M. Hartmann, B. Khalil, R. Le Doucen, *[Absorption of radiation by gases from low to high pressures. II. Measurements and calculations of CO infrared spectra](https://doi.org/10.1051/jp2:1994249)*, Journal de Physique II, 4, 2101-2118, 1994. [SciX](https://scixplorer.org/abs/1994JPhy2...4.2101B/abstract).
 [^cite-chaverot2025]: G. Chaverot, M. Turbet, H. Tran, J.-M. Hartmann, A. Campargue, D. Mondelain, E. Bolmont, *[SpeCT: A state-of-the-art tool to calculate correlated-k tables and continua of CO2-H2O-N2 gas mixtures](https://doi.org/10.1051/0004-6361/202555762)*, Astronomy & Astrophysics, 702, A137, 2025. [SciX](https://scixplorer.org/abs/2025A%26A...702A.137C/abstract).
