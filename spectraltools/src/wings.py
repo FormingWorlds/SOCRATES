@@ -13,15 +13,16 @@ Cut lines of O3 and the cold part of the steam profile do not have this normalis
 
 At fixed temperature the absorption per molecule in the far wing is nearly proportional to
 density while the line is narrow. For SO2 at 1000 K and d = 100 cm-1, absorption per bar
-differs by less than 1% from the dilute limit up to 100 bar. It reaches 1.57 times that
-value at 1000 bar and 0.27 times at 10000 bar. Absorption per molecule increases by a factor of 27
-from 100 to 10000 bar. The pressure range depends on the gas, d and temperature.
+differs by less than 1% from the dilute limit up to 100 bar. It reaches 1.57 times the
+dilute limit at 1000 bar and 0.27 times at 10000 bar. Absorption per molecule increases by
+a factor of 27 from 100 to 10000 bar. The pressure range depends on the gas, d and
+temperature.
 
 Steam at or below 400 K follows the MT_CKD convention for self absorption (Mlawer et al.
-2023, JQSRT 306, 108645, Sect. 2). The line ends at 25 cm-1. At all smaller distances,
-subtract the contribution of water-water collisions evaluated at 25 cm-1. The self
-continuum includes this part. The contribution from collisions with other gases stays
-in the line because the file has no air continuum.
+2023, JQSRT 306, 108645, Sect. 2). The line ends at 25 cm-1. At all smaller distances the
+profile is lower by the contribution of water-water collisions at 25 cm-1. The self
+continuum includes this contribution. The contribution from collisions with other gases
+stays in the line because the file has no air continuum.
 At and above 500 K the lines have full wings and the continuum is zero. The weights vary
 linearly with temperature between 400 and 500 K.
 """
