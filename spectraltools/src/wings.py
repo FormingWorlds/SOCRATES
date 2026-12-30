@@ -1,17 +1,24 @@
 """Turn the line sums of a gas into cross-sections with pressure and Doppler widths.
 
-The shape of a line is Lorentz x chi x zeta. The factor chi(distance) <= 1 is the measured loss in the far wing, and
+For a line with full wings, multiply the Lorentz profile by chi and zeta. The wing factor chi
+depends on the distance from the centre and, for CO, on the side of the line. The factor
 
-    zeta = 1 + A y^2 / (d^2 + y^2),   y = half width, d = distance from the line,
+    zeta = 1 + A y^2 / (d^2 + y^2)
 
-puts the lost strength back near the centre, with the number A that makes the sum of the line 1
-(Brodbeck et al. 1994, J. Phys. II 4, 2101, eq. 3 and 4). Far from the centre, the absorption of a molecule is then
-proportional to the density, and no line loses strength at any pressure.
+restores unit area on the padded grid (Brodbeck et al. 1994, Eqs. 3 and 4). Here d is the
+distance from the centre and y the half width, both in cm-1. The sum sets A for each width.
+Cut lines of O3 and the cold part of the steam profile do not have this normalisation.
 
-Steam below 400 K follows the definition of the MT_CKD continuum: each line ends at 25 cm-1, without the flat part that
-the continuum holds (Mlawer et al. 2023, JQSRT 306, 108645, sect. 2). The spectral file has the self continuum only, so
-the flat part from collisions with other gases stays in the lines. Above 500 K the lines have full wings and the
-continuum is 0; between 400 and 500 K the weight moves from one rule to the other in a straight line.
+At fixed temperature the absorption per molecule in the far wing is nearly proportional to
+density while the line is narrow. For SO2 at 1000 K and d = 100 cm-1, absorption per bar
+differs by less than 1% from the dilute limit up to 100 bar. From 100 to 10000 bar the
+absorption rises by a factor of 27. The pressure range depends on the gas, d and temperature.
+
+Steam at or below 400 K follows the MT_CKD convention for self absorption (Mlawer et al.
+2023, JQSRT 306, 108645, Sect. 2). The line ends at 25 cm-1. The self continuum accounts
+for the flat part of the line, so the profile retains only the flat part from other gases.
+At and above 500 K the lines have full wings and the continuum is zero. The weights vary
+linearly with temperature between 400 and 500 K.
 """
 
 import logging
@@ -56,7 +63,9 @@ class Gas:
 # O3, NH3 and HCN are trace gases: they have the same mean of the widths in air.
 GASES = {
     "H2O": Gas(18.0153, 0.400, 0.70, "water", 600.0, foreign_width=0.10),  # ExoMol self file; other gases: 0.06 to 0.13
-    "H2":  Gas(2.01588, 0.002, 0.90),        # Avetisov et al. 2019, doi:10.3390/s19235313; Herring et al. 1986
+    # The Wcisło et al. value of 0.0019(1) cm-1 atm-1 at 315 K gives 0.0020 at 296 K with n = 0.90.
+    # Avetisov et al. (2019), Table 1, doi:10.3390/s19235313, give 0.0024(3) at 296 K for the same line.
+    "H2":  Gas(2.01588, 0.002, 0.90),        # Herring et al. (1986)
     "CO2": Gas(44.0100, 0.094, 0.68, "co2"),  # ExoMol self file
     "CO":  Gas(28.0106, 0.067, 0.73, "co"),   # exponent: Devi et al. 2012, doi:10.1016/j.jqsrt.2012.02.010
     "O2":  Gas(31.9988, 0.048, 0.79),        # exponent: Drouin et al. 2017, doi:10.1016/j.jqsrt.2016.03.037
