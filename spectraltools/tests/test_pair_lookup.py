@@ -129,8 +129,8 @@ def test_copy_in_fixed_columns_keeps_the_numbers(program, tmp_path):
     (lambda text: text.replace("250.0000", "100.00004"), "record at 296 K"),  # the copy holds 4 digits
     (lambda text: text.replace("100 2.0", "100.00005 2.0").replace("250.0000", "100.0001"), "record at 296 K"),
     (lambda text: text.replace("4.00000e-046", "1.7976e308"), "record at 296 K"),  # 1.798E+308 is infinite
-    (lambda text: text.replace("100 2.0", "110 2.0"), "record at 296 K"),
-    (lambda text: text.replace("400.  6.0", "390.  6.0"), "record at 296 K"),
+    (lambda text: text.replace("100 2.0", "100.002 2.0"), "record at 296 K"),
+    (lambda text: text.replace("400.  6.0", "399.998  6.0"), "record at 296 K"),
     (lambda text: "N2-N2 100 400 2 296\n\n\n", "record at 296 K"),
     (lambda text: "N2-N2 100 400 2 296\n100.0\n400.0\n", "record at 296 K"),
     (lambda text: text.replace("  400.0000 8.0", "  400.0000 x"), "record at 350 K"),
