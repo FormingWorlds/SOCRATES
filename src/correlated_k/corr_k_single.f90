@@ -2351,8 +2351,10 @@ CONTAINS
 
       IF (n_t_cia > 0) THEN
 
-!       Sort the data so that the temperature is increasing
-        CALL map_heap_func(t_cia(1:n_t_cia), map_cia(1:n_t_cia))
+!       Sort the data so that the temperature is increasing. Entries
+!       without data here have 0 K, so they come first and are dropped.
+        CALL map_heap_func(t_cia, map_cia)
+        map_cia(:n_t_cia) = map_cia(num_cia_lines_in_band-n_t_cia+1:)
 
 !       Perform interpolation in wavenumber and temperature
         IF (t_calc(ipt) <= t_cia(map_cia(1))) THEN
