@@ -34,10 +34,8 @@ def pair_records(number, masses):
     return records, absorption
 
 
-@needs_socrates
-@pytest.mark.parametrize(("gases", "pairs"), SETS.values(), ids=SETS)
-def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
-    """The transmission of each gas and pair in each band, from the numbers in the file, against the input; the release program takes the file."""
+def prepare_set(gases, pairs, short_path, monkeypatch, caplog):
+    """Prepare a separate folder with line and pair data for the requested gases."""
     caplog.set_level("INFO")
     monkeypatch.setitem(utils.dirs, "output", str(short_path))
     monkeypatch.setitem(utils.dirs, "cia", str(short_path))
@@ -52,7 +50,15 @@ def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
         if pair != "H2O-H2O":
             records, absorption[pair] = pair_records(number, [phys.form_mmw[gas] for gas in pair.split("-")])
             write_records(short_path / f"{pair}.cia", records, pair)
+    return absorption
 
+
+@needs_socrates
+@pytest.mark.parametrize(("gases", "pairs"), SETS.values(), ids=SETS)
+def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
+    """The transmission of each gas and pair in each band, from the numbers in the file, against the input; the release program takes the file."""
+    absorption = prepare_set(gases, pairs, short_path, monkeypatch, caplog)
+    with_lines = [gas for gas in gases if gas != "He"]
     path = make.main("t", NBAND, gases, jobs=3)
 
     edges = 0.01 / np.array(spectral.read_band_edges(path))  # [cm-1], from the shortest wavelength on
@@ -105,3 +111,33 @@ def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
                 got = np.dot(weights[band, number], np.exp(-coefficients * amount))
                 # The k-terms of steam follow the order of its lines, so they hold for thin gas only
                 assert got == pytest.approx(want, abs=0.06 if pair == "H2O-H2O" else 0.002), (pair, band, temperature)
+
+
+@needs_socrates
+@pytest.mark.parametrize("name", ["He_lbl", "XY_lbl", "H2-XY_cia"])
+def test_fit_from_another_program(name, short_path, monkeypatch, caplog):
+    """A fit that this program does not write stops the run before any file changes."""
+    gases, pairs = SETS["with helium"]
+    prepare_set(gases, pairs, short_path, monkeypatch, caplog)
+    files = [short_path / f"t_{part}.sf_k" for part in (name, "CO2_lbl")]
+    for path in files:
+        path.write_text("fit")
+    with pytest.raises(ValueError, match="does not write") as error:
+        make.main("t", NBAND, gases, jobs=1)
+    assert str(files[0]) in str(error.value) and str(files[1]) not in str(error.value)
+    assert [path.read_text() for path in files] == ["fit", "fit"]
+
+
+@needs_socrates
+def test_dry_set_after_a_wet_one(short_path, monkeypatch, caplog):
+    """The file of a dry set has no droplets of an earlier set with steam; the fits of the name t_more stay."""
+    gases, pairs = SETS["without hydrogen"]
+    prepare_set(gases, pairs, short_path, monkeypatch, caplog)
+    old = [short_path / f"t_{part}" for part in ("droplet.sct", "H2O_lbl.sf_k", "H2O_lbl.sf_k.nc", "H2O-H2O_cia.sf_k")]
+    others = [short_path / f"t_more_{part}" for part in ("droplet.sct", "He_lbl.sf_k", "H2-H2_cia.sf_k")]
+    droplets = "Parametrized scattering data for droplets."
+    assert droplets in Path(make.main("t", NBAND, gases, jobs=1)).read_text() and all(path.exists() for path in old)
+    for path in others:
+        path.write_text("fit")
+    assert droplets not in Path(make.main("t", NBAND, ["CO2", "N2"], jobs=1)).read_text()
+    assert not any(path.exists() for path in old) and all(path.read_text() == "fit" for path in others)
