@@ -17,7 +17,7 @@ def edges(method, nband, nu=NU):
 
 
 def test_equal_steps():
-    np.testing.assert_allclose(np.diff(edges(0, 40)), 49990 / 40, atol=STEP)
+    np.testing.assert_allclose(edges(0, 40), np.linspace(10, 50000, 41), rtol=0, atol=STEP / 2 * 1.001)
 
 
 @pytest.mark.parametrize(("method", "first"), [(1, 10.0), (3, 300.0)])  # method 3 has linear bands only below 250 cm-1
@@ -29,8 +29,14 @@ def test_equal_ratios(method, first):
 @pytest.mark.parametrize(("method", "nband"), [(2, 40), (3, 2), (4, 2)])  # 2 bands of methods 3 and 4 are those of method 2
 def test_one_band_at_long_wavelengths(method, nband):
     out = edges(method, nband)
-    assert out[1] == LONG
-    np.testing.assert_allclose(np.diff(out[1:]), (50000 - LONG) / (nband - 1), atol=STEP)
+    np.testing.assert_allclose(out[1:], np.linspace(LONG, 50000, nband), rtol=0, atol=STEP / 2 * 1.001)
+
+
+@pytest.mark.parametrize(("nband", "low"), [(3, 1), (7, 1), (8, 1), (40, 4)])
+def test_linear_and_logarithmic_bands(nband, low):
+    """12 % of the edges, but at least 1, are below 250 cm-1 with equal steps; the others have equal ratios."""
+    want = [*np.linspace(10, LONG, low + 1)[:-1], *np.geomspace(LONG, 50000, nband + 1 - low)]
+    np.testing.assert_allclose(edges(3, nband), want, rtol=0, atol=STEP / 2 * 1.001)
 
 
 def test_three_regions():

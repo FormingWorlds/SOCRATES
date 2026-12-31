@@ -57,9 +57,16 @@ def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
 
     edges = 0.01 / np.array(spectral.read_band_edges(path))  # [cm-1], from the shortest wavelength on
     assert len(edges) == NBAND + 1 and np.all(np.diff(edges) < 0)
-    log = [message for message in caplog.messages if "\n" not in message]
-    (short_path / "t_Tmake_spectralfile_20260101T000000.log").write_text("\n".join(log))
-    item = Tupload_zenodo.build_item("t", NBAND, short_path, *Tupload_zenodo.read_gas_list(Path(utils.gas_list_pcf)))
+    log, gas_list = short_path / "t_Tmake_spectralfile_20260101T000000.log", Tupload_zenodo.read_gas_list(Path(utils.gas_list_pcf))
+    text = "\n".join(caplog.messages)
+    # A gas in the wrong list, one that is missing there, and another gas in the settings
+    for old, new in (("line absorption: ", "line absorption: O3 "), (f"line absorption: {gases[0]}", "line absorption:"), (f" {gases[1]} from", " O3 from")):
+        assert old in text
+        log.write_text(text.replace(old, new))
+        with pytest.raises(Tupload_zenodo.CheckError, match="absorbers differ"):
+            Tupload_zenodo.build_item("t", NBAND, short_path, *gas_list)
+    log.write_text(text)
+    item = Tupload_zenodo.build_item("t", NBAND, short_path, *gas_list)
     assert item.block0["absorbers"] == gases and item.block0["continua"] == pairs
 
     weights, tables = weights_of(path, 5), tables_of(path + "_k", "k-table", "gas")
@@ -86,13 +93,14 @@ def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
     assert sorted(key[:2] for key in tables) == [(band, number) for band in range(1, NBAND + 1) for number in range(1, len(pairs) + 1)]
     for (band, number, terms), table in tables.items():
         pair, nu = pairs[number - 1], np.linspace(edges[band], edges[band - 1], 2000)
-        for j, temperature in enumerate(TEMPERATURES):
+        for temperature, coefficients in zip(TEMPERATURES, table.reshape(terms, -1).T, strict=True):
             k = absorption[pair](nu, temperature)
             if not k.any():
-                assert not table.reshape(terms, -1)[:, j].any()
+                assert not coefficients.any()
                 continue
-            for amount in (0.1 / k.mean(), 1 / k.mean()) if pair != "H2O-H2O" else [0.1 / k.mean()]:
+            for depth in (0.1,) if pair == "H2O-H2O" else (0.1, 1):  # mean optical depth
+                amount = depth / k.mean()
                 want = band_transmission(nu * 100, k, temperature, amount)
-                got = np.dot(weights[band, number], np.exp(-table.reshape(terms, -1)[:, j] * amount))
-                # The k-terms of steam follow the order of its lines, so they hold for thin gas only; twice the continuum is off by 0.09
+                got = np.dot(weights[band, number], np.exp(-coefficients * amount))
+                # The k-terms of steam follow the order of its lines, so they hold for thin gas only
                 assert got == pytest.approx(want, abs=0.06 if pair == "H2O-H2O" else 0.002), (pair, band, temperature)

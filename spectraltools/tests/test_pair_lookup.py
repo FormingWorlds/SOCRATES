@@ -127,6 +127,8 @@ def test_copy_in_fixed_columns_keeps_the_numbers(program, tmp_path):
     (lambda text: text.replace("4.00000e-046", "******"), "record at 296 K"),
     (lambda text: text.replace("250.0000", "50.0000"), "record at 296 K"),
     (lambda text: text.replace("250.0000", "100.00004"), "record at 296 K"),  # the copy holds 4 digits
+    (lambda text: text.replace("100 2.0", "100.00005 2.0").replace("250.0000", "100.0001"), "record at 296 K"),
+    (lambda text: text.replace("4.00000e-046", "1.7976e308"), "record at 296 K"),  # 1.798E+308 is infinite
     (lambda text: text.replace("100 2.0", "110 2.0"), "record at 296 K"),
     (lambda text: text.replace("400.  6.0", "390.  6.0"), "record at 296 K"),
     (lambda text: "N2-N2 100 400 2 296\n\n\n", "record at 296 K"),
@@ -142,6 +144,9 @@ def test_copy_in_fixed_columns_keeps_the_numbers(program, tmp_path):
     (lambda text: "<html><body>404 Not Found</body></html>\n", "header"),
     (lambda text: text.replace("  3  296", "  0  296"), "header"),
     (lambda text: text.replace(" 100 400 ", " 100 nan "), "header"),
+    (lambda text: text.replace(" 100 400 ", " 100 inf "), "header"),
+    (lambda text: text.replace(" 100 400 ", " -100 400 ").replace("100 2.0", "-100 2.0"), "header"),
+    (lambda text: "N2-N2 100.0 100.00004 1 296\n100.0 1.0\n", "header"),  # equal limits in the copy
     (lambda text: "N2-N2 100.0004 100.0 2 296\n100.0 1.0\n100.0001 2.0\n", "header"),
 ])
 def test_broken_file_of_a_pair_is_refused(change, message, tmp_path):
@@ -151,6 +156,13 @@ def test_broken_file_of_a_pair_is_refused(change, message, tmp_path):
     with pytest.raises(ValueError, match=message):
         spectral.write_cia_fixed(path, tmp_path / "fixed.cia", "N2-N2")
     assert not (tmp_path / "fixed.cia").exists()
+
+
+def test_last_digits_of_the_copy_count(tmp_path):
+    (tmp_path / "a.cia").write_text("N2-N2 100 100.0002 3 0.01\n100 1.0\n100.00005 2.0\n100.0002 3.0\n")
+    assert spectral.write_cia_fixed(tmp_path / "a.cia", tmp_path / "b.cia", "N2-N2") == 1
+    assert (tmp_path / "b.cia").read_text().split() == ["N2-N2", "100.0000", "100.0002", "3", "0.01",
+                                                        "100.0000", "1.000E+00", "100.0001", "2.000E+00", "100.0002", "3.000E+00"]
 
 
 def test_order_of_the_names_does_not_matter(tmp_path):

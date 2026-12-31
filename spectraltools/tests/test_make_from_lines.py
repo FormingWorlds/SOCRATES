@@ -177,9 +177,12 @@ def test_release_program_knows_a_gas_without_lines(tmp_path, caplog):
     info = Tupload_zenodo.parse_log(path)
     assert info.with_lines == [("H2", "ExoMol-RACPPK", "1.00e+06")]
     files = [Tupload_zenodo.LocalFile(name=name, path=tmp_path / name) for name in ("Test.sf", "Test.sf_k")]
-    item = Tupload_zenodo.Item("Test", 64, tmp_path, log=info, files=files, block0={"nband": 64, "absorbers": ["H2", "He"], "continua": ["H2-H2", "H2-He"]})
+    block0 = {"nband": 64, "absorbers": ["H2", "He"], "continua": ["H2-H2", "H2-He"]}
+    item = Tupload_zenodo.Item("Test", 64, tmp_path, log=info, files=files, block0=block0)
     text = Tupload_zenodo.describe_html(item, "A, B")
-    assert "fitted to ExoMol-RACPPK opacities" in text and "Line absorbers: H2." in text and "Absorbers without lines: He." in text and "none" not in text
+    for part in ("fitted to ExoMol-RACPPK opacities", "Line absorbers: H2.", "Absorbers without lines: He."):
+        assert part in text
+    assert "none" not in text
 
 
 @pytest.mark.parametrize("messages", [
