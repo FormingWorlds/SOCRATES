@@ -104,6 +104,13 @@ def test_steam_continuum_is_used_where_its_file_has_values(ends, bands, output, 
     assert options(output / "a_H2O-H2O.log")["-R"] == bands
 
 
+def test_steam_continuum_with_values_in_no_band(output):
+    """The file covers a part of band 1 only, so there is no fit."""
+    path = cross_sections(output / "w.nc", numin=1200.0, numax=1500.0)
+    assert spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=path) is None
+    assert not list(output.glob("*H2O-H2O*"))
+
+
 def test_steam_continuum_of_mt_ckd_stays_the_default(output, caplog):
     caplog.set_level("INFO")
     spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5)
