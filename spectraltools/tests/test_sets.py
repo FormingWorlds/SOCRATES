@@ -1,5 +1,4 @@
 """Complete spectral files of 2 small sets of gases, 10 bands and 2 temperatures: one with helium, one without hydrogen."""
-from itertools import combinations_with_replacement
 from pathlib import Path
 
 import numpy as np
@@ -11,11 +10,13 @@ from test_pair_lookup import write_records
 import src.phys as phys
 import src.spectral as spectral
 import src.utils as utils
-import src.wings as wings
+import src.water_continuum as water_continuum
 import Tmake_spectralfile_lines as make
+import Tupload_zenodo
 
 PRESSURES, TEMPERATURES, NBAND = [0.01, 1.0], [300.0, 1000.0], 10
-MASS = {name: gas.molar_mass for name, gas in wings.GASES.items()} | {"He": 4.002602}  # [g mol-1]
+SETS = {"with helium": (["H2", "He", "CO2"], ["H2-H2", "H2-He", "CO2-CO2", "CO2-H2", "CO2-He"]),
+        "without hydrogen": (["H2O", "CO2", "N2"], ["H2O-H2O", "N2-N2", "N2-H2O", "CO2-CO2", "CO2-H2O"])}
 
 
 def pair_records(number, masses):
@@ -34,9 +35,10 @@ def pair_records(number, masses):
 
 
 @needs_socrates
-@pytest.mark.parametrize("gases", [["H2", "He", "CO2"], ["H2O", "CO2", "N2"]], ids=["with helium", "without hydrogen"])
-def test_set_of_gases(gases, short_path, monkeypatch):
-    """The transmission of each gas and pair in each band, from the numbers in the file, against the input."""
+@pytest.mark.parametrize(("gases", "pairs"), SETS.values(), ids=SETS)
+def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
+    """The transmission of each gas and pair in each band, from the numbers in the file, against the input; the release program takes the file."""
+    caplog.set_level("INFO")
     monkeypatch.setitem(utils.dirs, "output", str(short_path))
     monkeypatch.setitem(utils.dirs, "cia", str(short_path))
     monkeypatch.setattr(spectral.time, "sleep", lambda seconds: None)
@@ -45,21 +47,20 @@ def test_set_of_gases(gases, short_path, monkeypatch):
     with_lines = [gas for gas in gases if gas != "He"]
     for gas in with_lines:
         cross_sections(short_path, gas, PRESSURES, TEMPERATURES)
-    pairs = [pair for pair in utils.cia_pairs if set(pair) <= set(gases)]
-    assert len(pairs) == sum(bool(spectral.get_cia_pair(*pair)) for pair in combinations_with_replacement(gases, 2))
-    absorption = {}
+    absorption = {"H2O-H2O": water_continuum.continuum}
     for number, pair in enumerate(pairs):
-        if pair != ["H2O", "H2O"]:
-            records, absorption[number + 1] = pair_records(number, [MASS[gas] for gas in pair])
-            write_records(short_path / f"{'-'.join(pair)}.cia", records)
-            (short_path / f"{'-'.join(pair)}.cia").write_text((short_path / f"{'-'.join(pair)}.cia").read_text().replace("N2-N2", "-".join(pair)))
+        if pair != "H2O-H2O":
+            records, absorption[pair] = pair_records(number, [phys.form_mmw[gas] for gas in pair.split("-")])
+            write_records(short_path / f"{pair}.cia", records, pair)
 
     path = make.main("t", NBAND, gases, jobs=3)
 
     edges = 0.01 / np.array(spectral.read_band_edges(path))  # [cm-1], from the shortest wavelength on
     assert len(edges) == NBAND + 1 and np.all(np.diff(edges) < 0)
-    absorbers = [line.split()[1] for line in Path(path).read_text().split("Absorber(identifier and name)")[1].split("Listing")[0].strip().splitlines()]
-    assert absorbers == [utils.absorber_id[gas] for gas in gases]
+    log = [message for message in caplog.messages if "\n" not in message]
+    (short_path / "t_Tmake_spectralfile_20260101T000000.log").write_text("\n".join(log))
+    item = Tupload_zenodo.build_item("t", NBAND, short_path, *Tupload_zenodo.read_gas_list(Path(utils.gas_list_pcf)))
+    assert item.block0["absorbers"] == gases and item.block0["continua"] == pairs
 
     weights, tables = weights_of(path, 5), tables_of(path + "_k", "k-table", "gas")
     assert sorted(key[:2] for key in tables) == [(band, gases.index(gas) + 1) for band in range(1, NBAND + 1) for gas in with_lines]
@@ -76,18 +77,22 @@ def test_set_of_gases(gases, short_path, monkeypatch):
             want = band_transmission(nu[inside], kabs[index], TEMPERATURES[index[-1]], amount)
             errors[gas].append(abs(np.dot(weights[band, number], np.exp(-table[:, *index] * amount)) - want))
     for gas, error in errors.items():
-        # Medians with the other pressure or temperature: 0.07 to 0.13 and 0.02 to 0.06. The weights are those of 1 point, so 1 band can be off
-        assert np.median(error) < 0.004 and max(error) < 0.08, gas
+        # Medians with the table of the other pressure: 0.011 to 0.13, of the other temperature: 0.0044 to 0.04.
+        # The weights are those of 1 point, so 1 band can be off
+        assert np.median(error) < 0.003 and max(error) < 0.08, gas
 
     weights, tables = weights_of(path, 19), tables_of(path + "_k", "continuum k-table", "continuum")
     np.testing.assert_allclose(axes_of(path + "_k", "continuum k-table"), TEMPERATURES)
-    assert {key[1] for key in tables} == set(range(1, len(pairs) + 1))
+    assert sorted(key[:2] for key in tables) == [(band, number) for band in range(1, NBAND + 1) for number in range(1, len(pairs) + 1)]
     for (band, number, terms), table in tables.items():
-        if number in absorption:
-            nu = np.linspace(edges[band], edges[band - 1], 2000)
-            for j, temperature in enumerate(TEMPERATURES):
-                k = absorption[number](nu, temperature)
-                for amount in (0.1 / k.mean(), 1 / k.mean()):
-                    want = band_transmission(nu * 100, k, temperature, amount)
-                    got = np.dot(weights[band, number], np.exp(-table.reshape(terms, -1)[:, j] * amount))
-                    assert got == pytest.approx(want, abs=0.01), (pairs[number - 1], band, temperature)
+        pair, nu = pairs[number - 1], np.linspace(edges[band], edges[band - 1], 2000)
+        for j, temperature in enumerate(TEMPERATURES):
+            k = absorption[pair](nu, temperature)
+            if not k.any():
+                assert not table.reshape(terms, -1)[:, j].any()
+                continue
+            for amount in (0.1 / k.mean(), 1 / k.mean()) if pair != "H2O-H2O" else [0.1 / k.mean()]:
+                want = band_transmission(nu * 100, k, temperature, amount)
+                got = np.dot(weights[band, number], np.exp(-table.reshape(terms, -1)[:, j] * amount))
+                # The k-terms of steam follow the order of its lines, so they hold for thin gas only; twice the continuum is off by 0.09
+                assert got == pytest.approx(want, abs=0.06 if pair == "H2O-H2O" else 0.002), (pair, band, temperature)

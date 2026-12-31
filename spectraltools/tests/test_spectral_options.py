@@ -168,6 +168,6 @@ def test_band_edges_run_from_the_shortest_wavelength(output):
 def test_pair_without_data_of_hitran_is_left_out(output, monkeypatch):
     """O3 and CO2 are no pair of the list, so the program makes no file for them; a pair of the list needs its file."""
     monkeypatch.setitem(utils.dirs, "cia", str(output))
-    assert spectral.calc_kcoeff_cia("a", "O3", "CO2", 2.5) is None and not list(output.glob("*cia.sf_k*"))
+    assert spectral.calc_kcoeff_cia("a", "O3", "CO2", 2.5) is None and not list(output.glob("*O3-CO2*"))
     with pytest.raises(Exception, match="File not found.*CO2-CO2.cia"):
         spectral.calc_kcoeff_cia("a", "CO2", "CO2", 2.5)

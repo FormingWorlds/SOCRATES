@@ -32,11 +32,11 @@ def program(tmp_path_factory):
     return folder / "run"
 
 
-def write_records(path, records):
+def write_records(path, records, pair="N2-N2"):
     """Write a HITRAN CIA file; a record is (first wavenumber [cm-1], last one, temperature [K], values at evenly spaced points)."""
     with open(path, "w") as file:
         for low, high, temperature, values in records:
-            file.write(f"{'N2-N2':>20}{low:10.4f}{high:10.4f}{len(values):7d}{temperature:7.1f}\n")
+            file.write(f"{pair:>20}{low:10.4f}{high:10.4f}{len(values):7d}{temperature:7.1f}\n")
             file.writelines(f"{x:10.4f} {k:10.3E}\n" for x, k in zip(np.linspace(low, high, len(values)), values))
 
 
@@ -57,7 +57,7 @@ def lookup(program, records, *args, **options):
 
 
 # The record of 300 K ends inside the band; the 2 others follow in the order 400, 200 K
-PARTIAL = [(100, 200, 300, [6, 6]), (100, 350, 400, [10, 10]), (100, 350, 200, [2, 2])]
+PARTIAL = [(100, 200, 300, [7, 7]), (100, 350, 400, [10, 10]), (100, 350, 200, [2, 2])]
 
 
 @pytest.mark.parametrize("wavenumber", [150.0, 250.0])
@@ -65,7 +65,7 @@ def test_record_that_ends_inside_the_band(program, wavenumber):
     """Linear between 200 and 400 K and constant outside, where all 3 records have data and where only the last 2 have."""
     count, got = lookup(program, PARTIAL, [100, 200, 300, 400, 500], [wavenumber])
     assert count == 3
-    np.testing.assert_allclose(got[:, 0], [2, 2, 6, 10, 10], rtol=1e-12)
+    np.testing.assert_allclose(got[:, 0], [2, 2, 7 if wavenumber < 200 else 6, 10, 10], rtol=1e-12)
 
 
 def test_part_of_the_band_without_data_is_transparent(program):
@@ -126,12 +126,23 @@ def test_copy_in_fixed_columns_keeps_the_numbers(program, tmp_path):
     (lambda text: text.replace("4.00000e-046", "nan"), "record at 296 K"),
     (lambda text: text.replace("4.00000e-046", "******"), "record at 296 K"),
     (lambda text: text.replace("250.0000", "50.0000"), "record at 296 K"),
+    (lambda text: text.replace("250.0000", "100.00004"), "record at 296 K"),  # the copy holds 4 digits
     (lambda text: text.replace("100 2.0", "110 2.0"), "record at 296 K"),
+    (lambda text: text.replace("400.  6.0", "390.  6.0"), "record at 296 K"),
+    (lambda text: "N2-N2 100 400 2 296\n\n\n", "record at 296 K"),
+    (lambda text: "N2-N2 100 400 2 296\n100.0\n400.0\n", "record at 296 K"),
+    (lambda text: text.replace("  400.0000 8.0", "  400.0000 x"), "record at 350 K"),
     (lambda text: text.replace(" 296 ", " 0 "), "temperature"),
+    (lambda text: text.replace(" 296 ", " 0.004 "), "temperature"),
+    (lambda text: text.replace(" 296 ", " -296 "), "temperature"),
     (lambda text: text.replace(" 296 ", " nan "), "temperature"),
+    (lambda text: text.replace(" 296 ", " inf "), "temperature"),
+    (lambda text: text.replace(" 296 ", " "), "temperature"),  # the next number then stands in its place
     (lambda text: text.replace("N2-N2  100 ", "N2-H2  100 "), "N2-H2"),
     (lambda text: "<html><body>404 Not Found</body></html>\n", "header"),
     (lambda text: text.replace("  3  296", "  0  296"), "header"),
+    (lambda text: text.replace(" 100 400 ", " 100 nan "), "header"),
+    (lambda text: "N2-N2 100.0004 100.0 2 296\n100.0 1.0\n100.0001 2.0\n", "header"),
 ])
 def test_broken_file_of_a_pair_is_refused(change, message, tmp_path):
     """A record that is short or empty would leave the pair out of the spectral file, or fill it with numbers that no one wrote."""

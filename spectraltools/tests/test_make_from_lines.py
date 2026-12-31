@@ -168,6 +168,20 @@ def test_release_program_reads_the_settings_from_the_log(tmp_path, caplog):
     assert (info.socrates_version, info.git_hash, info.tools_version) == (utils.socratesver(), utils.git_hash(), utils.__version__)
 
 
+def test_release_program_knows_a_gas_without_lines(tmp_path, caplog):
+    """Helium absorbs only with a partner; the description of the release names no lines for it."""
+    caplog.set_level("INFO")
+    make.log_settings("Test", 64, ["H2", "He"])
+    path = tmp_path / "Test_Tmake_spectralfile_20260101T000000.log"
+    path.write_text("\n".join([*caplog.messages, "line absorption: H2", "CIA: H2-H2 H2-He"]))
+    info = Tupload_zenodo.parse_log(path)
+    assert info.with_lines == [("H2", "ExoMol-RACPPK", "1.00e+06")]
+    files = [Tupload_zenodo.LocalFile(name=name, path=tmp_path / name) for name in ("Test.sf", "Test.sf_k")]
+    item = Tupload_zenodo.Item("Test", 64, tmp_path, log=info, files=files, block0={"nband": 64, "absorbers": ["H2", "He"], "continua": ["H2-H2", "H2-He"]})
+    text = Tupload_zenodo.describe_html(item, "A, B")
+    assert "fitted to ExoMol-RACPPK opacities" in text and "Line absorbers: H2." in text and "Absorbers without lines: He." in text and "none" not in text
+
+
 @pytest.mark.parametrize("messages", [
     # Pairs that are fitted at the same time
     ["Calculating k-coefficients for 'H2O-H2O' CIA", "Calculating k-coefficients for 'H2-H2' CIA",
@@ -197,9 +211,11 @@ def test_path_that_the_fortran_programs_cut_is_refused(small_grid):
     assert "has 133" in str(caught.value)
 
 
-def test_set_of_helium_alone_is_refused(small_grid):
-    with pytest.raises(ValueError, match="lines"):
-        make.main("t", 4, ["He"], jobs=1)
+@pytest.mark.parametrize("gases", [["He"], ["CO", "He"]])
+def test_helium_without_a_partner_is_refused(gases, small_grid):
+    """It has no lines, so without a pair it would stand in the file and absorb nothing."""
+    with pytest.raises(ValueError, match="He has no lines and no pair"):
+        make.main("t", 4, gases, jobs=1)
 
 
 def test_missing_file_is_named(small_grid):
@@ -248,7 +264,7 @@ def test_bands_that_leave_out_others(usual_stack):
     subprocess.run(["bash", str(script)], check=True, capture_output=True, timeout=30)
     block = Path(path).read_text().split("*BLOCK: TYPE =   14")[1].split("*END")[0]
     rows = [[int(word) for word in line.split()] for line in block.splitlines() if re.fullmatch(r"[\d ]*\d[\d ]*", line)]
-    assert sum(rows, []) == sum([[band, 0] for band in range(1, nband)], []) + [nband, 2, 5, 7]
+    assert rows == [[band, 0] for band in range(1, nband)] + [[nband, 2], [5, 7]]
 
 
 @needs_socrates
