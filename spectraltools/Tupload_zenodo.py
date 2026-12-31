@@ -239,6 +239,11 @@ class LogInfo:
     continuum_sources: dict = field(default_factory=dict)
     droplets: bool | None = None
 
+    @property
+    def with_lines(self) -> list:
+        """The entries of `gases` that have lines; the others, as helium, absorb only in pairs."""
+        return [gas for gas in self.gases if gas[1] != "none"]
+
 
 @dataclass
 class Item:
@@ -730,8 +735,8 @@ def build_item(codename: str, nband: int, folder: Path, formulae: list, names: l
         raise CheckError(f"{item.key}: log is for alias '{info.alias}' with {info.nband} bands")
     if info.n_gases and info.n_gases != len(info.gases):
         raise CheckError(f"{item.key}: log lists N={info.n_gases} gases but {len(info.gases)} gas lines")
-    if (sorted(item.block0["absorbers"]) != sorted(info.line_absorbers)
-            or sorted(g[0] for g in info.gases) != sorted(info.line_absorbers)):
+    if (sorted(item.block0["absorbers"]) != sorted(g[0] for g in info.gases)
+            or sorted(g[0] for g in info.with_lines) != sorted(info.line_absorbers)):
         raise CheckError(f"{item.key}: absorbers differ between block 0 {item.block0['absorbers']}, "
                          f"the log's gas list and its assembled list {info.line_absorbers}")
 
@@ -779,23 +784,25 @@ def describe_html(item: Item, creator_name: str) -> str:
     sf, sfk = item.files[0], item.files[1]
 
     sources = []
-    for _, src, _ in info.gases:
+    for _, src, _ in info.with_lines:
         if source_name(src) not in sources:
             sources.append(source_name(src))
     paras = [
         f"SOCRATES spectral file fitted to {e(' and '.join(sources))} opacities, "
         f"created by {e(display_name(creator_name))}.",
         f"Bands: {b0['nband']}.",
-        f"Line absorbers: {e(', '.join(b0['absorbers']))}.",
+        f"Line absorbers: {e(', '.join(info.line_absorbers))}.",
         "Continuum absorbers: " + (e(", ".join(b0["continua"])) if b0["continua"] else "none") + ".",
     ]
+    if others := [g[0] for g in info.gases if g not in info.with_lines]:
+        paras.append(f"Absorbers without lines: {e(', '.join(others))}.")
     if info.droplets is not None:
         paras.append("Water droplet scattering: " + ("included." if info.droplets else "not included."))
     if info.uv is not None:
         paras.append("Ultraviolet cross-sections: " + ("included." if info.uv else "not included."))
 
     gas_txt = "; ".join(f"{e(g)}: {e(source_name(s))}, maximum mass path {e(p)} kg/m2"
-                        for g, s, p in info.gases)
+                        for g, s, p in info.with_lines)
     paras.append(f"Line absorption data: {gas_txt}.")
     if b0["continua"]:
         cont_txt = "; ".join(f"{e(c)}: {e(info.continuum_sources.get(c, 'source not stated in the log'))}"

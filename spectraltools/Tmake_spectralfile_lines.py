@@ -95,12 +95,13 @@ def main(alias:str, nband:int, gases:list, jobs:int) -> str:
     """
     if len(set(gases)) < len(gases):
         raise ValueError(f"A gas is named twice: {gases}")
+    for gas in ONLY_PAIRS:
+        if gas in gases and not any(spectral.get_cia_pair(gas, other) for other in gases):
+            raise ValueError(f"{gas} has no lines and no pair in {gases}")
     longest = max((os.path.join(utils.dirs["output"], f"{alias}_{a}-{b}_cia.sf_k.nc") for a in gases for b in gases), key=len)
     if len(longest) > PATH_LENGTH:
         raise ValueError(f"corr_k and prep_spec keep {PATH_LENGTH} characters of a path, but {longest} has {len(longest)}. Use a shorter folder.")
     files = {gas: os.path.join(utils.dirs["output"], f"{alias}_{gas}.nc") for gas in gases if gas not in ONLY_PAIRS}
-    if not files:
-        raise ValueError(f"A spectral file needs a gas with lines, not only {gases}")
     log_settings(alias, nband, gases)
     for gas, path in files.items():
         if not os.path.exists(path):

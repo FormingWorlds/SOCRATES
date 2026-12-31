@@ -393,7 +393,7 @@ def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
     ------
     ValueError
         If the file holds no record, a record of another pair, one without a positive temperature, or one whose points are
-        not finite, do not increase in wavenumber, or are not those that its header states
+        not finite, do not increase in wavenumber, or are not those that its header states; all in the digits of the copy
     """
 
     with open(path_in,'r') as hdl:
@@ -408,13 +408,12 @@ def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
             continue
 
         # header: name, wavenumber min and max [cm-1], number of points, temperature [K], ...
-        tok  = lines[i].split()
         try:
-            name, npts = tok[0], int(tok[3])
-            numin, numax, temperature = float(tok[1]), float(tok[2]), float(tok[4])
-        except (IndexError, ValueError):
+            name, numin, numax, npts, temperature, *_ = lines[i].split()
+            numin, numax, npts, temperature = round(float(numin), 4), round(float(numax), 4), int(npts), round(float(temperature), 2)
+        except ValueError:
             npts = 0
-        if npts < 1:
+        if npts < 1 or not numin < numax:
             raise ValueError("'%s' has an invalid header: '%s'"%(path_in, lines[i]))
         if sorted(name.split("-")) != sorted(pair.split("-")):
             raise ValueError("'%s' holds a record of %s, not of %s"%(path_in, name, pair))
@@ -430,7 +429,7 @@ def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
             raise ValueError("'%s' ends early, in the record at %g K"%(path_in, temperature))
         try:
             points = np.array([l.split()[:2] for l in lines[i+1:i+1+npts]], dtype=float)
-            valid = np.all(np.isfinite(points)) and np.all(np.diff(points[:,0]) > 0) and np.allclose(points[[0,-1],0], [numin, numax], rtol=0, atol=1e-3)
+            valid = points.shape == (npts, 2) and np.all(np.isfinite(points)) and np.all(np.diff(points[:,0].round(4)) > 0) and np.allclose(points[[0,-1],0], [numin, numax], rtol=0, atol=1e-3)
         except ValueError:  # an empty line, a word, or the next header
             valid = False
         if not valid:
