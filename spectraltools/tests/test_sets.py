@@ -141,12 +141,16 @@ def test_dry_set_after_a_wet_one(short_path, monkeypatch, caplog):
         path.write_text("fit")
     assert droplets not in Path(make.main("t", NBAND, ["CO2", "N2"], jobs=1)).read_text()
     assert not any(path.exists() for path in old) and all(path.read_text() == "fit" for path in others)
+    (short_path / "t_N2.nc").unlink()
+    with pytest.raises(FileNotFoundError, match="t_N2.nc"):
+        make.main("t", NBAND, ["CO2", "N2"], jobs=1)
+    assert (short_path / "t_CO2_lbl.sf_k").exists()  # without its input the run stops before the cleanup
 
 
 def test_name_with_brackets(tmp_path, monkeypatch):
-    """Brackets in the name are no pattern: the fit of a[1] is found, and that of a1 stays."""
+    """Brackets in the name are no pattern: the fit of a[1] is found, and that of a1 stays. A copy with another ending is no fit."""
     monkeypatch.setitem(utils.dirs, "output", str(tmp_path))
-    for name in ("a[1]_He_lbl.sf_k", "a1_He_lbl.sf_k"):
+    for name in ("a[1]_He_lbl.sf_k", "a1_He_lbl.sf_k", "a_He_lbl.sf_k.old.sf_k"):
         (tmp_path / name).write_text("fit")
     make.remove_old_fits("a")
     with pytest.raises(ValueError, match=r"a\[1\]_He_lbl"):
