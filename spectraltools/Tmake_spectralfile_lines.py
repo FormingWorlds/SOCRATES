@@ -2,8 +2,10 @@
 # Make a spectral file from the cross-sections of Tmake_crosssections.py, with the gases, bands and axes of Proudspire
 
 import argparse
+import glob
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations_with_replacement
 
@@ -51,6 +53,19 @@ def check_file(path, gas:str):
         fractions = ds["gas_frac"][:] if "gas_frac" in ds.variables else []
         if not np.array_equal(fractions, np.float32(GAS_FRACTIONS.get(gas, []))):
             raise ValueError(f"{path} has the gas fractions {fractions}, not {GAS_FRACTIONS.get(gas)}")
+
+
+def remove_old_fits(alias:str):
+    """Remove the fits that an earlier run left under this name, and refuse a folder with a fit that this program does not write."""
+    start = os.path.join(utils.dirs["output"], alias+"_")
+    own = [f"{start}{gas}_lbl.sf_k" for gas in GASES] + [f"{start}{a}-{b}_cia.sf_k" for a, b in utils.cia_pairs]
+    for path in glob.glob(glob.escape(start)+"*.sf_k"):
+        # A gas or pair has no underscore, so the files of the name <alias>_more do not count
+        if path not in own and re.fullmatch(r"[^_]+_(lbl|cia)\.sf_k", path[len(start):]):
+            raise ValueError(f"This program does not write {path}. Move it to another folder.")
+    for path in [start+"droplet.sct", *own]:
+        utils.rmsafe(path)
+        utils.rmsafe(path+".nc")
 
 
 def log_settings(alias:str, nband:int, gases:list):
@@ -107,6 +122,7 @@ def main(alias:str, nband:int, gases:list, jobs:int) -> str:
         if not os.path.exists(path):
             raise FileNotFoundError(path)
         check_file(path, gas)
+    remove_old_fits(alias)
 
     spectral.CCORRK_NPROC = 1  # Ccorr_k has threads for line lists only, not for tables
     edges = spectral.best_bands(wavenumbers(), BAND_METHOD, nband, alias=alias+"_")
