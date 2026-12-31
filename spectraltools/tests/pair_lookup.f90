@@ -1,7 +1,6 @@
-! Absorption of a pair of gases from the records of a HITRAN CIA file, by 2 internal procedures of corr_k_single.f90.
-! Input, line 1: number of temperatures and wavenumbers. Line 2: limits of the band [m-1]. Line 3: temperatures [K].
-! Line 4: wavenumbers [m-1]. Output: number of records in the band, then 1 line of coefficients for each temperature.
-! The molar masses and the atomic mass are 1, so a coefficient is 1e-10 times the number in the file.
+! Absorption of a pair of gases from the records of a HITRAN CIA file, by 2 internal procedures of corr_k_single.f90, with all masses 1.
+! Input, 4 lines: number of temperatures and wavenumbers; limits of the band [m-1]; temperatures [K]; wavenumbers [m-1].
+! Output: number of records in the band, then for each temperature 1 line of coefficients, 1e-10 times the numbers in the file.
 PROGRAM pair_lookup
   USE realtype_rd, ONLY: RealK
   USE def_hitran_record
