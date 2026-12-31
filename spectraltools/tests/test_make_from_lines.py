@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 from itertools import combinations_with_replacement
 from pathlib import Path
 
@@ -234,6 +235,20 @@ def usual_stack(short_path, monkeypatch):
 def test_skeleton_of_the_largest_file(usual_stack):
     spectral.create_skeleton("t", np.ones(2), np.array([200.0, 300.0]), list(make.GASES), spectral.best_bands(make.wavenumbers(), make.BAND_METHOD, 2048))
     np.testing.assert_allclose(spectral.read_band_edges(usual_stack / "t_skel.sf"), PROUDSPIRE["edges 2048"], rtol=1e-9)
+
+
+@needs_socrates
+def test_bands_that_leave_out_others(usual_stack):
+    """2048 bands of which the last leaves out bands 5 and 7, as block 14 of the file must list."""
+    nband = 2048
+    path = spectral.create_skeleton("t", np.ones(2), np.array([200.0, 300.0]), ["CO"], np.linspace(100, 50000, nband + 1), dry=True)
+    script = usual_stack / "t_make_skel.sh"
+    assert script.read_text().count("\nn \n") == 1
+    script.write_text(script.read_text().replace("\nn \n", "\ny\n" + "0\n" * (nband - 1) + "5 7\n"))
+    subprocess.run(["bash", str(script)], check=True, capture_output=True, timeout=30)
+    block = Path(path).read_text().split("*BLOCK: TYPE =   14")[1].split("*END")[0]
+    rows = [[int(word) for word in line.split()] for line in block.splitlines() if re.fullmatch(r"[\d ]*\d[\d ]*", line)]
+    assert sum(rows, []) == sum([[band, 0] for band in range(1, nband)], []) + [nband, 2, 5, 7]
 
 
 @needs_socrates
