@@ -135,3 +135,32 @@ def test_value_that_is_not_a_number_stops_the_build(ending, bad, output, monkeyp
     with pytest.raises(ValueError, match=r"a\.sf%s: 3 .*Band: +2, gas: +1" % ending):
         spectral.assemble("a", ["H2O"])
     assert not list(output.glob("a.chk*"))
+
+
+@pytest.mark.parametrize("message", ["echo stopped", "echo 'Failure to converge in band 1'; echo 'Execution ends'"])
+def test_fit_that_failed_stops_the_build(message, output):
+    """Ccorr_k ends with exit code 0 also after an error, so its log decides."""
+    (output / "bin" / "Ccorr_k").write_text(f"#!/bin/bash\n{message}\n")
+    with pytest.raises(Exception, match="LBL k-coefficients for 'CO2'"):
+        spectral.calc_kcoeff_lbl("a", "CO2", cross_sections(output / "c.nc"))
+    with pytest.raises(Exception, match="CIA k-coefficients for 'H2O'-'H2O'"):
+        spectral.calc_kcoeff_cia("a", "H2O", "H2O", 2.5, continuum_path=cross_sections(output / "w.nc"))
+
+
+@pytest.mark.parametrize("change", [lambda text: text[:text.index("        2 ")], lambda text: text.replace("Band        Lower", "Band Lower")])
+def test_skeleton_that_ends_early_is_refused(change, output):
+    (output / "a_skel.sf").write_text(change(SKELETON))
+    with pytest.raises(Exception, match="Band edges could not be read"):
+        spectral.read_band_edges(output / "a_skel.sf")
+
+
+def test_band_edges_run_from_the_shortest_wavelength(output):
+    np.testing.assert_allclose(spectral.read_band_edges(output / "a_skel.sf"), [5e-6, 1e-5, 1e-3], rtol=1e-12)
+
+
+def test_pair_without_data_of_hitran_is_left_out(output, monkeypatch):
+    """O3 and CO2 are no pair of the list, so the program makes no file for them; a pair of the list needs its file."""
+    monkeypatch.setitem(utils.dirs, "cia", str(output))
+    assert spectral.calc_kcoeff_cia("a", "O3", "CO2", 2.5) is None and not list(output.glob("*cia.sf_k*"))
+    with pytest.raises(Exception, match="File not found.*CO2-CO2.cia"):
+        spectral.calc_kcoeff_cia("a", "CO2", "CO2", 2.5)

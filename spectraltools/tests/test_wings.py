@@ -339,6 +339,14 @@ def test_invalid_strength_is_refused(value, tmp_path):
         wings.write_cross_sections("SO2", store(tmp_path, "SO2", strength, [300.0]), tmp_path / "x.nc", [1.0], 10.0, 100.0)
 
 
+def test_sums_without_a_line_are_refused(tmp_path):
+    """They would make a gas that absorbs nothing, without a word in the log."""
+    empty = store(tmp_path, "SO2", np.zeros((GRID.n, 2), np.float32), [300.0, 1000.0])
+    with pytest.raises(ValueError, match="strength"):
+        wings.write_cross_sections("SO2", empty, tmp_path / "x.nc", [1.0], 10.0, 100.0)
+    assert not (tmp_path / "x.nc").exists()
+
+
 def test_other_length_of_the_wing(tmp_path):
     y = 0.414 / ATM * (296 / 300) ** 0.85
     for length in (25.0, 600.0):
