@@ -148,7 +148,7 @@ def best_bands(nu_arr:np.ndarray, method:int, nband:int, floor=1.0, alias="") ->
             bands = np.append(bands, np.linspace(long_cutoff, numax, nedges-1)[1:])
         case 3:
             # logarithmic, but use a few linear-spaced bands to cover the long wavelength region
-            len_lin = int(nedges*BANDS_LONG_FRACTION)
+            len_lin = max(int(nedges*BANDS_LONG_FRACTION), 1)
             bands = np.linspace(numin, long_cutoff, len_lin+1)[:-1]
             bands = np.append(bands, np.logspace(np.log10(long_cutoff), lognumax, nedges-len_lin))
         case 4:
@@ -413,7 +413,7 @@ def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
             numin, numax, npts, temperature = round(float(numin), 4), round(float(numax), 4), int(npts), round(float(temperature), 2)
         except ValueError:
             npts = 0
-        if npts < 1 or not numin < numax:
+        if npts < 1 or not 0 <= numin < numax < np.inf:
             raise ValueError("'%s' has an invalid header: '%s'"%(path_in, lines[i]))
         if sorted(name.split("-")) != sorted(pair.split("-")):
             raise ValueError("'%s' holds a record of %s, not of %s"%(path_in, name, pair))
@@ -429,16 +429,17 @@ def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
             raise ValueError("'%s' ends early, in the record at %g K"%(path_in, temperature))
         try:
             points = np.array([l.split()[:2] for l in lines[i+1:i+1+npts]], dtype=float)
-            valid = points.shape == (npts, 2) and np.all(np.isfinite(points)) and np.all(np.diff(points[:,0].round(4)) > 0) and np.allclose(points[[0,-1],0], [numin, numax], rtol=0, atol=1e-3)
+            rows = ["%10.4f %10.3E" % (nu, xs) for nu, xs in points]
+            copy = np.array([row.split() for row in rows], dtype=float)
+            valid = np.all(np.isfinite(copy)) and np.all(np.diff(copy[:,0]) > 0) and np.allclose(copy[[0,-1],0], [numin, numax], rtol=0, atol=1e-3)
         except ValueError:  # an empty line, a word, or the next header
             valid = False
         if not valid:
             raise ValueError("'%s' has invalid points in the record at %g K"%(path_in, temperature))
-        for nu, xs in points:
-            line = "%10.4f %10.3E" % (nu, xs)
-            if len(line) != 21:
-                raise Exception("CIA value does not fit Ccorr_k's columns in '%s': '%s'"%(path_in, line))
-            out.append(line)
+        for row in rows:
+            if len(row) != 21:
+                raise Exception("CIA value does not fit Ccorr_k's columns in '%s': '%s'"%(path_in, row))
+        out.extend(rows)
 
         i += npts + 1
         nset += 1
