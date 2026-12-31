@@ -196,6 +196,11 @@ def test_path_that_the_fortran_programs_cut_is_refused(small_grid):
     assert "has 133" in str(caught.value)
 
 
+def test_set_of_helium_alone_is_refused(small_grid):
+    with pytest.raises(ValueError, match="lines"):
+        make.main("t", 4, ["He"], jobs=1)
+
+
 def test_missing_file_is_named(small_grid):
     with pytest.raises(FileNotFoundError, match="t_CO2.nc"):
         make.main("t", 4, ["CO2"], jobs=1)

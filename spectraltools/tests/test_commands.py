@@ -67,6 +67,16 @@ def test_command_of_the_spectral_file_reaches_its_input(run, monkeypatch, short_
     assert "nband:    64" in log.read_text()
 
 
+def test_command_takes_helium(run, monkeypatch, short_path, caplog):
+    """Helium has no lines, so only the file of the other gas is missing, and the log says so."""
+    caplog.set_level("INFO")
+    monkeypatch.setitem(utils.dirs, "output", str(short_path))
+    monkeypatch.setattr(utils, "checkenv", lambda: True)
+    with pytest.raises(FileNotFoundError, match="t_H2.nc"):
+        run("Tmake_spectralfile_lines.py", "t", "64", "--gases", "He", "H2")
+    assert any(message.split()[:3] == ["He", "from", "none"] for message in caplog.messages)
+
+
 def test_unknown_gas_is_refused_by_the_command(run, capsys):
     with pytest.raises(SystemExit):
         run("Tsum_lines.py", "Xe", "x.npz")

@@ -36,7 +36,7 @@ def write_records(path, records):
     """Write a HITRAN CIA file; a record is (first wavenumber [cm-1], last one, temperature [K], values at evenly spaced points)."""
     with open(path, "w") as file:
         for low, high, temperature, values in records:
-            file.write(f"{'N2-N2':>20}{low:10.4f}{high:10.4f}{len(values):7d}{temperature:7.2f}\n")
+            file.write(f"{'N2-N2':>20}{low:10.4f}{high:10.4f}{len(values):7d}{temperature:7.1f}\n")
             file.writelines(f"{x:10.4f} {k:10.3E}\n" for x, k in zip(np.linspace(low, high, len(values)), values))
 
 
