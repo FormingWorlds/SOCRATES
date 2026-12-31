@@ -159,9 +159,10 @@ def test_broken_file_of_a_pair_is_refused(change, message, tmp_path):
 
 
 def test_last_digits_of_the_copy_count(tmp_path):
-    (tmp_path / "a.cia").write_text("N2-N2 100 100.0002 3 0.01\n100 1.0\n100.00005 2.0\n100.0002 3.0\n")
+    """The limits of a HITRAN header differ from its points by up to 4e-4 cm-1."""
+    (tmp_path / "a.cia").write_text("N2-N2 100 100.0006 3 0.01\n100 1.0\n100.00005 2.0\n100.0002 3.0\n")
     assert spectral.write_cia_fixed(tmp_path / "a.cia", tmp_path / "b.cia", "N2-N2") == 1
-    assert (tmp_path / "b.cia").read_text().split() == ["N2-N2", "100.0000", "100.0002", "3", "0.01",
+    assert (tmp_path / "b.cia").read_text().split() == ["N2-N2", "100.0000", "100.0006", "3", "0.01",
                                                         "100.0000", "1.000E+00", "100.0001", "2.000E+00", "100.0002", "3.000E+00"]
 
 

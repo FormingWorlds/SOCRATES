@@ -314,12 +314,14 @@ def test_complete_chain(small_grid):
         cross_sections(small_grid, gas)
     for name in ("H2O_lbl", "SO2_lbl", "H2O-H2O_cia"):  # of an earlier run
         (small_grid / f"t_{name}.sf_k.nc").write_text("old")
-    path = make.main("t", 5, ["H2O", "SO2"], jobs=2)
+    nband = 5  # the last band has the longest wavelengths
+    path = make.main("t", nband, ["H2O", "SO2"], jobs=2)
     assert "NaN" not in Path(path + "_k").read_text()
     edges = np.array(spectral.read_band_edges(path))
+    np.testing.assert_allclose(0.01 / edges[[0, -2, -1]], [2500, 250, 10], rtol=3e-3)  # cm-1
 
     weights, tables = weights_of(path, 5), tables_of(path + "_k", "k-table", "gas")
-    assert sorted(key[:2] for key in tables) == [(band, gas) for band in range(1, 6) for gas in (1, 2)]
+    assert sorted(key[:2] for key in tables) == [(band, gas) for band in range(1, nband + 1) for gas in (1, 2)]
     points = [x for p in PRESSURES for x in (p * 1e5, *TEMPERATURES)]
     np.testing.assert_allclose(axes_of(path + "_k", "k-table"), [*points, 0.0, 0.1, 1.0])
     for (band, gas, terms), table in tables.items():
@@ -337,11 +339,11 @@ def test_complete_chain(small_grid):
             for amount in (0.1 / k.mean(), 1 / k.mean(), 10 / k.mean()):
                 want = band_transmission(nu[inside], k, TEMPERATURES[j], amount)
                 got = np.dot(weights[band, gas], np.exp(-table[:, f, i, j] * amount))
-                # Cold gas and band 5, from 10 to 250 cm-1, have a coarse fit; the table of another gas fraction would be off by more than 0.19
-                assert got == pytest.approx(want, abs=0.16 if TEMPERATURES[j] == 100 else 0.1 if band == 5 else 0.06), (name, band, f, i, j)
+                # Cold gas and the last band have a coarse fit; the table of another gas fraction would be off by more than 0.19
+                assert got == pytest.approx(want, abs=0.16 if TEMPERATURES[j] == 100 else 0.1 if band == nband else 0.06), (name, band, f, i, j)
 
     weights, tables = weights_of(path, 19), tables_of(path + "_k", "continuum k-table", "continuum")
-    assert [key[:2] for key in tables] == [(band, 1) for band in range(1, 6)]
+    assert [key[:2] for key in tables] == [(band, 1) for band in range(1, nband + 1)]
     temperatures = TEMPERATURES[1:]  # MT_CKD gives no k-terms at 25 K
     np.testing.assert_allclose(axes_of(path + "_k", "continuum k-table"), temperatures)
     for (band, _, terms), table in tables.items():
@@ -355,4 +357,4 @@ def test_complete_chain(small_grid):
             # The k-terms follow the order of the lines, so this holds for thin gas only; half or twice the continuum is off by 0.18
             want = band_transmission(nu[inside], kabs[j], temperatures[j], 1 / kabs[j].mean())
             got = np.dot(weights[band, 1], np.exp(-table[:, j] / kabs[j].mean()))
-            assert got == pytest.approx(want, abs=0.1 if band == 5 else 0.07), (band, j)
+            assert got == pytest.approx(want, abs=0.1 if band == nband else 0.07), (band, j)

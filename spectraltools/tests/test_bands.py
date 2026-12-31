@@ -7,6 +7,7 @@ import src.utils as utils
 
 STEP, LONG, SHORT = 0.5, 250.0, 25000.0  # [cm-1]; 40 and 0.4 micrometres
 NU = np.arange(9.5, 50000.6, STEP)       # its first and last points are no edges: 10 to 50,000 cm-1
+NEAREST = {"rtol": 0, "atol": STEP / 2 * 1.001}  # of an edge [cm-1]: the nearest point of the grid, and 0.1 % for round-off
 
 
 def edges(method, nband, nu=NU):
@@ -17,26 +18,26 @@ def edges(method, nband, nu=NU):
 
 
 def test_equal_steps():
-    np.testing.assert_allclose(edges(0, 40), np.linspace(10, 50000, 41), rtol=0, atol=STEP / 2 * 1.001)
+    np.testing.assert_allclose(edges(0, 40), np.linspace(10, 50000, 41), **NEAREST)
 
 
-@pytest.mark.parametrize(("method", "first"), [(1, 10.0), (3, 300.0)])  # method 3 has linear bands only below 250 cm-1
+@pytest.mark.parametrize(("method", "first"), [(1, 10.0), (3, LONG), (3, 300.0)])  # method 3 has linear bands only below 250 cm-1
 def test_equal_ratios(method, first):
     out = edges(method, 40, np.arange(first - STEP, 50000.6, STEP))
-    np.testing.assert_allclose(out, first * (50000 / first) ** (np.arange(41) / 40), rtol=0, atol=STEP / 2 * 1.001)
+    np.testing.assert_allclose(out, first * (50000 / first) ** (np.arange(41) / 40), **NEAREST)
 
 
 @pytest.mark.parametrize(("method", "nband"), [(2, 40), (3, 2), (4, 2)])  # 2 bands of methods 3 and 4 are those of method 2
 def test_one_band_at_long_wavelengths(method, nband):
     out = edges(method, nband)
-    np.testing.assert_allclose(out[1:], np.linspace(LONG, 50000, nband), rtol=0, atol=STEP / 2 * 1.001)
+    np.testing.assert_allclose(out[1:], np.linspace(LONG, 50000, nband), **NEAREST)
 
 
-@pytest.mark.parametrize(("nband", "low"), [(3, 1), (7, 1), (8, 1), (40, 4)])
+@pytest.mark.parametrize(("nband", "low"), [(3, 1), (7, 1), (8, 1), (16, 2), (40, 4)])
 def test_linear_and_logarithmic_bands(nband, low):
     """12 % of the edges, but at least 1, are below 250 cm-1 with equal steps; the others have equal ratios."""
     want = [*np.linspace(10, LONG, low + 1)[:-1], *np.geomspace(LONG, 50000, nband + 1 - low)]
-    np.testing.assert_allclose(edges(3, nband), want, rtol=0, atol=STEP / 2 * 1.001)
+    np.testing.assert_allclose(edges(3, nband), want, **NEAREST)
 
 
 def test_three_regions():
@@ -45,13 +46,13 @@ def test_three_regions():
     low, middle, high = out[out <= LONG], out[(out >= LONG) & (out <= SHORT)], out[out >= SHORT]
     assert (len(low), len(middle), len(high)) == (13, 83, 7)
     np.testing.assert_allclose(np.diff(low), 20, atol=STEP)
-    np.testing.assert_allclose(middle, LONG * 100 ** (np.arange(83) / 82), rtol=0, atol=STEP / 2 * 1.001)
-    np.testing.assert_allclose(high, SHORT * 2 ** (np.arange(7) / 6), rtol=0, atol=STEP / 2 * 1.001)
+    np.testing.assert_allclose(middle, LONG * 100 ** (np.arange(83) / 82), **NEAREST)
+    np.testing.assert_allclose(high, SHORT * 2 ** (np.arange(7) / 6), **NEAREST)
 
 
 @pytest.mark.parametrize(("nu", "method", "nband", "message"), [
     (NU[:1], 3, 10, "too short"), (NU[::-1], 3, 10, "not strictly ascending"), (NU, 3, 1, "at least two"), (NU[:11], 0, 10, "Too many"),
-    (NU, 7, 10, "Invalid band selection")])
+    (NU, 7, 10, "Invalid band selection"), (NU[NU < 201], 3, 5, "not complete"), (NU[NU < 251], 3, 5, "not complete")])
 def test_bands_that_are_impossible(nu, method, nband, message):
     with pytest.raises(Exception, match=message):
         spectral.best_bands(nu, method, nband)

@@ -59,8 +59,9 @@ def test_set_of_gases(gases, pairs, short_path, monkeypatch, caplog):
     assert len(edges) == NBAND + 1 and np.all(np.diff(edges) < 0)
     log, gas_list = short_path / "t_Tmake_spectralfile_20260101T000000.log", Tupload_zenodo.read_gas_list(Path(utils.gas_list_pcf))
     text = "\n".join(caplog.messages)
-    # A gas in the wrong list, one that is missing there, and another gas in the settings
-    for old, new in (("line absorption: ", "line absorption: O3 "), (f"line absorption: {gases[0]}", "line absorption:"), (f" {gases[1]} from", " O3 from")):
+    # Another gas among those with lines, which can be helium; one that is missing there; and another gas in the settings
+    other = "He" if "He" in gases else "O3"
+    for old, new in ((f"line absorption: {gases[0]}", f"line absorption: {other}"), (f"line absorption: {gases[0]}", "line absorption:"), (f" {gases[1]} from", " O3 from")):
         assert old in text
         log.write_text(text.replace(old, new))
         with pytest.raises(Tupload_zenodo.CheckError, match="absorbers differ"):
