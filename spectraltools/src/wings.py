@@ -229,7 +229,7 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
     Raises
     ------
     ValueError
-        If a pressure, the length or a strength is invalid, if the sums belong to another gas, or if a spectrum from 0 to
+        If a pressure, the length or a strength is invalid, if the sums belong to another gas or hold no line, or if a spectrum from 0 to
         52,000 cm-1 loses or gains more than 1 % of the strength of its lines
     """
     pressures, gas = checked_grid(pressures, "pressures"), GASES[name]
@@ -241,8 +241,8 @@ def write_cross_sections(name: str, sums_path, nc_path, pressures, numin: float 
         strength, temperatures, lists = sums["strength"], sums["temperatures"], str(sums["source"])
         if sums["gas"] != name:
             raise ValueError(f"{sums_path} holds the lines of {sums['gas']}, not of {name}")
-    if not (strength.min() >= 0 and strength.max() < np.inf):
-        raise ValueError(f"{sums_path} has an invalid strength")
+    if not (strength.min() >= 0 and 0 < strength.max() < np.inf):
+        raise ValueError(f"{sums_path} has an invalid strength, or no line at any temperature")
     grid = Grid(len(strength))
     first, last = round(numin / STEP), round(numax / STEP)
     fractions = GAS_FRACTIONS.get(name, (1.0,))
