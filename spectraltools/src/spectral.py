@@ -129,7 +129,7 @@ def best_bands(nu_arr:np.ndarray, method:int, nband:int, floor=1.0, alias="") ->
         method = 3
 
     long_cutoff = utils.wl2wn(BANDS_LONG_WL_SWITCH)  # Where the "long wavelength" region starts.
-    if (numin > long_cutoff) and (method in [2,3]):
+    if (numin >= long_cutoff) and (method in [2,3]):
         log.warning("    Requested nu range is entirely in the long WL region. Switching to method=0 (linear)")
         method = 1
 
@@ -248,6 +248,8 @@ def best_bands(nu_arr:np.ndarray, method:int, nband:int, floor=1.0, alias="") ->
     bands_out = np.array(bands_out, dtype=float)
 
     suggest = "Try a different method, choose fewer bands, or increase the source resolution"
+    if len(bands_out) != nband+1:
+        raise Exception("Best band edges are not complete! "+suggest)
     if not utils.is_unique(bands_out):
         raise Exception("Best band edges are not unique! "+suggest)
     if not utils.is_ascending(bands_out):
@@ -428,9 +430,9 @@ def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
         if len(lines) < i + 1 + npts:
             raise ValueError("'%s' ends early, in the record at %g K"%(path_in, temperature))
         try:
-            points = np.array([l.split()[:2] for l in lines[i+1:i+1+npts]], dtype=float)
-            rows = ["%10.4f %10.3E" % (nu, xs) for nu, xs in points]
+            rows = ["%10.4f %10.3E" % (float(nu), float(xs)) for nu, xs, *_ in (l.split() for l in lines[i+1:i+1+npts])]
             copy = np.array([row.split() for row in rows], dtype=float)
+            # In HITRAN files the limits of a header differ from the points by up to 4e-4 cm-1
             valid = np.all(np.isfinite(copy)) and np.all(np.diff(copy[:,0]) > 0) and np.allclose(copy[[0,-1],0], [numin, numax], rtol=0, atol=1e-3)
         except ValueError:  # an empty line, a word, or the next header
             valid = False
