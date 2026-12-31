@@ -364,7 +364,7 @@ def read_ckd_range(ckdpath:str) -> list:
     return [nu_start, nu_end]
 
 
-def write_cia_fixed(path_in:str, path_out:str) -> int:
+def write_cia_fixed(path_in:str, path_out:str, pair:str) -> int:
     """Rewrite a HITRAN CIA file in the fixed columns that Ccorr_k reads.
 
     Ccorr_k reads each CIA header as (a20,2f10.4,i7,f7.2,...) and each data line as
@@ -381,11 +381,19 @@ def write_cia_fixed(path_in:str, path_out:str) -> int:
         Path to the HITRAN CIA file
     path_out : str
         Path to the rewritten file
+    pair : str
+        Names of the 2 gases, e.g. "CO2-H2"
 
     Returns
     -------
     int
         Number of data sets written
+
+    Raises
+    ------
+    ValueError
+        If the file holds no record, a record of another pair, one without a positive temperature, or one whose points are
+        not finite, do not increase in wavenumber, or are not those that its header states
     """
 
     with open(path_in,'r') as hdl:
@@ -401,23 +409,43 @@ def write_cia_fixed(path_in:str, path_out:str) -> int:
 
         # header: name, wavenumber min and max [cm-1], number of points, temperature [K], ...
         tok  = lines[i].split()
-        npts = int(tok[3])
-        line = "%20s%10.4f%10.4f%7d%7.2f" % (tok[0][:20], float(tok[1]), float(tok[2]), npts, float(tok[4]))
+        try:
+            name, npts = tok[0], int(tok[3])
+            numin, numax, temperature = float(tok[1]), float(tok[2]), float(tok[4])
+        except (IndexError, ValueError):
+            npts = 0
+        if npts < 1:
+            raise ValueError("'%s' has an invalid header: '%s'"%(path_in, lines[i]))
+        if sorted(name.split("-")) != sorted(pair.split("-")):
+            raise ValueError("'%s' holds a record of %s, not of %s"%(path_in, name, pair))
+        if not 0 < temperature < np.inf:  # Ccorr_k sorts the records by temperature, with 0 K for a missing one
+            raise ValueError("'%s' has a record with the temperature %g K"%(path_in, temperature))
+        line = "%20s%10.4f%10.4f%7d%7.2f" % (name[:20], numin, numax, npts, temperature)
         if len(line) != 54:
             raise Exception("CIA header does not fit Ccorr_k's columns in '%s': '%s'"%(path_in, lines[i]))
         out.append(line)
 
         # data: wavenumber [cm-1], cross-section [cm5 molecule-2]
-        for l in lines[i+1:i+1+npts]:
-            nu, xs = l.split()[:2]
-            line = "%10.4f %10.3E" % (float(nu), float(xs))
+        if len(lines) < i + 1 + npts:
+            raise ValueError("'%s' ends early, in the record at %g K"%(path_in, temperature))
+        try:
+            points = np.array([l.split()[:2] for l in lines[i+1:i+1+npts]], dtype=float)
+            valid = np.all(np.isfinite(points)) and np.all(np.diff(points[:,0]) > 0) and np.allclose(points[[0,-1],0], [numin, numax], rtol=0, atol=1e-3)
+        except ValueError:  # an empty line, a word, or the next header
+            valid = False
+        if not valid:
+            raise ValueError("'%s' has invalid points in the record at %g K"%(path_in, temperature))
+        for nu, xs in points:
+            line = "%10.4f %10.3E" % (nu, xs)
             if len(line) != 21:
-                raise Exception("CIA value does not fit Ccorr_k's columns in '%s': '%s'"%(path_in, l))
+                raise Exception("CIA value does not fit Ccorr_k's columns in '%s': '%s'"%(path_in, line))
             out.append(line)
 
         i += npts + 1
         nset += 1
 
+    if nset == 0:
+        raise ValueError("'%s' holds no record"%path_in)
     with open(path_out,'w') as hdl:
         hdl.write("\n".join(out) + "\n")
 
@@ -889,7 +917,7 @@ def calc_kcoeff_cia(alias:str, formula_A:str, formula_B:str, dnu:float, dry:bool
 
         # Copy of the database in the columns that Ccorr_k reads
         db_fixed = os.path.join(utils.dirs["output"],"%s_%s.cia"%(alias,pair_str)); utils.rmsafe(db_fixed)
-        nset = write_cia_fixed(db_cia, db_fixed)
+        nset = write_cia_fixed(db_cia, db_fixed, pair_str)
         log.info("    rewrote %d data sets to '%s'", nset, db_fixed)
 
         f.write("Ccorr_k")
