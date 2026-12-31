@@ -17,6 +17,20 @@ def edges(method, nband, nu=NU):
     return out
 
 
+@pytest.mark.parametrize(("method", "nband", "width"), [(1, 20, 0.43), (1, 8, 1.26)])
+def test_bands_narrower_than_the_grid(method, nband, width):
+    """Bands of less than 2 steps of 1 cm-1, whose edges would lie up to 8 steps from their place, are refused with the first one."""
+    want = np.geomspace(2, 100, nband + 1)
+    assert want[1] - want[0] == pytest.approx(width, abs=0.01)
+    with pytest.raises(ValueError, match=f"from 2 to {want[1]:.4g} cm-1 is narrower than 2 steps of the grid"):
+        spectral.best_bands(np.arange(1.0, 102.0), method, nband)
+
+
+def test_bands_of_two_steps():
+    """Bands of exactly 2 steps are the narrowest ones that keep their edges."""
+    np.testing.assert_array_equal(spectral.best_bands(np.arange(1.0, 102.0), 0, 49), np.arange(2, 101, 2))
+
+
 def test_equal_steps():
     np.testing.assert_allclose(edges(0, 40), np.linspace(10, 50000, 41), **NEAREST)
 
