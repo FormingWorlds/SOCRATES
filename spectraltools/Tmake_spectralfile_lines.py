@@ -23,6 +23,7 @@ NUMIN, NUMAX = 10.0, 50000.0    # Range of the cross-sections [cm-1]
 BAND_METHOD = 3                 # Bands with equal steps in log(wavenumber), and a few wide ones at long wavelength
 PATH_LENGTH = 132               # Characters of a path that corr_k and prep_spec keep
 MAXPATH_LINES = 1.0e6           # Largest mass path of the fit for lines [kg/m2]: 100 bar at 10 m/s2
+ONLY_PAIRS = ("He",)            # Gases without lines here; the file holds the absorption of their pairs
 
 
 def wavenumbers() -> np.ndarray:
@@ -61,7 +62,7 @@ def log_settings(alias:str, nband:int, gases:list):
     log.info("    source:   lines")
     log.info("    gases:    (N=%d)", len(gases))
     for gas in gases:
-        log.info("           %6s from %-8s maxpath %.2e kg/m2", gas, source(gas), MAXPATH_LINES)
+        log.info("           %6s from %-8s maxpath %.2e kg/m2", gas, source(gas) or "none", MAXPATH_LINES)
     log.info("    alias:    %s", alias)
     log.info("    nband:    %d", nband)
     log.info("    numin, numax, dnu : %.3f, %.3f, %.3f cm-1", NUMIN, NUMAX, STEP)
@@ -79,7 +80,7 @@ def main(alias:str, nband:int, gases:list, jobs:int) -> str:
     Parameters
     ----------
     alias : str
-        Name of the spectral file; the cross-sections are output/<alias>_<gas>.nc
+        Name of the spectral file; the cross-sections of each gas with lines are output/<alias>_<gas>.nc
     nband : int
         Number of bands
     gases : list
@@ -97,8 +98,10 @@ def main(alias:str, nband:int, gases:list, jobs:int) -> str:
     longest = max((os.path.join(utils.dirs["output"], f"{alias}_{a}-{b}_cia.sf_k.nc") for a in gases for b in gases), key=len)
     if len(longest) > PATH_LENGTH:
         raise ValueError(f"corr_k and prep_spec keep {PATH_LENGTH} characters of a path, but {longest} has {len(longest)}. Use a shorter folder.")
+    files = {gas: os.path.join(utils.dirs["output"], f"{alias}_{gas}.nc") for gas in gases if gas not in ONLY_PAIRS}
+    if not files:
+        raise ValueError(f"A spectral file needs a gas with lines, not only {gases}")
     log_settings(alias, nband, gases)
-    files = {gas: os.path.join(utils.dirs["output"], f"{alias}_{gas}.nc") for gas in gases}
     for gas, path in files.items():
         if not os.path.exists(path):
             raise FileNotFoundError(path)
@@ -118,7 +121,7 @@ def main(alias:str, nband:int, gases:list, jobs:int) -> str:
 
     with ThreadPoolExecutor(jobs) as pool:
         # The continuum of steam needs the map of its lines, so the pairs come after all lines
-        list(pool.map(lambda gas: spectral.calc_kcoeff_lbl(alias, gas, files[gas], maxpath=MAXPATH_LINES), gases))
+        list(pool.map(lambda gas: spectral.calc_kcoeff_lbl(alias, gas, files[gas], maxpath=MAXPATH_LINES), files))
         list(pool.map(fit_pair, combinations_with_replacement(gases, 2)))
     if "H2O" in gases:
         spectral.calc_waterdroplets(alias)
@@ -129,7 +132,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Make a spectral file from the cross-sections of Tmake_crosssections.py")
     parser.add_argument("alias", help="Name of the file; the input is output/<alias>_<gas>.nc")
     parser.add_argument("nband", type=int, help="Number of bands")
-    parser.add_argument("--gases", nargs="+", default=list(GASES), choices=GASES, help="Gases, the most important one first")
+    parser.add_argument("--gases", nargs="+", default=list(GASES), choices=[*GASES, *ONLY_PAIRS], help="Gases, the most important one first")
     parser.add_argument("--jobs", type=int, default=4, help="Fits at the same time; each one uses 1 CPU")
     args = parser.parse_args()
     logfile = utils.setup_logger("Tmake_spectralfile")  # The release programs look for this name
