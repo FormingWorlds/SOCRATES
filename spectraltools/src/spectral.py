@@ -220,6 +220,11 @@ def best_bands(nu_arr:np.ndarray, method:int, nband:int, floor=1.0, alias="") ->
         case _:
             raise Exception("Invalid band selection method (%d)"%method)
 
+    # The search below finds the closest nu values only when they are at least 2 points apart
+    closest = np.searchsorted((nu_arr[1:] + nu_arr[:-1]) / 2, bands)
+    if len(narrow := np.flatnonzero(np.diff(closest) < 2)):
+        raise ValueError("The band from %.4g to %.4g cm-1 is narrower than 2 steps of the grid" % tuple(bands[narrow[0]:narrow[0]+2]))
+
     # For each target band, find closest nu value
     bands_out = []
     dist_last = 9e99

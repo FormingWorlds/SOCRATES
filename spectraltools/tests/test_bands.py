@@ -66,7 +66,7 @@ def test_three_regions():
 
 @pytest.mark.parametrize(("nu", "method", "nband", "message"), [
     (NU[:1], 3, 10, "too short"), (NU[::-1], 3, 10, "not strictly ascending"), (NU, 3, 1, "at least two"), (NU[:11], 0, 10, "Too many"),
-    (NU, 7, 10, "Invalid band selection"), (NU[NU < 201], 3, 5, "not complete"), (NU[NU < 251], 3, 5, "not complete")])
+    (NU, 7, 10, "Invalid band selection"), (NU[NU < 201], 3, 5, "narrower than 2 steps"), (NU[NU < 251], 3, 5, "narrower than 2 steps")])
 def test_bands_that_are_impossible(nu, method, nband, message):
     with pytest.raises(Exception, match=message):
         spectral.best_bands(nu, method, nband)
